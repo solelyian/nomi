@@ -22,12 +22,12 @@ public sealed class Voice : IDisposable
     }
 
     public static bool HasVoice(string language) =>
-        SpeechSynthesizer.AllVoices.Any(voice => voice.Language.StartsWith(language, StringComparison.OrdinalIgnoreCase));
+        SpeechSynthesizer.AllVoices.Any(voice => voice.Language.StartsWith(Languages.Get(language).Voice, StringComparison.OrdinalIgnoreCase));
 
     public async Task SpeakAsync(string text, string language)
     {
         Stop();
-        var voice = SpeechSynthesizer.AllVoices.FirstOrDefault(item => item.Language.StartsWith(language, StringComparison.OrdinalIgnoreCase));
+        var voice = SpeechSynthesizer.AllVoices.FirstOrDefault(item => item.Language.StartsWith(Languages.Get(language).Voice, StringComparison.OrdinalIgnoreCase));
         if (voice is null || text.Length == 0) return;
         var mine = ++turn;
         synthesizer.Voice = voice;

@@ -72,7 +72,7 @@ public sealed partial class MainWindow
                 {
                     liveStep = 1;
                     BuildNomi();
-                    var comma = language == "fr";
+                    var comma = Languages.Get(language).DecimalComma;
                     var (planned, template) = await PlanAsync(engine, Conversation.Single(context, question), route.Action, documents, comma, controller.Token);
                     var known = Calc.Numbers(question).Concat(Calc.Numbers(context.Text)).Concat(documents.SelectMany(document => Calc.Numbers(document.Text)));
                     results = Calc.Ground(planned, known, comma);

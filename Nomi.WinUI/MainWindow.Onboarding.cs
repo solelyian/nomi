@@ -331,10 +331,10 @@ public sealed partial class MainWindow
         var tagline = Text(T("oobeTagline"), 18, "NomiAccent");
         tagline.FontWeight = FontWeights.SemiBold;
         onboardingBody!.Children.Insert(2, tagline);
-        OnboardingChoice("OnboardingLanguage", T("language"), T("oobeLanguageHelp"), ["Français", "English"], language == "fr" ? 0 : 1, value =>
+        OnboardingChoice("OnboardingLanguage", T("language"), T("oobeLanguageHelp"), Languages.Names, Languages.IndexOf(language), value =>
         {
             CancelGeneration();
-            language = value == 0 ? "fr" : "en";
+            language = Languages.All[value].Code;
         });
         onboardingBody.Children.Add(Text(T("oobeWelcomeNote"), 13, "NomiInk3"));
     }
@@ -420,7 +420,7 @@ public sealed partial class MainWindow
         onboardingBody.Children.Add(label);
         var days = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         AutomationProperties.SetName(days, T("oobeWorkingDays"));
-        var culture = CultureInfo.GetCultureInfo(language == "fr" ? "fr-FR" : "en-US");
+        var culture = Languages.Get(language).Culture;
         foreach (var weekday in new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday })
         {
             var on = profile.WorkingDays.Contains(weekday);

@@ -269,7 +269,7 @@ public static class TaskPhrase
         if (Hit(Numeric, rest) is Match numeric)
         {
             int a = Number(numeric.Groups["a"].Value), b = Number(numeric.Groups["b"].Value);
-            var (dayOfMonth, month) = language == "en" ? (b, a) : (a, b);
+            var (dayOfMonth, month) = Languages.Get(language).MonthFirst ? (b, a) : (a, b);
             var year = numeric.Groups["y"].Success ? Number(numeric.Groups["y"].Value) : today.Year;
             if (year < 100) year += 2000;
             return Calendar(year, month, dayOfMonth, !numeric.Groups["y"].Success, today, numeric);

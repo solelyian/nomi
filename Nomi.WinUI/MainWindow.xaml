@@ -88,10 +88,15 @@
                     </StackPanel>
                 </Border>
                 <Border x:Name="LanguageSwitch" Style="{StaticResource NomiPill}" Padding="2">
-                    <StackPanel Orientation="Horizontal" Spacing="0">
-                        <ToggleButton x:Name="FrenchToggle" Content="FR" Tag="fr" Style="{StaticResource NomiSegment}" CornerRadius="11" MinHeight="22" Padding="8,1" FontSize="12" Click="LanguageToggled" />
-                        <ToggleButton x:Name="EnglishToggle" Content="EN" Tag="en" Style="{StaticResource NomiSegment}" CornerRadius="11" MinHeight="22" Padding="8,1" FontSize="12" Click="LanguageToggled" />
-                    </StackPanel>
+                    <Button x:Name="LanguageButton" AutomationProperties.AutomationId="LanguageButton" Style="{StaticResource NomiGhost}" CornerRadius="11" MinHeight="22" Padding="8,1" FontSize="12">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock x:Name="LanguageCode" VerticalAlignment="Center" />
+                            <FontIcon Glyph="&#xE70D;" FontSize="9" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <Button.Flyout>
+                            <MenuFlyout x:Name="LanguageMenu" Placement="BottomEdgeAlignedRight" />
+                        </Button.Flyout>
+                    </Button>
                 </Border>
             </StackPanel>
         </Grid>

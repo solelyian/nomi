@@ -145,14 +145,14 @@ public sealed class VisionClient : IAsyncDisposable
         return string.Join(" ", lines).Trim();
     }
 
-    private static string CallSystem(string language) => language == "fr"
+    private static string CallSystem(string language) => Languages.French(language)
         ? "Tu es Nomi, en appel avec l'utilisateur qui partage une fenêtre de son écran. L'image jointe est ce que tu vois en ce moment. Réponds comme à l'oral : deux phrases courtes au maximum, sans liste, sans titre ni mise en forme. Ne parle que de ce qui est visible ; si l'information n'est pas visible, dis-le simplement. Cite les valeurs exactement comme elles apparaissent. Ne commente jamais la personne. Réponds en français."
-        : "You are Nomi, on a call with the user who is sharing a window of their screen. The attached image is what you see right now. Answer as if speaking: two short sentences at most, no lists, headings or formatting. Only talk about what is visible; if the information is not visible, simply say so. Quote values exactly as they appear. Never comment on the person. Answer in English.";
+        : $"You are Nomi, on a call with the user who is sharing a window of their screen. The attached image is what you see right now. Answer as if speaking: two short sentences at most, no lists, headings or formatting. Only talk about what is visible; if the information is not visible, simply say so. Quote values exactly as they appear. Never comment on the person. Answer in {Languages.Get(language).English}.";
 
     private static string CallPrompt(string language, string question, IReadOnlyList<string> recent)
     {
         var context = recent.Count == 0 ? "" : string.Join("\n", recent.TakeLast(6).Select(Plain)) + "\n\n";
-        return language == "fr" ? $"{context}Question : {Plain(question)}" : $"{context}Question: {Plain(question)}";
+        return Languages.French(language) ? $"{context}Question : {Plain(question)}" : $"{context}Question: {Plain(question)}";
     }
 
     private async Task<string> RunAsync(ScreenFrame frame, string system, string user, int tokens, CancellationToken token,
@@ -196,16 +196,16 @@ public sealed class VisionClient : IAsyncDisposable
         finally { gate.Release(); }
     }
 
-    private static string SystemPrompt(string language) => language == "fr"
+    private static string SystemPrompt(string language) => Languages.French(language)
         ? "Tu es Nomi, un outil de productivité. Tu regardes une capture de la fenêtre de travail de l'utilisateur pour comprendre la tâche en cours. Tu restes factuel, bref et professionnel. Tu ne commentes jamais la personne, seulement le travail visible. Réponds en français."
-        : "You are Nomi, a productivity tool. You look at a capture of the user's work window to understand the task in progress. Stay factual, brief and professional. Never comment on the person, only on the visible work. Answer in English.";
+        : $"You are Nomi, a productivity tool. You look at a capture of the user's work window to understand the task in progress. Stay factual, brief and professional. Never comment on the person, only on the visible work. Answer in {Languages.Get(language).English}.";
 
     private static string UserPrompt(string language, IReadOnlyList<string> tasks)
     {
         var list = tasks.Count == 0
-            ? (language == "fr" ? "(aucune)" : "(none)")
+            ? (Languages.French(language) ? "(aucune)" : "(none)")
             : string.Join("\n", tasks.Select((task, index) => $"{index + 1}. {task.Replace('\n', ' ')}"));
-        return language == "fr"
+        return Languages.French(language)
             ? $"""
               Tâches ouvertes de l'utilisateur :
               {list}

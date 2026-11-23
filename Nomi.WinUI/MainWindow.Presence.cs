@@ -127,5 +127,5 @@ public sealed partial class MainWindow
         presence.Notify(title, text);
     }
 
-    private string CaptureKeys => string.Format(CultureInfo.InvariantCulture, "Ctrl Alt {0}", language == "fr" ? "Espace" : "Space");
+    private string CaptureKeys => string.Format(CultureInfo.InvariantCulture, "Ctrl Alt {0}", T("keySpace"));
 }

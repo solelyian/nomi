@@ -22,6 +22,20 @@ public sealed record Catalog(
     NomiAction[] Actions,
     WorkContext[] Contexts)
 {
+    private static readonly Dictionary<string, Catalog> Loaded = [];
+
+    public static Catalog For(string language)
+    {
+        lock (Loaded)
+        {
+            var code = Languages.Get(language).Code;
+            if (!Loaded.TryGetValue(code, out var catalog)) Loaded[code] = catalog = Load(code);
+            return catalog;
+        }
+    }
+
+    public static string Label(string language, string key) => For(language).Labels[key];
+
     public static Catalog Load(string language)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "content", $"{language}.json");
