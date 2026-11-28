@@ -180,6 +180,71 @@ public static partial class Calc
         return slots.Values.All(value => values.Contains(Math.Abs(value)));
     }
 
+
+    // Strate 4 — friction adaptative : incertitude mesurable avant tout chiffre.
+    public abstract record SchemaFriction(string Schema)
+    {
+        public sealed record MissingSlots(string SchemaName, IReadOnlyList<string> Missing) : SchemaFriction(SchemaName);
+        public sealed record UngroundedSlots(string SchemaName, IReadOnlyList<string> Names) : SchemaFriction(SchemaName);
+        public sealed record InvariantViolation(string SchemaName, string Detail) : SchemaFriction(SchemaName);
+
+        /// <summary>Question en français composée mécaniquement — pas de texte généré.</summary>
+        public string Question => this switch
+        {
+            MissingSlots missing =>
+                $"J'ai reconnu un calcul de type « {missing.SchemaName} », mais il me manque {string.Join(" et ", missing.Missing.Select(Label))}. Pouvez-vous préciser ?",
+            UngroundedSlots ungrounded =>
+                $"Avant de calculer (« {ungrounded.SchemaName} ») : je ne retrouve pas {string.Join(" et ", ungrounded.Names.Select(Label))} dans votre demande. Pouvez-vous confirmer ou corriger ces valeurs ? Je ne calcule pas sur des nombres incertains.",
+            InvariantViolation violation =>
+                $"Ce calcul ressemble à « {violation.SchemaName} », mais les valeurs en violent les propriétés ({violation.Detail}) — la classification est probablement fausse. Pouvez-vous reformuler votre demande ?",
+            _ => "",
+        };
+
+        private static string Label(string slot) =>
+            CalcEngine.Schemas.SlotLabels.TryGetValue(slot, out var label) ? label : slot;
+    }
+
+    /// <summary>Analyse déterministe de l'incertitude quand un schéma du catalogue a
+    /// été classé mais ne peut pas produire un résultat vérifié.</summary>
+    public static SchemaFriction? AnalyzeSchemaFriction(SchemaPlan plan, IEnumerable<decimal> known)
+    {
+        var knownArray = known.ToArray();
+        var required = CalcEngine.Schemas.RequiredSlots.TryGetValue(plan.Schema, out var slots) ? slots : [];
+        var missing = required.Where(slot => !plan.Slots.ContainsKey(slot)).ToArray();
+        var anchoredCount = plan.Slots.Values.Count(value => SlotGrounded(value, knownArray));
+        if (missing.Length > 0 && anchoredCount > 0)
+            return new SchemaFriction.MissingSlots(plan.Schema, missing);
+        var ungrounded = plan.Slots.Where(pair => !SlotGrounded(pair.Value, knownArray))
+            .Select(pair => pair.Key).OrderBy(key => key).ToArray();
+        if (ungrounded.Length > 0 && anchoredCount > 0)
+            return new SchemaFriction.UngroundedSlots(plan.Schema, ungrounded);
+        if (missing.Length == 0 && ungrounded.Length == 0)
+        {
+            try
+            {
+                var exact = plan.Slots.ToDictionary(pair => pair.Key, pair => DecimalRational(pair.Value));
+                CalcEngine.Schemas.Apply(plan.Schema, exact);
+            }
+            catch (CalcEngine.SchemaException error) when (error.Message.StartsWith("invariant:", StringComparison.Ordinal))
+            {
+                return new SchemaFriction.InvariantViolation(plan.Schema, error.Message["invariant:".Length..]);
+            }
+            catch (Exception error) when (error is CalcEngine.SchemaException or CalcEngine.CalculationException or OverflowException)
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static bool SlotGrounded(decimal value, decimal[] known)
+    {
+        var given = known.Select(Math.Abs).Concat(Constants).ToArray();
+        var values = given.Concat(given.SelectMany(candidate => new[] { candidate / 100, 1 + candidate / 100, 1 - candidate / 100 }))
+            .Select(Math.Abs).ToHashSet();
+        return values.Contains(Math.Abs(value));
+    }
+
     /// <summary>Applique un plan de classification : ancrage exigé, calcul mécanique
     /// du schéma avec invariants et vérification inverse — tout écart est bloquant.</summary>
     public static CalcEngine.SchemaOutcome? RunSchema(SchemaPlan plan, IEnumerable<decimal> known)
@@ -325,7 +390,7 @@ public static partial class Calc
         while (at < words.Count)
         {
             var remaining = words.Skip(at).Select(word => word.Value).ToArray();
-            if (CalcEngine.NumberWords.ParseSequence(remaining) is { } parsed && parsed.Consumed > 0)
+            if (CalcEngine.NumberWords.ParseSequenceAny(remaining) is { } parsed && parsed.Consumed > 0)
             {
                 var first = words[at];
                 var last = words[at + parsed.Consumed - 1];

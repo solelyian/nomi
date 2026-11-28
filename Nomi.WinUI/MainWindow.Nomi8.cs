@@ -100,6 +100,17 @@ public sealed partial class MainWindow
                             break;
                         }
                     }
+                    // Strate 4 — friction adaptative : un schéma du catalogue a été
+                    // classé mais l'incertitude est mesurable (slots manquants, valeurs
+                    // intraçables, invariants violés) — question mécanique avant tout chiffre.
+                    if (schemaOutcome is null && schemaPlan is not null
+                        && CalcEngine.Schemas.Catalog.Contains(schemaPlan.Schema)
+                        && Calc.AnalyzeSchemaFriction(schemaPlan, known) is { } friction)
+                    {
+                        answer = friction.Question;
+                        actions = [];
+                        break;
+                    }
                     // Strate 5 — voie expressions libres : exactitude prouvée, pertinence
                     // non garantie — certificat « interpreted », jamais « verified ».
                     results = Calc.Ground(planned, known, comma);

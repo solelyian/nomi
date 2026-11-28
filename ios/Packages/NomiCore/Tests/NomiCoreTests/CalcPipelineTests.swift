@@ -186,3 +186,92 @@ final class NumberWordsMaskTests: XCTestCase {
         XCTAssertEqual(masked.hidden, 0)
     }
 }
+
+// MARK: — Masquage des nombres en lettres anglaises
+final class EnglishNumberWordsMaskTests: XCTestCase {
+    private func rat(_ value: Int) -> Rational {
+        Rational(integer: BigInt(magnitude: BigUInt(UInt64(value)), negative: false))
+    }
+
+    func testParseEnglishWords() {
+        XCTAssertEqual(NumberWords.parseSequenceAny(["sixty-eight"])?.value, 68)
+        XCTAssertEqual(NumberWords.parseSequenceAny(["one", "hundred", "twenty"])?.value, 120)
+        XCTAssertEqual(NumberWords.parseSequenceAny(["two", "thousand", "three", "hundred"])?.value, 2300)
+        XCTAssertEqual(NumberWords.parseSequenceAny(["ninety-two"])?.value, 92)
+        XCTAssertEqual(NumberWords.parseSequenceAny(["two", "hundred", "and", "forty-two"])?.value, 242)
+        XCTAssertNil(NumberWords.parseSequenceAny(["hello"]))
+    }
+
+    func testMaskEnglishUntraceable() {
+        let masked = CalcPipeline.mask("The total is sixty-eight euros.", allowed: [])
+        XCTAssertEqual(masked.hidden, 1)
+        XCTAssertTrue(masked.text.contains("…"))
+    }
+
+    func testMaskEnglishTraceablePasses() {
+        let masked = CalcPipeline.mask("The total is sixty-eight euros.", allowed: [rat(68)])
+        XCTAssertEqual(masked.hidden, 0)
+    }
+
+    func testMixedLanguageMasking() {
+        let masked = CalcPipeline.mask("Soit soixante-huit ou ninety-two.", allowed: [rat(68)])
+        XCTAssertEqual(masked.hidden, 1, "seul le nombre intraçable est masqué")
+    }
+}
+
+// MARK: — Strate 4 : friction adaptative
+final class SchemaFrictionTests: XCTestCase {
+    private func rat(_ value: Int) -> Rational {
+        Rational(integer: BigInt(magnitude: BigUInt(UInt64(value)), negative: false))
+    }
+    private func rat(_ num: Int, _ den: Int) -> Rational {
+        Rational(numerator: BigInt(magnitude: BigUInt(UInt64(num)), negative: false),
+                 denominator: BigUInt(UInt64(den)))
+    }
+
+    private func plan(_ slots: [String: Rational]) -> CalcPipeline.SchemaPlan {
+        CalcPipeline.SchemaPlan(schema: "remise", slots: slots, answer: "réponse")
+    }
+
+    func testMissingSlotFriction() {
+        let friction = CalcPipeline.analyzeSchemaFriction(plan(["prix": rat(80)]), known: [rat(80)])
+        guard case let .missingSlots(schema, missing)? = friction else {
+            return XCTFail("friction manquante attendue, obtenu \(String(describing: friction))")
+        }
+        XCTAssertEqual(schema, "remise")
+        XCTAssertEqual(missing, ["taux"])
+        XCTAssertTrue(friction!.question.contains("le taux"), "la question nomme le slot : \(friction!.question)")
+    }
+
+    func testUngroundedSlotFriction() {
+        // taux 0,55 n'est pas traçable — le modèle a inventé un nombre
+        let friction = CalcPipeline.analyzeSchemaFriction(
+            plan(["prix": rat(80), "taux": rat(55, 100)]), known: [rat(80)])
+        guard case let .ungroundedSlots(_, names)? = friction else {
+            return XCTFail("friction intraçable attendue, obtenu \(String(describing: friction))")
+        }
+        XCTAssertEqual(names, ["taux"])
+    }
+
+    func testValidPlanHasNoFriction() {
+        let friction = CalcPipeline.analyzeSchemaFriction(
+            plan(["prix": rat(80), "taux": rat(15, 100)]), known: [rat(80), rat(15)])
+        XCTAssertNil(friction)
+    }
+
+    func testInvariantViolationFriction() {
+        // taux 1,5 viole l'invariant ∈ [0,1] — classification probablement fausse
+        let friction = CalcPipeline.analyzeSchemaFriction(
+            plan(["prix": rat(80), "taux": rat(3, 2)]), known: [rat(80), rat(150)])
+        guard case .invariantViolation? = friction else {
+            return XCTFail("friction d'invariant attendue, obtenu \(String(describing: friction))")
+        }
+    }
+
+    func testPureNoiseIsNotFriction() {
+        // rien d'ancré : pas de prise réelle sur la demande, pas de friction
+        let friction = CalcPipeline.analyzeSchemaFriction(
+            plan(["prix": rat(45), "taux": rat(55, 100)]), known: [rat(80)])
+        XCTAssertNil(friction)
+    }
+}
