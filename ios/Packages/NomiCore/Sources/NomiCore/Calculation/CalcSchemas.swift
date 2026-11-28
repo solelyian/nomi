@@ -26,6 +26,30 @@ public struct SchemaOutcome: Equatable, Sendable {
 public enum CalcSchemas {
     public static let catalog: [String] = ["remise", "tva", "heures_travail", "repartition", "regle_de_trois", "moyenne", "variation"]
 
+    /// Slots requis par schéma — métadonnées du catalogue, utilisées par la
+    /// friction adaptative (strate 4) pour nommer précisément ce qui manque.
+    /// `repartition` accepte un nombre variable de parts — pas de liste fixe.
+    public static let requiredSlots: [String: [String]] = [
+        "remise": ["prix", "taux"],
+        "tva": ["montant", "taux", "sens"],
+        "heures_travail": ["durees_total", "taux_horaire"],
+        "repartition": ["total"],
+        "regle_de_trois": ["a", "b", "c"],
+        "moyenne": ["somme", "n"],
+        "variation": ["avant", "apres"],
+    ]
+
+    /// Étiquettes françaises des slots — la question de désambiguïsation est
+    /// composée mécaniquement, jamais par le modèle.
+    public static let slotLabels: [String: String] = [
+        "prix": "le prix initial", "taux": "le taux", "montant": "le montant",
+        "sens": "le sens (ajouter ou retirer la TVA)", "durees_total": "la durée totale",
+        "taux_horaire": "le taux horaire", "total": "le total à répartir",
+        "a": "la première valeur de référence", "b": "la seconde valeur de référence",
+        "c": "la valeur à convertir", "somme": "la somme des valeurs", "n": "le nombre de valeurs",
+        "avant": "la valeur de départ", "apres": "la valeur d'arrivée",
+    ]
+
     private static func require(_ slots: [String: Rational], _ name: String) throws -> Rational {
         guard let value = slots[name] else { throw SchemaError.missingSlot(name) }
         return value

@@ -373,6 +373,17 @@ final class AppState: ObservableObject {
                             answered = true
                         }
                     }
+                    // Strate 4 — friction adaptative : un schéma du catalogue a été
+                    // classé mais l'incertitude est mesurable (slots manquants,
+                    // valeurs intraçables, invariants violés). La seule réponse honnête
+                    // est une question composée mécaniquement — avant tout chiffre.
+                    if !answered,
+                       let schemaPlan = CalcPipeline.parseSchemaPlan(planText),
+                       CalcSchemas.catalog.contains(schemaPlan.schema),
+                       let friction = CalcPipeline.analyzeSchemaFriction(schemaPlan, known: questionNumbers) {
+                        self.updateAssistantMessage(friction.question, id: assistantID, threadID: threadID)
+                        answered = true
+                    }
                     // Strate 5 — voie interprétée : hors catalogue, le calcul exact est
                     // possible mais la pertinence n'est pas garantie — marqué
                     // « interprété, à contrôler », jamais « vérifié ».

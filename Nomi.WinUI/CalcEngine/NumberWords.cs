@@ -101,4 +101,81 @@ public static class NumberWords
         if (!consumedSomething || total is < 0 or > 999_999) return null;
         return (total, index);
     }
+
+    // MARK — Anglais borné (0–999 999) : « sixty-eight », « one hundred twenty »,
+    // « two thousand three hundred ». Lexiques disjoints du français ou à valeurs
+    // identiques — sans ambiguïté de lecture.
+    private static readonly Dictionary<string, int> EnUnits = new()
+    {
+        ["zero"] = 0, ["one"] = 1, ["two"] = 2, ["three"] = 3, ["four"] = 4, ["five"] = 5,
+        ["six"] = 6, ["seven"] = 7, ["eight"] = 8, ["nine"] = 9, ["ten"] = 10, ["eleven"] = 11,
+        ["twelve"] = 12, ["thirteen"] = 13, ["fourteen"] = 14, ["fifteen"] = 15, ["sixteen"] = 16,
+        ["seventeen"] = 17, ["eighteen"] = 18, ["nineteen"] = 19,
+    };
+
+    private static readonly Dictionary<string, int> EnTens = new()
+    {
+        ["twenty"] = 20, ["thirty"] = 30, ["forty"] = 40, ["fifty"] = 50,
+        ["sixty"] = 60, ["seventy"] = 70, ["eighty"] = 80, ["ninety"] = 90,
+    };
+
+    private static int? ParseEnglish(string word)
+    {
+        var lowered = word.ToLowerInvariant();
+        if (EnUnits.TryGetValue(lowered, out var simple)) return simple;
+        if (EnTens.TryGetValue(lowered, out var ten)) return ten;
+        var parts = lowered.Split('-');
+        if (parts.Length == 2 && EnTens.TryGetValue(parts[0], out var baseValue)
+            && EnUnits.TryGetValue(parts[1], out var unit) && unit is > 0 and < 10)
+            return baseValue + unit;
+        return null;
+    }
+
+    private static (int Value, int Consumed)? ParseSequenceEnglish(IReadOnlyList<string> words)
+    {
+        var total = 0;
+        var index = 0;
+        var consumedSomething = false;
+
+        int? TakeSimpleEnglish()
+        {
+            if (index < words.Count && ParseEnglish(words[index]) is { } value) { index++; return value; }
+            return null;
+        }
+
+        var thousands = 0;
+        var mark = index;
+        if (index < words.Count && words[index].ToLowerInvariant() == "thousand") { thousands = 1; index++; }
+        else if (TakeSimpleEnglish() is { } head && head > 0 && index < words.Count && words[index].ToLowerInvariant() == "thousand")
+        {
+            thousands = head;
+            index++;
+        }
+        else index = mark;
+        if (thousands > 0) { total += thousands * 1000; consumedSomething = true; }
+
+        var hundreds = 0;
+        var hundredMark = index;
+        if (index < words.Count && words[index].ToLowerInvariant() == "hundred") { hundreds = 1; index++; }
+        else if (index < words.Count && ParseEnglish(words[index]) is { } centHead && centHead is > 0 and < 10
+            && index + 1 < words.Count && words[index + 1].ToLowerInvariant() == "hundred")
+        {
+            hundreds = centHead;
+            index += 2;
+        }
+        else index = hundredMark;
+        if (hundreds > 0) { total += hundreds * 100; consumedSomething = true; }
+        if (index < words.Count && words[index].ToLowerInvariant() == "and"
+            && index + 1 < words.Count && ParseEnglish(words[index + 1]) is not null)
+            index++;
+
+        if (TakeSimpleEnglish() is { } rest) { total += rest; consumedSomething = true; }
+        if (!consumedSomething || total is < 0 or > 999_999) return null;
+        return (total, index);
+    }
+
+    /// <summary>Point d'entrée commun : français d'abord, anglais ensuite.</summary>
+    public static (int Value, int Consumed)? ParseSequenceAny(IReadOnlyList<string> words) =>
+        ParseSequence(words) ?? ParseSequenceEnglish(words);
+
 }

@@ -118,6 +118,83 @@ public enum CalcPipeline {
     /// Applique un plan de classification : ancrage des slots exigé, puis calcul
     /// mécanique du schéma avec invariants et vérification inverse — tout écart
     /// est bloquant, jamais de repli.
+
+    // MARK: — Strate 4 : friction adaptative
+
+    /// Incertitude mesurable détectée avant tout chiffre — la seule réponse
+    /// honnête est une question composée mécaniquement, jamais un calcul silencieux.
+    public enum SchemaFriction: Equatable, Sendable {
+        /// Slots requis absents du plan — on demande les valeurs manquantes.
+        case missingSlots(schema: String, missing: [String])
+        /// Slots présents mais intraçables dans la demande — le modèle a inventé
+        /// un nombre ; l'utilisateur, seul oracle, doit confirmer ou corriger.
+        case ungroundedSlots(schema: String, names: [String])
+        /// Invariant de domaine violé — la classification est probablement fausse.
+        case invariantViolation(schema: String, detail: String)
+
+        /// Question en français composée mécaniquement — pas de texte généré.
+        public var question: String {
+            switch self {
+            case let .missingSlots(schema, missing):
+                let labels = missing.map { CalcSchemas.slotLabels[$0] ?? $0 }.joined(separator: " et ")
+                return "J'ai reconnu un calcul de type « \(schema) », mais il me manque \(labels). Pouvez-vous préciser ?"
+            case let .ungroundedSlots(schema, names):
+                let labels = names.map { CalcSchemas.slotLabels[$0] ?? $0 }.joined(separator: " et ")
+                return "Avant de calculer (« \(schema) ») : je ne retrouve pas \(labels) dans votre demande. Pouvez-vous confirmer ou corriger ces valeurs ? Je ne calcule pas sur des nombres incertains."
+            case let .invariantViolation(schema, detail):
+                return "Ce calcul ressemble à « \(schema) », mais les valeurs en violent les propriétés (\(detail)) — la classification est probablement fausse. Pouvez-vous reformuler votre demande ?"
+            }
+        }
+    }
+
+    /// Analyse déterministe de l'incertitude quand un schéma du catalogue a été
+    /// classé mais ne peut pas produire un résultat vérifié. Renvoie nil quand
+    /// l'échec n'est pas explicable — repli ordinaire.
+    public static func analyzeSchemaFriction(_ plan: SchemaPlan, known: [Rational]) -> SchemaFriction? {
+        let required = CalcSchemas.requiredSlots[plan.schema] ?? []
+        let missing = required.filter { plan.slots[$0] == nil }
+        // Au moins un slot ancré : la classification a une prise réelle sur la
+        // demande — sinon l'échec n'est pas de la friction mais du bruit.
+        let anchoredCount = plan.slots.filter { slot in
+            slotGrounded(slot.value, known: known)
+        }.count
+        if !missing.isEmpty, anchoredCount > 0 {
+            return .missingSlots(schema: plan.schema, missing: missing)
+        }
+        let ungrounded = plan.slots.filter { slot in
+            !slotGrounded(slot.value, known: known)
+        }.map(\.key).sorted()
+        if !ungrounded.isEmpty, anchoredCount > 0 {
+            return .ungroundedSlots(schema: plan.schema, names: ungrounded)
+        }
+        if missing.isEmpty, ungrounded.isEmpty {
+            do {
+                _ = try CalcSchemas.apply(plan.schema, slots: plan.slots)
+            } catch let SchemaError.invariantViolated(detail) {
+                return .invariantViolation(schema: plan.schema, detail: detail)
+            } catch {
+                return nil
+            }
+        }
+        return nil
+    }
+
+    /// Un slot est ancré s'il est traçable dans la demande, une constante
+    /// structurelle ou une variante de taux admise — même logique que le
+    /// verrouillage collectif, mais slot par slot.
+    private static func slotGrounded(_ value: Rational, known: [Rational]) -> Bool {
+        let hundred = Rational(integer: BigInt(magnitude: BigUInt(100), negative: false))
+        let one = Rational(integer: BigInt(magnitude: BigUInt(1), negative: false))
+        var values = Set(known.map { $0.magnitude })
+        for constant in constants { values.insert(constant.magnitude) }
+        for base in Array(values) {
+            values.insert(base / hundred)
+            values.insert(one + base / hundred)
+            values.insert(one - base / hundred)
+        }
+        return values.contains(value.magnitude) || value.isZero
+    }
+
     public static func runSchema(_ plan: SchemaPlan, known: [Rational]) -> SchemaOutcome? {
         guard slotsGrounded(plan.slots, known: known) else { return nil }
         guard let outcome = try? CalcSchemas.apply(plan.schema, slots: plan.slots) else { return nil }
@@ -363,7 +440,7 @@ public enum CalcPipeline {
         var index = 0
         while index < words.count {
             let remaining = words[index...].map(\.word)
-            if let parsed = NumberWords.parseSequence(remaining), parsed.consumed > 0 {
+            if let parsed = NumberWords.parseSequenceAny(remaining), parsed.consumed > 0 {
                 let start = words[index].range.lowerBound
                 let end = words[index + parsed.consumed - 1].range.upperBound
                 let sequenceRange = start..<end

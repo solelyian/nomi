@@ -60,11 +60,31 @@ final class CalcConformanceTests: XCTestCase {
         let corpus = try loadCorpus()
         XCTAssertGreaterThanOrEqual(corpus.vectors.count, 78, "le corpus ne doit pas rétrécir")
         let kernel = CalcKernel()
+        let verifier = CalcVerifierEngine()
         var failures: [String] = []
+        var disagreements: [String] = []
         for vector in corpus.vectors {
             var names: [String: Rational] = [:]
             for (key, raw) in vector.names ?? [:] {
                 if let value = Rational(decimalLiteral: raw) { names[key] = value }
+            }
+            // Recoupement : le vérificateur indépendant doit converger exactement —
+            // même valeur et même dimension, ou erreur des deux côtés. Tout désaccord
+            // est un échec, comme dans le harnais Windows (« cross-check disagreements »).
+            let measuredNames = names.mapValues { Measured.plain($0) }
+            let kernelOutcome = try? kernel.evaluateDimensional(vector.input, names: measuredNames)
+            let verifierOutcome = try? verifier.evaluateDimensional(vector.input, names: measuredNames)
+            switch (kernelOutcome, verifierOutcome) {
+            case let (kernelValue?, verifierValue?):
+                if kernelValue.value != verifierValue.value
+                    || kernelValue.dim.kind != verifierValue.dim.kind
+                    || kernelValue.dim.code != verifierValue.dim.code {
+                    disagreements.append("\(vector.id): désaccord noyau \(kernelValue.value.displayFrench())/\(kernelValue.dim.code) vs vérificateur \(verifierValue.value.displayFrench())/\(verifierValue.dim.code)")
+                }
+            case (nil, nil):
+                break // erreur des deux côtés — accord sur l'échec
+            default:
+                disagreements.append("\(vector.id): un moteur réussit, l'autre échoue")
             }
             do {
                 let measured = try kernel.evaluateDimensional(vector.input, names: names.mapValues { Measured.plain($0) })
@@ -110,6 +130,7 @@ final class CalcConformanceTests: XCTestCase {
                 failures.append("\(vector.id): erreur non typée \(error)")
             }
         }
+        XCTAssertTrue(disagreements.isEmpty, "désaccords de recoupement:\n" + disagreements.joined(separator: "\n"))
         XCTAssertTrue(failures.isEmpty, failures.joined(separator: "\n"))
     }
 

@@ -19,6 +19,31 @@ public static class Schemas
 {
     public static readonly string[] Catalog = ["remise", "tva", "heures_travail", "repartition", "regle_de_trois", "moyenne", "variation"];
 
+    /// <summary>Slots requis par schéma — la friction adaptative (strate 4) nomme
+    /// précisément ce qui manque. repartition accepte un nombre variable de parts.</summary>
+    public static readonly IReadOnlyDictionary<string, string[]> RequiredSlots = new Dictionary<string, string[]>
+    {
+        ["remise"] = ["prix", "taux"],
+        ["tva"] = ["montant", "taux", "sens"],
+        ["heures_travail"] = ["durees_total", "taux_horaire"],
+        ["repartition"] = ["total"],
+        ["regle_de_trois"] = ["a", "b", "c"],
+        ["moyenne"] = ["somme", "n"],
+        ["variation"] = ["avant", "apres"],
+    };
+
+    /// <summary>Étiquettes françaises des slots — la question de désambiguïsation
+    /// est composée mécaniquement, jamais par le modèle.</summary>
+    public static readonly IReadOnlyDictionary<string, string> SlotLabels = new Dictionary<string, string>
+    {
+        ["prix"] = "le prix initial", ["taux"] = "le taux", ["montant"] = "le montant",
+        ["sens"] = "le sens (ajouter ou retirer la TVA)", ["durees_total"] = "la durée totale",
+        ["taux_horaire"] = "le taux horaire", ["total"] = "le total à répartir",
+        ["a"] = "la première valeur de référence", ["b"] = "la seconde valeur de référence",
+        ["c"] = "la valeur à convertir", ["somme"] = "la somme des valeurs", ["n"] = "le nombre de valeurs",
+        ["avant"] = "la valeur de départ", ["apres"] = "la valeur d'arrivée",
+    };
+
     private static readonly Rational Zero = new(0, 1);
     private static readonly Rational One = new(1, 1);
 

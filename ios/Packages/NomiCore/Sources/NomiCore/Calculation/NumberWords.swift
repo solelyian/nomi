@@ -107,4 +107,86 @@ enum NumberWords {
         guard consumedSomething, total >= 0, total <= 999_999 else { return nil }
         return (total, index)
     }
+
+    // MARK: — Anglais borné (0–999 999) : « sixty-eight », « one hundred twenty »,
+    // « two thousand three hundred ». Séparé du français : les lexiques sont
+    // disjoints sauf valeurs identiques (« six »), sans ambiguïté de lecture.
+    private static let enUnits: [String: Int] = [
+        "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+        "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+        "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+        "seventeen": 17, "eighteen": 18, "nineteen": 19,
+    ]
+    private static let enTens: [String: Int] = [
+        "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+        "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+    ]
+
+    private static func parseEnglish(_ word: String) -> Int? {
+        let lowered = word.lowercased()
+        if let value = enUnits[lowered] ?? enTens[lowered] { return value }
+        let parts = lowered.split(separator: "-").map(String.init)
+        guard parts.count == 2, let base = enTens[parts[0]], let unit = enUnits[parts[1]], unit < 10, unit > 0 else { return nil }
+        return base + unit
+    }
+
+    private static func parseSequenceEnglish(_ words: [String]) -> (value: Int, consumed: Int)? {
+        var total = 0
+        var index = 0
+        var consumedSomething = false
+
+        func takeSimpleEnglish() -> Int? {
+            guard index < words.count, let value = parseEnglish(words[index]) else { return nil }
+            index += 1
+            return value
+        }
+
+        // thousand : « thousand », « two thousand »
+        var thousands = 0
+        let mark = index
+        if index < words.count, words[index].lowercased() == "thousand" {
+            thousands = 1
+            index += 1
+        } else if let head = takeSimpleEnglish(), head > 0, index < words.count, words[index].lowercased() == "thousand" {
+            thousands = head
+            index += 1
+        } else {
+            index = mark
+        }
+        if thousands > 0 { total += thousands * 1000; consumedSomething = true }
+
+        // hundred : « hundred », « two hundred » — suivi éventuel de « and »
+        var hundreds = 0
+        let centMark = index
+        if index < words.count, words[index].lowercased() == "hundred" {
+            hundreds = 1
+            index += 1
+        } else if index < words.count, let head = parseEnglish(words[index]), head < 10, head > 0,
+                  index + 1 < words.count, words[index + 1].lowercased() == "hundred" {
+            hundreds = head
+            index += 2
+        } else {
+            index = centMark
+        }
+        if hundreds > 0 { total += hundreds * 100; consumedSomething = true }
+        if index < words.count, words[index].lowercased() == "and",
+           index + 1 < words.count, parseEnglish(words[index + 1]) != nil {
+            index += 1
+        }
+
+        if let rest = takeSimpleEnglish() {
+            total += rest
+            consumedSomething = true
+        }
+        guard consumedSomething, total >= 0, total <= 999_999 else { return nil }
+        return (total, index)
+    }
+
+    /// Point d'entrée commun : français d'abord, anglais ensuite. Les lexiques
+    /// sont disjoints ou à valeurs identiques — l'ordre ne change pas le résultat.
+    static func parseSequenceAny(_ words: [String]) -> (value: Int, consumed: Int)? {
+        if let french = parseSequence(words) { return french }
+        return parseSequenceEnglish(words)
+    }
+
 }
