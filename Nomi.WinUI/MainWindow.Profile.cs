@@ -319,6 +319,8 @@ public sealed partial class MainWindow
         routines.Items.Clear();
         readyRoutine = null;
         routineDraft = null;
+        routinePhrase = "";
+        quickAddDraft = "";
         rescue = null;
         SecureFile.Delete(routines.Path);
         SecureFile.Delete(agendaCache);
