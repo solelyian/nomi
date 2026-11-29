@@ -6,7 +6,17 @@ namespace Nomi;
 
 public sealed record CalcStep(string Id, string Expression, string Unit = "");
 
-public sealed record CalcResult(string Id, string Expression, decimal Value, string Unit, bool Verified);
+public sealed record CalcResult(string Id, string Expression, decimal Value, string Unit, bool Verified, string Dimension = "");
+
+/// <summary>Certificat de calcul — structure vérifiable, jamais du texte libre (SPEC 7.3).</summary>
+public sealed record CalcCertificate(
+    string Engine,
+    IReadOnlyList<CalcCertificateStep> Steps,
+    string Grounding,
+    string Verifier,
+    string Status);
+
+public sealed record CalcCertificateStep(string Id, string Expression, string Value, string Unit, string Dimension);
 
 public sealed class CalcException(string message) : Exception(message);
 
@@ -40,26 +50,72 @@ public static partial class Calc
 
     public static IReadOnlyList<CalcResult> Run(IEnumerable<CalcStep> plan, bool? decimalComma = null)
     {
-        var exact = new Dictionary<string, decimal>(StringComparer.Ordinal);
-        var check = new Dictionary<string, double>(StringComparer.Ordinal);
+        // Noyau exact recoupé par le vérificateur indépendant — CalcEngine :
+        // l'accord est l'égalité exacte des fractions réduites, pas une approximation.
+        var kernel = new CalcEngine.Kernel();
+        var verifier = new CalcEngine.VerifierEngine();
+        // SPEC 3.1 : les dimensions se propagent par les identificateurs —
+        // « remise » référencé dans une étape suivante porte sa dimension monétaire.
+        var bindings = new Dictionary<string, CalcEngine.Measured>(StringComparer.Ordinal);
         var results = new List<CalcResult>();
         foreach (var step in plan.Take(MaxSteps))
         {
             try
             {
-                var value = new Exact(step.Expression, exact, decimalComma).Parse();
-                var again = Recheck(step.Expression, check, decimalComma);
-                var verified = Math.Abs((double)value - again) <= 1e-9 * Math.Max(1, Math.Abs(again));
-                exact[step.Id] = value;
-                check[step.Id] = again;
-                results.Add(new CalcResult(step.Id, step.Expression, value, step.Unit, verified));
+                // Normalisation frontière (SPEC 3.3) : les littéraux sont traduits
+                // en forme canonique avant le noyau — la locale explicite tranche
+                // les formes ambiguës (« 1,200 »), refusées sans elle.
+                var canonical = Canonical(step.Expression, decimalComma);
+                var kernelValue = kernel.EvaluateDimensional(canonical, bindings);
+                var verifierValue = verifier.EvaluateDimensional(canonical, bindings);
+                var verified = kernelValue == verifierValue;
+                if (verified) bindings[step.Id] = kernelValue;
+                var dimension = kernelValue.Dim.Kind == CalcEngine.DimKind.Currency ? kernelValue.Dim.Code : "";
+                results.Add(new CalcResult(step.Id, step.Expression, verified ? ToDecimal(kernelValue.Value) : 0, step.Unit, verified, dimension));
             }
-            catch (Exception error) when (error is CalcException or OverflowException or DivideByZeroException or FormatException)
+            catch (Exception error) when (error is CalcException or CalcEngine.CalculationException or OverflowException or DivideByZeroException or FormatException)
             {
                 results.Add(new CalcResult(step.Id, step.Expression, 0, step.Unit, false));
             }
         }
         return results;
+    }
+
+    // Traduit chaque littéral numérique en forme canonique invariante (point
+    // décimal, sans groupement) en préservant le reste de l'expression.
+    private static string Canonical(string expression, bool? decimalComma)
+    {
+        var text = Normalize(expression);
+        var builder = new System.Text.StringBuilder(text.Length);
+        for (var i = 0; i < text.Length;)
+        {
+            var c = text[i];
+            if (char.IsDigit(c) || c == '.')
+            {
+                var start = i;
+                while (i < text.Length && (char.IsDigit(text[i]) || text[i] is '.' or ',')) i++;
+                builder.Append(Literal(text[start..i], decimalComma));
+                continue;
+            }
+            builder.Append(c);
+            i++;
+        }
+        return builder.ToString();
+    }
+
+    // Conversion d'affichage uniquement : l'exactitude vit dans le rationnel,
+    // le decimal ne sert qu'au formatage et au masquage — jamais au calcul.
+    private static decimal ToDecimal(CalcEngine.Rational value)
+    {
+        try
+        {
+            return (decimal)value.Numerator / (decimal)value.Denominator;
+        }
+        catch (OverflowException)
+        {
+            return decimal.Parse(value.DisplayFrench().Replace("\u202F", "").Replace(',', '.'),
+                System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture);
+        }
     }
 
     // Numbers a plan may use without finding them in the request: counts and the usual units of time and percent.
@@ -83,6 +139,169 @@ public static partial class Calc
             }
             catch (Exception error) when (error is CalcException or FormatException or OverflowException) { return result with { Verified = false }; }
         }).ToList();
+    }
+
+    /// <summary>Plan de classification lu depuis la réponse du modèle — strate 1 (§8.2).</summary>
+    public sealed record SchemaPlan(string Schema, IReadOnlyDictionary<string, decimal> Slots, string Answer);
+
+    public static SchemaPlan? ParseSchemaPlan(string text)
+    {
+        var start = text.IndexOf('{');
+        var end = text.LastIndexOf('}');
+        if (start < 0 || end <= start) return null;
+        try
+        {
+            using var json = JsonDocument.Parse(text[start..(end + 1)]);
+            if (!json.RootElement.TryGetProperty("schema", out var schemaElement) || schemaElement.ValueKind != JsonValueKind.String) return null;
+            if (!json.RootElement.TryGetProperty("slots", out var slotsElement) || slotsElement.ValueKind != JsonValueKind.Object) return null;
+            var slots = new Dictionary<string, decimal>();
+            foreach (var slot in slotsElement.EnumerateObject())
+            {
+                if (slot.Name.Length > 32 || !slot.Name.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '_')) return null;
+                var literal = slot.Value.ValueKind == JsonValueKind.String ? slot.Value.GetString()!
+                    : slot.Value.ValueKind == JsonValueKind.Number ? slot.Value.GetRawText() : null;
+                if (literal is null) return null;
+                if (!decimal.TryParse(literal.Replace(',', '.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var parsed)) return null;
+                slots[slot.Name] = parsed;
+            }
+            var answer = json.RootElement.TryGetProperty("answer", out var answerElement) && answerElement.ValueKind == JsonValueKind.String
+                ? answerElement.GetString() ?? "" : "";
+            return new SchemaPlan(schemaElement.GetString()!, slots, answer);
+        }
+        catch (JsonException) { return null; }
+    }
+
+    // A slot value must trace to the request, a whitelisted constant or a rate variant — same rule as expressions.
+    public static bool SlotsGrounded(IReadOnlyDictionary<string, decimal> slots, IEnumerable<decimal> known)
+    {
+        var given = known.Select(Math.Abs).Concat(Constants).ToArray();
+        var values = given.Concat(given.SelectMany(value => new[] { value / 100, 1 + value / 100, 1 - value / 100 }))
+            .Select(Math.Abs).ToHashSet();
+        return slots.Values.All(value => values.Contains(Math.Abs(value)));
+    }
+
+
+    // Strate 4 — friction adaptative : incertitude mesurable avant tout chiffre.
+    public abstract record SchemaFriction(string Schema)
+    {
+        public sealed record MissingSlots(string SchemaName, IReadOnlyList<string> Missing) : SchemaFriction(SchemaName);
+        public sealed record UngroundedSlots(string SchemaName, IReadOnlyList<string> Names) : SchemaFriction(SchemaName);
+        public sealed record InvariantViolation(string SchemaName, string Detail) : SchemaFriction(SchemaName);
+
+        /// <summary>Question en français composée mécaniquement — pas de texte généré.</summary>
+        public string Question => this switch
+        {
+            MissingSlots missing =>
+                $"J'ai reconnu un calcul de type « {missing.SchemaName} », mais il me manque {string.Join(" et ", missing.Missing.Select(Label))}. Pouvez-vous préciser ?",
+            UngroundedSlots ungrounded =>
+                $"Avant de calculer (« {ungrounded.SchemaName} ») : je ne retrouve pas {string.Join(" et ", ungrounded.Names.Select(Label))} dans votre demande. Pouvez-vous confirmer ou corriger ces valeurs ? Je ne calcule pas sur des nombres incertains.",
+            InvariantViolation violation =>
+                $"Ce calcul ressemble à « {violation.SchemaName} », mais les valeurs en violent les propriétés ({violation.Detail}) — la classification est probablement fausse. Pouvez-vous reformuler votre demande ?",
+            _ => "",
+        };
+
+        private static string Label(string slot) =>
+            CalcEngine.Schemas.SlotLabels.TryGetValue(slot, out var label) ? label : slot;
+    }
+
+    /// <summary>Analyse déterministe de l'incertitude quand un schéma du catalogue a
+    /// été classé mais ne peut pas produire un résultat vérifié.</summary>
+    public static SchemaFriction? AnalyzeSchemaFriction(SchemaPlan plan, IEnumerable<decimal> known)
+    {
+        var knownArray = known.ToArray();
+        var required = CalcEngine.Schemas.RequiredSlots.TryGetValue(plan.Schema, out var slots) ? slots : [];
+        var missing = required.Where(slot => !plan.Slots.ContainsKey(slot)).ToArray();
+        var anchoredCount = plan.Slots.Values.Count(value => SlotGrounded(value, knownArray));
+        if (missing.Length > 0 && anchoredCount > 0)
+            return new SchemaFriction.MissingSlots(plan.Schema, missing);
+        var ungrounded = plan.Slots.Where(pair => !SlotGrounded(pair.Value, knownArray))
+            .Select(pair => pair.Key).OrderBy(key => key).ToArray();
+        if (ungrounded.Length > 0 && anchoredCount > 0)
+            return new SchemaFriction.UngroundedSlots(plan.Schema, ungrounded);
+        if (missing.Length == 0 && ungrounded.Length == 0)
+        {
+            try
+            {
+                var exact = plan.Slots.ToDictionary(pair => pair.Key, pair => DecimalRational(pair.Value));
+                CalcEngine.Schemas.Apply(plan.Schema, exact);
+            }
+            catch (CalcEngine.SchemaException error) when (error.Message.StartsWith("invariant:", StringComparison.Ordinal))
+            {
+                return new SchemaFriction.InvariantViolation(plan.Schema, error.Message["invariant:".Length..]);
+            }
+            catch (Exception error) when (error is CalcEngine.SchemaException or CalcEngine.CalculationException or OverflowException)
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static bool SlotGrounded(decimal value, decimal[] known)
+    {
+        var given = known.Select(Math.Abs).Concat(Constants).ToArray();
+        var values = given.Concat(given.SelectMany(candidate => new[] { candidate / 100, 1 + candidate / 100, 1 - candidate / 100 }))
+            .Select(Math.Abs).ToHashSet();
+        return values.Contains(Math.Abs(value));
+    }
+
+    /// <summary>Applique un plan de classification : ancrage exigé, calcul mécanique
+    /// du schéma avec invariants et vérification inverse — tout écart est bloquant.</summary>
+    public static CalcEngine.SchemaOutcome? RunSchema(SchemaPlan plan, IEnumerable<decimal> known)
+    {
+        if (!CalcEngine.Schemas.Catalog.Contains(plan.Schema)) return null;
+        if (!SlotsGrounded(plan.Slots, known)) return null;
+        try
+        {
+            // Les slots décimaux frontière sont convertis en rationnels exacts —
+            // decimal est un type à virgule fixe base 10, la conversion ne perd rien.
+            var exact = plan.Slots.ToDictionary(pair => pair.Key, pair => DecimalRational(pair.Value));
+            var outcome = CalcEngine.Schemas.Apply(plan.Schema, exact);
+            return outcome.InvariantsHeld && outcome.InverseVerified ? outcome : null;
+        }
+        catch (Exception error) when (error is CalcEngine.SchemaException or CalcEngine.CalculationException or OverflowException)
+        {
+            return null;
+        }
+    }
+
+    // Conversion exacte decimal -> rationnel : le decimal est un type à virgule
+    // fixe base 10, la conversion ne perd jamais rien.
+    private static CalcEngine.Rational DecimalRational(decimal value)
+    {
+        var bits = decimal.GetBits(value);
+        var scale = (bits[3] >> 16) & 0xFF;
+        // décimal 96 bits : reconstruction exacte de la mantisse par les trois mots
+        var mantissa = new System.Numerics.BigInteger(bits[2]);
+        mantissa = (mantissa << 32) | new System.Numerics.BigInteger((uint)bits[1]);
+        mantissa = (mantissa << 32) | new System.Numerics.BigInteger((uint)bits[0]);
+        if (bits[3] < 0) mantissa = -mantissa;
+        return new CalcEngine.Rational(mantissa, System.Numerics.BigInteger.Pow(10, scale));
+    }
+
+    /// <summary>Certificat de la voie catalogue — la forme la plus forte (§8).</summary>
+    public static CalcCertificate CertifySchema(CalcEngine.SchemaOutcome outcome, string engineVersion = "nomi-calc/1.1")
+    {
+        var steps = outcome.Values.OrderBy(pair => pair.Key)
+            .Select(pair => new CalcCertificateStep(pair.Key, outcome.Schema, pair.Value.DisplayFrench(), "", ""))
+            .ToList();
+        return new CalcCertificate(engineVersion, steps, "anchored", "inverse", "verified");
+    }
+
+    /// <summary>Assemble le certificat de calcul d'une réponse — la structure
+    /// affichée et consignée, que le texte généré ne peut pas imiter (SPEC 7.3).</summary>
+    public static CalcCertificate Certify(IReadOnlyList<CalcResult> results, bool grounded, string engineVersion = "nomi-calc/1.1")
+    {
+        var steps = results.Where(result => result.Verified)
+            .Select(result => new CalcCertificateStep(
+                result.Id, result.Expression,
+                result.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                result.Unit, result.Dimension))
+            .ToList();
+        // Le statut reflète la voie : `verified` exige le catalogue — la voie
+        // expressions libres ne produit que `interpreted` (strate 5, §8.6).
+        var status = results.Count > 0 && results.All(result => result.Verified) && grounded ? "interpreted" : "ungrounded";
+        return new CalcCertificate(engineVersion, steps, grounded ? "anchored" : "unanchored", "agree", status);
     }
 
     // The sentence the model writes around the figures, with {id} where each verified result goes.
@@ -123,7 +342,11 @@ public static partial class Calc
     private static string Pretty(string expression) =>
         expression.Replace("*", " × ").Replace("/", " ÷ ").Replace("  ", " ").Trim();
 
-    public static decimal Evaluate(string expression) => new Exact(expression, new Dictionary<string, decimal>()).Parse();
+    public static decimal Evaluate(string expression, bool? decimalComma = null)
+    {
+        var canonical = Canonical(expression, decimalComma);
+        return ToDecimal(new CalcEngine.Kernel().Evaluate(canonical, new Dictionary<string, CalcEngine.Rational>()));
+    }
 
     public static string Format(decimal value, CultureInfo culture)
     {
@@ -132,29 +355,57 @@ public static partial class Calc
     }
 
     public static IReadOnlyList<string> Unverified(string answer, IEnumerable<decimal> allowed) =>
-        Blocked(answer, allowed).Select(match => match.Value.Trim()).ToList();
+        Blocked(answer, allowed).Select(span => span.Text.Trim()).ToList();
 
     public static string Mask(string answer, IEnumerable<decimal> allowed, out int hidden)
     {
         var blocked = Blocked(answer, allowed);
         hidden = blocked.Count;
         var text = new System.Text.StringBuilder(answer);
-        foreach (var match in blocked.OrderByDescending(match => match.Index))
-            text.Remove(match.Index, match.Length).Insert(match.Index, '…');
+        foreach (var span in blocked.OrderByDescending(span => span.Index))
+            text.Remove(span.Index, span.Length).Insert(span.Index, '…');
         return text.ToString();
     }
 
-    private static List<Match> Blocked(string answer, IEnumerable<decimal> allowed)
+    private readonly record struct Span(int Index, int Length, string Text);
+
+    private static List<Span> Blocked(string answer, IEnumerable<decimal> allowed)
     {
         var known = allowed.Select(Math.Abs).Distinct().ToArray();
-        var blocked = new List<Match>();
+        var blocked = new List<Span>();
         foreach (Match match in NumberPattern().Matches(answer))
         {
             if (Dated(answer, match)) continue;
             var readings = Readings(match.Value, false);
             if (readings.Count == 0) continue;
             if (match.Value.All(char.IsDigit) && readings[0] <= 10) continue;
-            if (!readings.Any(number => known.Any(value => Same(value, number)))) blocked.Add(match);
+            if (!readings.Any(number => known.Any(value => Same(value, number))))
+                blocked.Add(new Span(match.Index, match.Length, match.Value));
+        }
+        // Nombres en toutes lettres — SPEC 7.2 : couverture bornée au français
+        // usuel ; toute séquence reconnue et intraçable est masquée.
+        var wordMatches = WordPattern().Matches(answer);
+        var words = wordMatches.Select(match => (match.Value, Index: match.Index, Length: match.Length)).ToList();
+        var at = 0;
+        while (at < words.Count)
+        {
+            var remaining = words.Skip(at).Select(word => word.Value).ToArray();
+            if (CalcEngine.NumberWords.ParseSequenceAny(remaining) is { } parsed && parsed.Consumed > 0)
+            {
+                var first = words[at];
+                var last = words[at + parsed.Consumed - 1];
+                var value = (decimal)parsed.Value;
+                // 0–10 sont des constantes structurelles — traçables sans provenance.
+                var traceable = value <= 10 || known.Any(knownValue => Same(knownValue, value));
+                var overlaps = blocked.Any(span => first.Index < span.Index + span.Length && span.Index < first.Index + (last.Index + last.Length - first.Index));
+                if (!traceable && !overlaps)
+                {
+                    var length = last.Index + last.Length - first.Index;
+                    blocked.Add(new Span(first.Index, length, answer.Substring(first.Index, length)));
+                }
+                at += parsed.Consumed;
+            }
+            else at++;
         }
         return blocked;
     }
@@ -215,71 +466,6 @@ public static partial class Calc
     private static string Literal(string token, bool? comma) =>
         Readings(token, true, comma) is [var number] ? number.ToString(CultureInfo.InvariantCulture) : throw new CalcException($"number {token}");
 
-    private static double Recheck(string expression, IReadOnlyDictionary<string, double> names, bool? comma)
-    {
-        var output = new Stack<double>();
-        var operators = new Stack<char>();
-        var tokens = Tokens(expression, comma).ToList();
-        var expectValue = true;
-        void Apply()
-        {
-            var op = operators.Pop();
-            if (op == '~') { output.Push(-output.Pop()); return; }
-            if (op == '%') { output.Push(output.Pop() / 100); return; }
-            var right = output.Pop();
-            var left = output.Pop();
-            output.Push(op switch
-            {
-                '+' => left + right,
-                '-' => left - right,
-                '*' => left * right,
-                '/' => right == 0 ? throw new DivideByZeroException() : left / right,
-                '^' => Math.Pow(left, right),
-                _ => throw new CalcException("operator")
-            });
-        }
-        static int Rank(char op) => op switch { '+' or '-' => 1, '*' or '/' => 2, '~' => 3, '^' => 4, _ => 0 };
-        foreach (var token in tokens)
-        {
-            if (char.IsDigit(token[0]) || token[0] == '.')
-            {
-                output.Push(double.Parse(token, CultureInfo.InvariantCulture));
-                expectValue = false;
-            }
-            else if (char.IsLetter(token[0]))
-            {
-                output.Push(names.TryGetValue(token, out var value) ? value : throw new CalcException($"unknown {token}"));
-                expectValue = false;
-            }
-            else if (token == "(") { operators.Push('('); expectValue = true; }
-            else if (token == ")")
-            {
-                while (operators.Count > 0 && operators.Peek() != '(') Apply();
-                if (operators.Count == 0) throw new CalcException("parenthesis");
-                operators.Pop();
-                expectValue = false;
-            }
-            else if (token == "%") { operators.Push('%'); Apply(); }
-            else
-            {
-                var op = token[0];
-                if (expectValue && op == '-') op = '~';
-                else if (expectValue && op == '+') continue;
-                while (operators.Count > 0 && operators.Peek() != '(' && op != '~'
-                    && (Rank(operators.Peek()) > Rank(op) || Rank(operators.Peek()) == Rank(op) && op != '^')) Apply();
-                operators.Push(op);
-                expectValue = true;
-            }
-        }
-        while (operators.Count > 0)
-        {
-            if (operators.Peek() == '(') throw new CalcException("parenthesis");
-            Apply();
-        }
-        if (output.Count != 1 || double.IsNaN(output.Peek()) || double.IsInfinity(output.Peek())) throw new CalcException("expression");
-        return output.Pop();
-    }
-
     private static IEnumerable<string> Tokens(string expression, bool? comma = null)
     {
         var text = Normalize(expression);
@@ -313,98 +499,10 @@ public static partial class Calc
         return ThousandsSpace().Replace(text, "$1");
     }
 
-    private sealed class Exact(string expression, IReadOnlyDictionary<string, decimal> names, bool? comma = null)
-    {
-        private readonly List<string> tokens = [.. Tokens(expression, comma)];
-        private int at;
-
-        public decimal Parse()
-        {
-            var value = Sum();
-            if (at != tokens.Count) throw new CalcException("trailing");
-            return value;
-        }
-
-        private string? Peek => at < tokens.Count ? tokens[at] : null;
-
-        private decimal Sum()
-        {
-            var start = at;
-            var value = Product();
-            var ratio = Rate(start) || value == 1;
-            while (Peek is "+" or "-")
-            {
-                var add = tokens[at++] == "+";
-                start = at;
-                var right = Product();
-                if (!Rate(start)) ratio = false;
-                else if (!ratio) throw new CalcException("percent");
-                value = add ? value + right : value - right;
-            }
-            return value;
-        }
-
-        private bool Rate(int start) => at == start + 2 && tokens[start + 1] == "%";
-
-        private decimal Product()
-        {
-            var value = Unary();
-            while (Peek is "*" or "/")
-            {
-                var op = tokens[at++];
-                var right = Unary();
-                value = op == "*" ? value * right : right == 0 ? throw new DivideByZeroException() : value / right;
-            }
-            return value;
-        }
-
-        private decimal Unary()
-        {
-            if (Peek == "-") { at++; return -Unary(); }
-            if (Peek == "+") { at++; return Unary(); }
-            return Power();
-        }
-
-        private decimal Power()
-        {
-            var value = Postfix();
-            if (Peek != "^") return value;
-            at++;
-            var exponent = Unary();
-            if (exponent != Math.Truncate(exponent) || Math.Abs(exponent) > 64) throw new CalcException("exponent");
-            var result = 1m;
-            for (var i = 0; i < Math.Abs(exponent); i++) result *= value;
-            return exponent < 0 ? 1 / result : result;
-        }
-
-        private decimal Postfix()
-        {
-            var value = Atom();
-            while (Peek == "%") { at++; value /= 100; }
-            return value;
-        }
-
-        private decimal Atom()
-        {
-            var token = Peek ?? throw new CalcException("end");
-            at++;
-            if (token == "(")
-            {
-                var value = Sum();
-                if (Peek != ")") throw new CalcException("parenthesis");
-                at++;
-                return value;
-            }
-            if (char.IsDigit(token[0]) || token[0] == '.') return decimal.Parse(token, NumberStyles.Number, CultureInfo.InvariantCulture);
-            if (char.IsLetter(token[0]) && names.TryGetValue(token, out var named)) return named;
-            throw new CalcException($"token {token}");
-        }
-    }
-
     [GeneratedRegex(@"[{]([\p{L}][\p{L}\p{N}_]{0,31})[}]")]
     private static partial Regex PlaceholderPattern();
 
-    [GeneratedRegex(@"^[\p{L}][\p{L}\p{N}_]{0,31}$")]
+    [GeneratedRegex(@"^[a-z][a-z0-9_]{0,31}$")]
     private static partial Regex IdPattern();
 
     [GeneratedRegex(@"(?<![\w.,])\d{1,3}(?:[\u202F\u00A0 ]\d{3})+(?:[.,]\d+)?|(?<![\w.,])\d+(?:[.,]\d+)*")]
@@ -418,4 +516,7 @@ public static partial class Calc
 
     [GeneratedRegex(@"^\d{1,3}(?:[.,]\d{3})+$")]
     private static partial Regex Grouped();
+
+    [GeneratedRegex(@"[A-Za-zÀ-ÖØ-öø-ÿ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿ]+)*")]
+    private static partial Regex WordPattern();
 }
