@@ -62,7 +62,15 @@ public sealed record Language(
 
     public bool DecimalComma => Culture.NumberFormat.NumberDecimalSeparator == ",";
 
-    public bool MonthFirst => Culture.DateTimeFormat.ShortDatePattern.TrimStart().StartsWith('M');
+    public bool MonthFirst
+    {
+        get
+        {
+            var pattern = Culture.DateTimeFormat.ShortDatePattern;
+            int month = pattern.IndexOf('M'), day = pattern.IndexOf('d');
+            return month >= 0 && day >= 0 && month < day;
+        }
+    }
 }
 
 public static class Languages
