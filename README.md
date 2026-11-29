@@ -210,6 +210,12 @@ Si des mots de temps restent incompris, « Demander à Nomi de lire la phrase »
 le modèle local ; sa proposition s’affiche « Nomi propose » et n’est enregistrée que si
 vous validez. « Chaque lundi… » propose d’en faire une routine.
 
+La saisie rapide et les routines lisent ces phrases dans les 15 langues de l’app :
+jours, moments de la journée, heures, dates, durées et répétitions (« morgen nach dem
+Mittagessen », « mañana después de comer », « 明日の昼食後に », « 내일 점심 후 »,
+« غدًا بعد الغداء »…). Les mots de chaque langue sont dans `Nomi.WinUI/PhraseWords*.cs`,
+et les exemples affichés dans chaque langue sont vérifiés par les checks C#.
+
 Les rappels d’échéance (Préférences › Présence, activés par défaut) arrivent une seule
 fois, au moment de commencer pour finir à temps (échéance − estimation − 10 min), 15 min
 ou 1 h avant. Hors horaires, ils passent au prochain jour travaillé ; en mode calme ils

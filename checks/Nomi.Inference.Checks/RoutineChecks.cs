@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Nomi;
 
 internal static class RoutineChecks
@@ -83,6 +84,16 @@ END:VCALENDAR
         }
         Check(!RoutinePhrase.Parse("acheter du pain").Understood, "Phrase without a moment is not saved silently");
         Check(!RoutinePhrase.Parse("après le déjeuner").Understood, "Phrase without an action is not saved silently");
+        foreach (var language in Languages.All.Select(item => item.Code))
+        {
+            var hint = Catalog.For(language).Labels["routinePhraseHint"];
+            var example = Regex.Replace(hint, @"^(?:E\.g\.|Ex\.\s*:|Z\.\s*B\.|P\.\s*ej\.:|Esim\.|Es\.|F\.eks\.|例如：|例：|예:|مثال:)\s*", "");
+            var parsed = RoutinePhrase.Parse(example, language);
+            Check(parsed.Understood && parsed.Routine.Trigger == Triggers.AfterLunch && parsed.Routine.Days.SequenceEqual([DayOfWeek.Monday])
+                && parsed.Routine.Steps.Count == 2 && parsed.Routine.Steps[0].Minutes == 20 && parsed.Routine.Steps[1].Minutes == 10,
+                $"{language} routine example is read: {example} -> {parsed.Routine.Trigger} | {string.Join(",", parsed.Routine.Days)} | {string.Join(" / ", parsed.Routine.Steps.Select(step => step.Title + " " + step.Minutes))}");
+            Check(TaskPhrase.Parse(example, DateTimeOffset.Now, Day.Default, [], language).Recurring, $"{language} routine example is offered as a routine from quick add");
+        }
 
         var day = Day.Default;
         var monday = new DateTimeOffset(2026, 10, 26, 9, 30, 0, TimeSpan.FromHours(1));
