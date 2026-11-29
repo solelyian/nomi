@@ -582,7 +582,7 @@
     "todayDueNoneDetail": "Nada é urgente hoje",
     "todayDueDetail": "{0} · começar antes das {1}",
     "todayLearning": "Aprendendo",
-    "todayLunch": "Pausa para o almoço",
+    "todayLunch": "Almoço",
     "legendTask": "Tarefa",
     "legendMeeting": "Agenda",
     "legendPause": "Pausa",
@@ -1141,7 +1141,7 @@
   "contexts": [
     {
       "id": "software",
-      "title": "Desenvolvimento de software",
+      "title": "Programação",
       "description": "Confira a lógica numérica. Mantenha o controle do seu código.",
       "action": "verify"
     },

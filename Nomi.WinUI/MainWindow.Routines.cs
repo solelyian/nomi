@@ -304,9 +304,8 @@ public sealed partial class MainWindow
         stack.Children.Add(head);
         foreach (var step in routine.Steps.Take(6)) stack.Children.Add(Text($"• {step.Title} — {Minutes(step.Minutes)}", 13, "NomiInk2"));
         if (routine.Document is { } document) stack.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("routineDocumentReady"), Path.GetFileName(document)), 12, "NomiInk3"));
-        var culture = CultureInfo.GetCultureInfo(Current.Locale);
         stack.Children.Add(Text(routine.LastRun is { } last
-            ? string.Format(CultureInfo.CurrentCulture, T("routineLast"), last.Date == Now.Date ? At(last) : last.ToString("dddd d MMMM", culture))
+            ? string.Format(CultureInfo.CurrentCulture, T("routineLast"), last.Date == Now.Date ? At(last) : Languages.Get(language).Day(last))
             : T("routineNever"), 12, "NomiInk3"));
         stack.Children.Add(RoutineButtons(routine));
         var card = Glass(stack, 18);

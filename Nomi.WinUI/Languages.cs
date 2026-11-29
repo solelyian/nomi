@@ -22,9 +22,33 @@ public sealed record Language(
                 var current = CultureInfo.CurrentCulture;
                 if (current.Name.StartsWith("es-", StringComparison.OrdinalIgnoreCase) && current.Name != "es-ES") return current;
             }
-            return CultureInfo.GetCultureInfo(Locale);
+            var culture = CultureInfo.GetCultureInfo(Locale);
+            if (culture.DateTimeFormat.Calendar is GregorianCalendar) return culture;
+            var gregorian = (CultureInfo)culture.Clone();
+            gregorian.DateTimeFormat.Calendar = new GregorianCalendar();
+            return gregorian;
         }
     }
+
+    private bool WeekdayLast => Code is "ja" or "ko" or "zh-Hans" or "zh-Hant";
+
+    private bool WeekdayComma => Code is "en" or "de" or "es" or "es-419" or "pt-PT" or "pt-BR";
+
+    public string MonthDay(DateTimeOffset value, bool abbreviated = false)
+    {
+        var culture = Culture;
+        var pattern = culture.DateTimeFormat.MonthDayPattern;
+        if (abbreviated) pattern = pattern.Replace("MMMM", "MMM");
+        return value.ToString(pattern, culture);
+    }
+
+    public string Day(DateTimeOffset value)
+    {
+        var weekday = value.ToString("dddd", Culture);
+        return WeekdayLast ? $"{MonthDay(value)} {weekday}" : WeekdayComma ? $"{weekday}, {MonthDay(value)}" : $"{weekday} {MonthDay(value)}";
+    }
+
+    public string MonthDayTime(DateTimeOffset value) => $"{MonthDay(value)}, {value.ToString("t", Culture)}";
 
     public string Short => Code switch
     {

@@ -582,7 +582,7 @@
     "todayDueNoneDetail": "Nada é urgente hoje",
     "todayDueDetail": "{0} · começar antes das {1}",
     "todayLearning": "A aprender",
-    "todayLunch": "Pausa para almoço",
+    "todayLunch": "Almoço",
     "legendTask": "Tarefa",
     "legendMeeting": "Calendário",
     "legendPause": "Pausa",
@@ -1141,7 +1141,7 @@
   "contexts": [
     {
       "id": "software",
-      "title": "Desenvolvimento de software",
+      "title": "Programação",
       "description": "Verifique a lógica numérica. Mantenha o controlo do seu código.",
       "action": "verify"
     },
@@ -1159,7 +1159,7 @@
     },
     {
       "id": "knowledge",
-      "title": "Trabalho do conhecimento",
+      "title": "Trabalho intelectual",
       "description": "Reveja uma folha de cálculo ou um painel antes de o partilhar.",
       "action": "understand"
     }

@@ -1647,7 +1647,7 @@ public sealed partial class MainWindow : Window
             var label = (entry.Prompt.Length > 0 ? entry.Prompt : entry.Output).ReplaceLineEndings(" ");
             var time = entry.Time.Date == DateTimeOffset.Now.Date
                 ? entry.Time.ToString("t", culture)
-                : entry.Time.ToString("d MMM", culture);
+                : Languages.Get(language).MonthDay(entry.Time, true);
             var content = new Grid { RowSpacing = 2 };
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

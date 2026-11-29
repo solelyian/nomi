@@ -1147,7 +1147,7 @@
     },
     {
       "id": "study",
-      "title": "Istruzione universitaria",
+      "title": "Università",
       "description": "Dalle lezioni trascritte ad appunti su misura e ripasso per capitoli.",
       "action": "learn"
     },
@@ -1159,7 +1159,7 @@
     },
     {
       "id": "knowledge",
-      "title": "Lavoro della conoscenza",
+      "title": "Lavoro intellettuale",
       "description": "Rivedi un foglio di calcolo o una dashboard prima di condividerli.",
       "action": "understand"
     }
