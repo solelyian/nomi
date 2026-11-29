@@ -555,7 +555,7 @@ public sealed partial class MainWindow
         if (task.Space is not null) meta.Children.Add(Pill(SpaceName(task.Space)));
         meta.Children.Add(Pill($"≈ {Minutes(task.Estimate)}"));
         if (task.Due is { } due)
-            meta.Children.Add(Pill(due < now && task.Column != Columns.Done ? $"{T("late")} · {At(due)}" : due.Date == now.Date ? $"{T("dueAt")} {At(due)}" : due.ToString("d MMM", CultureInfo.CurrentCulture),
+            meta.Children.Add(Pill(due < now && task.Column != Columns.Done ? $"{T("late")} · {At(due)}" : due.Date == now.Date ? $"{T("dueAt")} {At(due)}" : Languages.Get(language).MonthDay(due, true),
                 due < now && task.Column != Columns.Done ? "NomiAccentSoft" : "NomiSurface2", due < now && task.Column != Columns.Done ? "NomiAccent" : "NomiInk2"));
         body.Children.Add(meta);
         var spent = task.Spent(now);
@@ -669,7 +669,7 @@ public sealed partial class MainWindow
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var titles = new StackPanel { Spacing = 4 };
-        titles.Children.Add(Eyebrow(now.ToString("dddd d MMMM", CultureInfo.GetCultureInfo(Current.Locale))));
+        titles.Children.Add(Eyebrow(Languages.Get(language).Day(now)));
         var plan = board.Plan(now);
         var planned = plan.Sum(task => TaskBoard.Remaining(task, now));
         var (ratio, samples) = board.Pace();

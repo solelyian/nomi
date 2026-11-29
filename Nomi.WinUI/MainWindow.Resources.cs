@@ -54,7 +54,7 @@ public sealed partial class MainWindow
         $"{ResourcesState(items)}|{string.Join('|', items.Select(item => $"{item.Present}:{item.Busy}"))}|{inference.Ready}";
 
     private string Gigabytes(long bytes) =>
-        (bytes / 1_000_000_000d).ToString("0.0", CultureInfo.GetCultureInfo(language == "fr" ? "fr-FR" : "en-US"));
+        (bytes / 1_000_000_000d).ToString("0.0", Languages.Get(language).Culture);
 
     private string ResourcesStatus(LocalResource[] items)
     {

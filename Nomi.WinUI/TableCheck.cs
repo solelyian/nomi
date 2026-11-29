@@ -59,12 +59,12 @@ public static class TableCheck
         }
         else if (comma >= 0)
         {
-            var thousands = language == "en" && Regex.IsMatch(digits, @"^\d{1,3}(,\d{3})+$");
+            var thousands = !Languages.Get(language).DecimalComma && Regex.IsMatch(digits, @"^\d{1,3}(,\d{3})+$");
             normalized = thousands ? digits.Replace(",", "", StringComparison.Ordinal) : digits.Replace(',', '.');
         }
         else if (dot >= 0)
         {
-            var thousands = language == "fr" && Regex.IsMatch(digits, @"^\d{1,3}(\.\d{3})+$");
+            var thousands = Languages.Get(language).DecimalComma && Regex.IsMatch(digits, @"^\d{1,3}(\.\d{3})+$");
             normalized = thousands ? digits.Replace(".", "", StringComparison.Ordinal) : digits;
         }
         else normalized = digits;

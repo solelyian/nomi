@@ -31,11 +31,6 @@ public sealed partial class MainWindow : Window
     private static readonly Regex StepPattern = new(
         @"^\s*(?:(?:étape|step)\s+)?(\d{1,2})\s*[.):\-–—]\s+(.+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    private readonly Dictionary<string, Catalog> catalogs = new()
-    {
-        ["fr"] = Catalog.Load("fr"),
-        ["en"] = Catalog.Load("en")
-    };
 
     private string language = "fr";
     private string actionId = "understand";
@@ -63,7 +58,7 @@ public sealed partial class MainWindow : Window
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? elapsedTimer;
     private Storyboard? pulse;
     private string shownPanel = "";
-    private new Catalog Current => catalogs[language];
+    private new Catalog Current => Catalog.For(language);
     private NomiAction Action => Current.Actions.Single(item => item.Id == actionId);
     private WorkContext? Context => Current.Contexts.SingleOrDefault(item => item.Id == contextId);
     private Draft CurrentDraft
@@ -79,6 +74,7 @@ public sealed partial class MainWindow : Window
     public MainWindow(bool background = false)
     {
         profile = profileStore.Load();
+        language = profile.Language;
         ApplyReading();
         InitializeComponent();
         WireLayout();
@@ -89,7 +85,7 @@ public sealed partial class MainWindow : Window
         Root.RequestedTheme = profile.Theme switch { "light" => ElementTheme.Light, "dark" => ElementTheme.Dark, _ => ElementTheme.Default };
         SyncBoard();
         ApplyReading();
-        foreach (var element in new FrameworkElement[] { FocusPill, EnginePill, LanguageSwitch, FrenchToggle, EnglishToggle, ContextTag, ContextChip, FormatSwitch, StepsToggle, SummaryToggle }) Capsule(element);
+        foreach (var element in new FrameworkElement[] { FocusPill, EnginePill, LanguageSwitch, LanguageButton, ContextTag, ContextChip, FormatSwitch, StepsToggle, SummaryToggle }) Capsule(element);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragRegion);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 820));
@@ -322,10 +318,9 @@ public sealed partial class MainWindow : Window
         Root.Language = Current.Locale;
         Title = $"Nomi — {ViewTitle()}";
         Tagline.Text = T("tagline");
-        FrenchToggle.IsChecked = language == "fr";
-        EnglishToggle.IsChecked = language == "en";
-        AutomationProperties.SetName(FrenchToggle, "Français");
-        AutomationProperties.SetName(EnglishToggle, "English");
+        Root.FlowDirection = Languages.Get(language).Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        ApplyReading();
+        SyncLanguageMenu();
         AutomationProperties.SetName(CommandButton, T("openCommand"));
         ToolTipService.SetToolTip(CommandButton, T("openCommand"));
         CommandText.Text = T("commandBar");
@@ -1015,7 +1010,7 @@ public sealed partial class MainWindow : Window
         if (inference.HasModel) return T("loadLocalModel");
         var bytes = inference.DownloadBytes;
         if (bytes <= 0) return T("downloadLocalModel");
-        var size = (bytes / 1_000_000_000d).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo(language == "fr" ? "fr-FR" : "en-US"));
+        var size = (bytes / 1_000_000_000d).ToString("0.0", Languages.Get(language).Culture);
         return string.Format(T("downloadWithSize"), size);
     }
 
@@ -1302,10 +1297,10 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         SettingsBody.Children.Add(heading);
         SettingsBody.Children.Add(Text(T("preferencesIntro"), 14, "NomiInk2"));
-        AddSetting(T("language"), T("languageHelp"), ["Français", "English"], language == "fr" ? 0 : 1, value =>
+        AddSetting(T("language"), T("languageHelp"), Languages.Names, Languages.IndexOf(language), value =>
         {
             CancelGeneration();
-            language = value == 0 ? "fr" : "en";
+            language = Languages.All[value].Code;
             SaveProfile();
             Refresh();
         });
@@ -1535,12 +1530,31 @@ public sealed partial class MainWindow : Window
         Open(Current.Actions[index].Id, contextId);
     }
 
-    private void LanguageToggled(object sender, RoutedEventArgs args)
+    private void SyncLanguageMenu()
     {
-        if (updating || sender is not ToggleButton { Tag: string value }) return;
-        if (value == language) { ((ToggleButton)sender).IsChecked = true; return; }
+        var current = Languages.Get(language);
+        LanguageCode.Text = current.Short;
+        AutomationProperties.SetName(LanguageButton, $"{T("language")} · {current.Name}");
+        ToolTipService.SetToolTip(LanguageButton, current.Name);
+        if (LanguageMenu.Items.Count == 0)
+        {
+            foreach (var item in Languages.All)
+            {
+                var entry = new RadioMenuFlyoutItem { Text = item.Name, Tag = item.Code, GroupName = "Language" };
+                entry.Language = item.Locale;
+                entry.FlowDirection = item.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+                entry.Click += (_, _) => PickLanguage(item.Code);
+                LanguageMenu.Items.Add(entry);
+            }
+        }
+        foreach (var entry in LanguageMenu.Items.OfType<RadioMenuFlyoutItem>()) entry.IsChecked = (string)entry.Tag == current.Code;
+    }
+
+    private void PickLanguage(string code)
+    {
+        if (updating || code == language) return;
         CancelGeneration();
-        language = value;
+        language = code;
         SaveProfile();
         Refresh();
     }
@@ -1633,7 +1647,7 @@ public sealed partial class MainWindow : Window
             var label = (entry.Prompt.Length > 0 ? entry.Prompt : entry.Output).ReplaceLineEndings(" ");
             var time = entry.Time.Date == DateTimeOffset.Now.Date
                 ? entry.Time.ToString("t", culture)
-                : entry.Time.ToString("d MMM", culture);
+                : Languages.Get(language).MonthDay(entry.Time, true);
             var content = new Grid { RowSpacing = 2 };
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

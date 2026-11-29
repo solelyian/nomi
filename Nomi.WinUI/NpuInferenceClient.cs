@@ -118,8 +118,8 @@ public sealed class NpuInferenceClient : NomiInferenceClient, ILocalEngine
                 budget.Answer, thought, onToken, onReasoning, cancellationToken).ConfigureAwait(false);
             if (thinking)
             {
-                var resumed = $"{content}\n\n{(language == "fr" ? "Notes de réflexion" : "Reasoning notes")}:\n{thought}\n\n"
-                    + (language == "fr" ? "Donne maintenant la réponse finale directement, sans reprendre la réflexion."
+                var resumed = $"{content}\n\n{(Languages.French(language) ? "Notes de réflexion" : "Reasoning notes")}:\n{thought}\n\n"
+                    + (Languages.French(language) ? "Donne maintenant la réponse finale directement, sans reprendre la réflexion."
                         : "Now give the final answer directly, without restarting the reasoning.");
                 thought.Clear();
                 (thinking, truncated) = await StreamAsync(system, resumed, ResumeThinkTokens, ResumeThinkTokens + budget.Answer,

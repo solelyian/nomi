@@ -95,7 +95,7 @@ public sealed class Profile
 
     public void Normalize()
     {
-        if (Language is not ("fr" or "en")) Language = "fr";
+        if (!Languages.Known(Language)) Language = Languages.Default;
         if (Theme is not ("system" or "light" or "dark")) Theme = "system";
         if (!ReminderLeads.All.Contains(ReminderLead)) ReminderLead = ReminderLeads.Start;
         if (!NumberModes.All.Contains(Numbers)) Numbers = NumberModes.Words;
@@ -256,7 +256,7 @@ public static class SecureFile
 
 public static class Readable
 {
-    private static bool French(string language) => language != "en";
+    private static string L(string language, string key) => Catalog.Label(language, key);
 
     public static string Figures(double minutes)
     {
@@ -266,99 +266,77 @@ public static class Readable
 
     public static string Duration(double minutes, string mode, string language)
     {
-        var fr = French(language);
         var value = Math.Max(0, minutes);
         if (mode == NumberModes.Figures) return Figures(value);
         if (mode == NumberModes.Proportions)
         {
-            if (value < 8) return fr ? "quelques minutes" : "a few minutes";
+            if (value < 8) return L(language, "rdFewMinutes");
             var quarters = (int)Math.Max(1, Math.Round(value / 15));
-            return quarters switch
+            return L(language, quarters switch
             {
-                1 => fr ? "un quart d’heure" : "a quarter of an hour",
-                2 => fr ? "une demi-heure" : "half an hour",
-                3 => fr ? "trois quarts d’heure" : "three quarters of an hour",
-                4 => fr ? "une heure" : "an hour",
-                5 => fr ? "une heure et quart" : "an hour and a quarter",
-                6 => fr ? "une heure et demie" : "an hour and a half",
-                7 => fr ? "presque deux heures" : "almost two hours",
-                8 => fr ? "deux heures" : "two hours",
-                <= 11 => fr ? "environ deux heures et demie" : "about two and a half hours",
-                <= 14 => fr ? "environ trois heures" : "about three hours",
-                _ => fr ? "plus de trois heures" : "more than three hours"
-            };
+                <= 8 => $"rdQuarter{quarters}",
+                <= 11 => "rdQuarter11",
+                <= 14 => "rdQuarter14",
+                _ => "rdQuarterMore"
+            });
         }
-        return value switch
+        return L(language, value switch
         {
-            < 1 => fr ? "rien" : "nothing",
-            <= 10 => fr ? "un tout petit moment" : "a very short while",
-            <= 25 => fr ? "un petit moment" : "a short while",
-            <= 50 => fr ? "un moment moyen" : "a medium stretch",
-            <= 100 => fr ? "un long moment" : "a long stretch",
-            <= 200 => fr ? "une bonne partie de la demi-journée" : "a good part of a half-day",
-            _ => fr ? "une grande partie de la journée" : "most of the day"
-        };
+            < 1 => "rdNothing",
+            <= 10 => "rdVeryShort",
+            <= 25 => "rdShort",
+            <= 50 => "rdMedium",
+            <= 100 => "rdLong",
+            <= 200 => "rdHalfDay",
+            _ => "rdMostDay"
+        });
     }
 
-    public static string Fraction(double ratio, string language)
+    public static string Fraction(double ratio, string language) => L(language, ratio switch
     {
-        var fr = French(language);
-        return ratio switch
-        {
-            <= 0.02 => fr ? "rien encore" : "nothing yet",
-            < 0.18 => fr ? "une toute petite partie" : "a small part",
-            < 0.29 => fr ? "environ un quart" : "about a quarter",
-            < 0.42 => fr ? "environ un tiers" : "about a third",
-            < 0.58 => fr ? "environ la moitié" : "about half",
-            < 0.71 => fr ? "environ deux tiers" : "about two thirds",
-            < 0.86 => fr ? "environ trois quarts" : "about three quarters",
-            < 0.98 => fr ? "presque tout" : "almost all",
-            <= 1.02 => fr ? "tout" : "all",
-            _ => fr ? "plus que prévu" : "more than planned"
-        };
-    }
+        <= 0.02 => "rfNone",
+        < 0.18 => "rfSmall",
+        < 0.29 => "rfQuarter",
+        < 0.42 => "rfThird",
+        < 0.58 => "rfHalf",
+        < 0.71 => "rfTwoThirds",
+        < 0.86 => "rfThreeQuarters",
+        < 0.98 => "rfAlmost",
+        <= 1.02 => "rfAll",
+        _ => "rfMore"
+    });
 
     public static string Clock(DateTimeOffset time, DateTimeOffset now, string mode, string language, Day day)
     {
-        var fr = French(language);
         if (mode == NumberModes.Figures) return time.ToString("HH:mm", CultureInfo.InvariantCulture);
         var t = time.TimeOfDay;
         if (time.Date != now.Date)
         {
-            var part = t < day.LunchStart ? (fr ? "matin" : "morning") : t < day.End ? (fr ? "après-midi" : "afternoon") : (fr ? "soir" : "evening");
-            if (time.Date == now.Date.AddDays(1)) return fr ? $"demain {part}" : $"tomorrow {part}";
-            if (time.Date == now.Date.AddDays(-1)) return fr ? $"hier {part}" : $"yesterday {part}";
-            var culture = CultureInfo.GetCultureInfo(fr ? "fr-FR" : "en-GB");
-            return time.Date < now.Date ? time.ToString("d MMMM", culture) : $"{time.ToString("dddd", culture)} {part}";
+            var part = L(language, t < day.LunchStart ? "rcMorning" : t < day.End ? "rcAfternoon" : "rcEvening");
+            if (time.Date == now.Date.AddDays(1)) return string.Format(L(language, "rcTomorrow"), part);
+            if (time.Date == now.Date.AddDays(-1)) return string.Format(L(language, "rcYesterday"), part);
+            var culture = Languages.Get(language).Culture;
+            return time.Date < now.Date
+                ? time.ToString(culture.DateTimeFormat.MonthDayPattern, culture)
+                : string.Format(L(language, "rcWeekday"), time.ToString("dddd", culture), part);
         }
-        if (Math.Abs((time - now).TotalMinutes) <= 5) return fr ? "maintenant" : "now";
-        if (t < day.Start) return fr ? "tôt le matin" : "early in the morning";
-        if (t >= day.LunchStart && t < day.LunchEnd) return fr ? "pendant le déjeuner" : "during lunch";
-        if (t > day.End) return (t - day.End).TotalMinutes > 120 ? (fr ? "dans la soirée" : "in the evening") : (fr ? "après votre fin de journée" : "after your working day");
+        if (Math.Abs((time - now).TotalMinutes) <= 5) return L(language, "rcNow");
+        if (t < day.Start) return L(language, "rcEarly");
+        if (t >= day.LunchStart && t < day.LunchEnd) return L(language, "rcLunch");
+        if (t > day.End) return L(language, (t - day.End).TotalMinutes > 120 ? "rcLateEvening" : "rcAfterDay");
         var morning = t < day.LunchStart;
         var (from, to) = morning ? (day.Start, day.LunchStart) : (day.LunchEnd, day.End);
         var share = (t - from).TotalMinutes / Math.Max(1, (to - from).TotalMinutes);
+        var period = morning ? "Morning" : "Afternoon";
         if (mode == NumberModes.Proportions)
         {
-            var period = morning ? (fr ? "de la matinée" : "morning") : (fr ? "de l’après-midi" : "afternoon");
-            return (int)Math.Round(share * 4) switch
-            {
-                0 => fr ? $"au début {period}" : $"at the start of the {period}",
-                1 => fr ? $"au premier quart {period}" : $"a quarter into the {period}",
-                2 => fr ? $"à la moitié {period}" : $"halfway through the {period}",
-                3 => fr ? $"aux trois quarts {period}" : $"three quarters into the {period}",
-                _ => fr ? $"à la fin {period}" : $"at the end of the {period}"
-            };
+            var step = (int)Math.Round(share * 4) switch { 0 => "Start", 1 => "Quarter", 2 => "Half", 3 => "ThreeQuarters", _ => "End" };
+            return L(language, $"rc{step}{period}");
         }
-        if (!morning && (t - day.LunchEnd).TotalMinutes <= 45) return fr ? "juste après le déjeuner" : "just after lunch";
-        if (morning && (day.LunchStart - t).TotalMinutes <= 30) return fr ? "juste avant le déjeuner" : "just before lunch";
-        if (!morning && (day.End - t).TotalMinutes <= 30) return fr ? "juste avant la fin de journée" : "just before the end of the day";
-        return share switch
-        {
-            < 0.34 => morning ? (fr ? "en début de matinée" : "early in the morning") : (fr ? "en début d’après-midi" : "early in the afternoon"),
-            < 0.67 => morning ? (fr ? "en milieu de matinée" : "mid-morning") : (fr ? "en milieu d’après-midi" : "mid-afternoon"),
-            _ => morning ? (fr ? "en fin de matinée" : "late in the morning") : (fr ? "en fin d’après-midi" : "late in the afternoon")
-        };
+        if (!morning && (t - day.LunchEnd).TotalMinutes <= 45) return L(language, "rcAfterLunch");
+        if (morning && (day.LunchStart - t).TotalMinutes <= 30) return L(language, "rcBeforeLunch");
+        if (!morning && (day.End - t).TotalMinutes <= 30) return L(language, "rcBeforeEnd");
+        return L(language, (share < 0.34 ? "rcEarly" : share < 0.67 ? "rcMid" : "rcLate") + period);
     }
 
     public static string Span(DateTimeOffset start, DateTimeOffset end, DateTimeOffset now, string mode, string language, Day day) =>
@@ -366,21 +344,17 @@ public static class Readable
             ? $"{start.ToString("HH:mm", CultureInfo.InvariantCulture)} – {end.ToString("HH:mm", CultureInfo.InvariantCulture)}"
             : Clock(start, now, mode, language, day);
 
-    public static string Pace(double ratio, string language)
+    public static string Pace(double ratio, string language) => L(language, ratio switch
     {
-        var fr = French(language);
-        return ratio switch
-        {
-            < 0.85 => fr ? "Vous allez plus vite que prévu" : "You finish faster than planned",
-            <= 1.15 => fr ? "Vos estimations tombent juste" : "Your estimates are on target",
-            <= 1.5 => fr ? "Vos tâches prennent un peu plus de temps que prévu" : "Your tasks take a little longer than planned",
-            _ => fr ? "Vos tâches prennent nettement plus de temps que prévu" : "Your tasks take much longer than planned"
-        };
-    }
+        < 0.85 => "rpFaster",
+        <= 1.15 => "rpOnTarget",
+        <= 1.5 => "rpLonger",
+        _ => "rpMuchLonger"
+    });
 
     public static string Instruction(string mode, string language)
     {
-        var exact = French(language) ? "« Chiffres exacts : »" : "\"Exact figures:\"";
+        var exact = L(language, "rxExact");
         return mode switch
         {
             NumberModes.Words => $"Number display preference: words. Express times as landmarks of the day (before lunch, mid-afternoon, end of the day), durations as everyday words (a short while, a medium stretch) and amounts or percentages as plain comparisons. Never change a value. Finish with one short line starting with {exact} that lists every exact figure used.",

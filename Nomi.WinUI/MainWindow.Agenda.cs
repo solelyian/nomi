@@ -189,7 +189,7 @@ public sealed partial class MainWindow
         row.Children.Add(open);
         SettingsBody.Children.Add(row);
         var status = updateStatus.Length > 0 ? updateStatus
-            : profile.UpdateChecked is { } at ? string.Format(CultureInfo.CurrentCulture, T("updateLast"), at.ToString("d MMMM, HH:mm", CultureInfo.GetCultureInfo(Current.Locale)))
+            : profile.UpdateChecked is { } at ? string.Format(CultureInfo.CurrentCulture, T("updateLast"), Languages.Get(language).MonthDayTime(at))
             : "";
         if (status.Length > 0)
         {

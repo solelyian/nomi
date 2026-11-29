@@ -46,7 +46,7 @@ public sealed class SpeechModel : IAsyncDisposable
             ObjectDisposedException.ThrowIf(disposed, this);
             if (factory is null) throw new InferenceException("speech-missing");
             await using var processor = factory.CreateBuilder()
-                .WithLanguage(language == "fr" ? "fr" : "en")
+                .WithLanguage(Languages.Get(language).Whisper)
                 .WithThreads(Threads)
                 .WithNoContext()
                 .WithSingleSegment()

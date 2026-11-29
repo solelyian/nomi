@@ -33,6 +33,7 @@ static class TaskPhraseChecks
         Check(Fr("envoyer le devis dans 3 jours").Due == At(10, 24, 18, 0), "in three days");
         Check(En("plan next week").Due == At(10, 26, 18, 0), "next week starts on Monday");
         Check(Fr("relire 12/11").Due == At(11, 12, 18, 0) && En("review 12/11").Due == At(12, 11, 18, 0), "numeric dates follow the language");
+        Check(TaskPhrase.Parse("review 12/11", now, day, spaces, "ja").Due == At(12, 11, 18, 0) && TaskPhrase.Parse("review 12/11", now, day, spaces, "de").Due == At(11, 12, 18, 0), "year-first formats read month before day");
         Check(En("send it at 2 pm").Due == At(10, 21, 14, 0), "2 pm");
         Check(Fr("bilan le 5 janvier").Due == At(1, 5, 18, 0, 2027), "past month rolls to next year");
 
