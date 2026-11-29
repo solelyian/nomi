@@ -148,6 +148,7 @@ public sealed partial class MainWindow
         var box = new TextBox { Text = routinePhrase, PlaceholderText = T("routinePhraseHint"), TextWrapping = TextWrapping.Wrap };
         AutomationProperties.SetName(box, T("routineNew"));
         AutomationProperties.SetAutomationId(box, "RoutinePhrase");
+        box.TextChanged += (_, _) => routinePhrase = box.Text;
         var understand = Primary(T("routineUnderstand"), "RoutineUnderstand");
         void Understand()
         {
