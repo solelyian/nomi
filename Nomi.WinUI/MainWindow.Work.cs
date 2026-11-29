@@ -30,6 +30,7 @@ public sealed partial class MainWindow
     private string addColumn = Columns.Todo;
     private string? sheetTaskId;
     private TextBox? quickAdd;
+    private string quickAddDraft = "";
     private string suggestionSignature = "";
     private CancellationTokenSource? splitting;
     private IReadOnlyList<WorkStep> proposedSteps = [];
@@ -270,9 +271,10 @@ public sealed partial class MainWindow
             args.Handled = true;
             AddTask(box.Text, InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down));
         };
-        box.TextChanged += (_, _) => PhraseChanged(box);
+        box.TextChanged += (_, _) => { quickAddDraft = box.Text; PhraseChanged(box); };
         AutomationProperties.SetHelpText(box, T("quickAddHelp"));
         quickAdd = box;
+        box.Text = quickAddDraft;
         return box;
     }
 
@@ -284,6 +286,7 @@ public sealed partial class MainWindow
         var space = view == "board" ? boardSpace : contextId;
         var task = raw ? board.Add(title, column, space) : board.Add(CurrentPhrase(title), column, space);
         ResetPhrase();
+        quickAddDraft = "";
         addColumn = Columns.Todo;
         Refresh();
         FocusQuickAdd();

@@ -11,6 +11,8 @@ public sealed partial class MainWindow
     private static readonly ConditionalWeakTable<DependencyObject, object> baseSizes = new();
     private Tier tier = Tokens.Wide;
     private bool asideOpen;
+    private Button? asideToggle;
+    private string? asideToggleLabel;
 
     private bool AsideWanted => view is not ("nomi" or "today");
 
@@ -42,18 +44,24 @@ public sealed partial class MainWindow
         Canvas.SetZIndex(Aside, docked ? 0 : 20);
         Aside.Visibility = AsideWanted && (docked || asideOpen) ? Visibility.Visible : Visibility.Collapsed;
         AsideScrim.Visibility = !docked && asideOpen && AsideWanted ? Visibility.Visible : Visibility.Collapsed;
-        AsideSlot.Children.Clear();
-        if (AsideButton() is { } panel) AsideSlot.Children.Add(panel);
+        LayOutAsideToggle(!docked && AsideWanted);
         ScaleText(Body);
     }
 
-    private Button? AsideButton()
+    private void LayOutAsideToggle(bool shown)
     {
-        if (tier.AsideDocked || !AsideWanted) return null;
-        var button = Chip(T("panel"), "NomiChip", "\uE8A0", "AsideToggle");
-        AutomationProperties.SetItemStatus(button, asideOpen ? T("current") : "");
-        button.Click += (_, _) => ToggleAside(button);
-        return button;
+        var label = T("panel");
+        if (asideToggle is null || asideToggleLabel != label)
+        {
+            var button = Chip(label, "NomiChip", "\uE8A0", "AsideToggle");
+            button.Click += (_, _) => ToggleAside(button);
+            AsideSlot.Children.Clear();
+            AsideSlot.Children.Add(button);
+            asideToggle = button;
+            asideToggleLabel = label;
+        }
+        asideToggle.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetItemStatus(asideToggle, asideOpen ? T("current") : "");
     }
 
     private void ToggleAside(FrameworkElement? origin)
