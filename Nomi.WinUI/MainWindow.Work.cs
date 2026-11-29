@@ -351,7 +351,6 @@ public sealed partial class MainWindow
         var button = Primary(T("addTask"), "BoardAdd");
         button.Click += (_, _) => { if (box.Text.Trim().Length > 0) AddTask(box.Text); else box.Focus(FocusState.Programmatic); };
         add.Children.Add(button);
-        if (AsideButton() is { } panel) add.Children.Add(panel);
         Grid.SetColumn(add, 1);
         BoardHeader.Children.Add(add);
         var preview = PhrasePreview();
@@ -700,7 +699,6 @@ public sealed partial class MainWindow
             };
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Bottom };
             actions.Children.Add(derail);
-            if (AsideButton() is { } panel) actions.Children.Add(panel);
             Grid.SetColumn(actions, 2);
             header.Children.Add(actions);
         }
