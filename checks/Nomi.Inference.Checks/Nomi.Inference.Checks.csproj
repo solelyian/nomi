@@ -34,6 +34,7 @@
     <Compile Include="../../Nomi.WinUI/SpeechText.cs" Link="SpeechText.cs" />
     <Compile Include="../../Nomi.WinUI/SpeechModel.cs" Link="SpeechModel.cs" />
     <Compile Include="../../Nomi.WinUI/TaskPhrase.cs" Link="TaskPhrase.cs" />
+    <Compile Include="../../Nomi.WinUI/PhraseWords*.cs" Link="%(Filename)%(Extension)" />
     <Compile Include="../../Nomi.WinUI/Reminders.cs" Link="Reminders.cs" />
     <Compile Include="../../Nomi.WinUI/FirstStep.cs" Link="FirstStep.cs" />
     <Compile Include="../../Nomi.WinUI/Conversation.cs" Link="Conversation.cs" />

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Nomi;
 
 static class TaskPhraseChecks
@@ -65,6 +66,28 @@ static class TaskPhraseChecks
         Check(TaskPhrase.FromModel("Sure! Here it is.", now, day, null) is null, "model chatter rejected");
         Check(TaskPhrase.FromModel("Title: Appeler Marc\nDue: none\nMinutes: 9000", now, day, null) is null, "model absurd duration rejected");
         Check(TaskPhrase.ModelInstruction(now, day).Contains("12:30"), "model knows the landmarks");
+
+        TaskPhraseResult In(string language, string text) => TaskPhrase.Parse(text, now, day, spaces, language);
+        foreach (var language in Languages.All.Select(item => item.Code))
+        {
+            var help = Catalog.For(language).Labels["quickAddHelp"];
+            var example = Regex.Match(help, @"[«“„”「]\s*(?<s>.+?)\s*[»”“」]").Groups["s"].Value;
+            var read = In(language, example);
+            Check(read.Due == At(10, 22, 13, 45) && read.Minutes == 20 && read.Space == "acme" && read.Title.Length > 1 && !read.Title.Contains('#') && !Regex.IsMatch(read.Title, @"\d") && !read.Unclear,
+                $"{language} quick add example is read: {example} -> {read.Title} | {read.Due} | {read.Minutes} | unclear {read.Unclear}");
+        }
+        Check(In("de", "Bericht bis Freitag") is { Title: "Bericht" } bericht && bericht.Due == At(10, 23, 18, 0), "German deadline weekday");
+        Check(In("de", "in 2 Stunden anrufen").Due == At(10, 21, 12, 0), "German in two hours");
+        Check(In("ja", "5月4日に報告書").Due == At(5, 4, 18, 0, 2027), "Japanese month and day");
+        Check(In("zh-Hans", "下周三开会").Due == At(10, 28, 18, 0), "Chinese next Wednesday");
+        Check(In("ko", "다음 주 월요일 회의").Due == At(10, 26, 18, 0), "Korean next Monday");
+        Check(In("es", "enviar el informe a las 3 de la tarde").Due == At(10, 21, 15, 0), "Spanish three in the afternoon");
+        Check(In("fi", "soita Liisalle klo 14.30").Due == At(10, 21, 14, 30), "Finnish clock");
+        Check(In("nb", "levere rapporten 5. november").Due == At(11, 5, 18, 0), "Norwegian date");
+        Check(In("ar", "إرسال التقرير يوم الخميس").Due == At(10, 22, 18, 0), "Arabic Thursday");
+        Check(In("pt-BR", "revisar a segunda versão") is { Due: null } version && version.Title.Contains("segunda"), "a bare segunda stays in the title");
+        Check(In("pt-PT", "enviar o relatório na sexta").Due == At(10, 23, 18, 0), "Portuguese Friday after na");
+        Check(In("it", "preparare le slide mezz'ora").Minutes == 30, "Italian half an hour");
 
         Console.WriteLine($"{count} C# task phrase checks passed.");
     }

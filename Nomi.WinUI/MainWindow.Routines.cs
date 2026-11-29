@@ -154,7 +154,7 @@ public sealed partial class MainWindow
         {
             routinePhrase = box.Text.Trim();
             if (routinePhrase.Length == 0) return;
-            routineDraft = RoutinePhrase.Parse(routinePhrase);
+            routineDraft = RoutinePhrase.Parse(routinePhrase, language);
             Refresh();
         }
         box.KeyDown += (_, args) =>

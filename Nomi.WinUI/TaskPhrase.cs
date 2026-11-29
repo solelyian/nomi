@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
@@ -72,23 +73,67 @@ public static class TaskPhrase
         (new(@"\b(?:deux\s+heures|two\s+hours)\b", Options), 120),
         (new(@"\b(?:une\s+heure|an\s+hour|one\s+hour)\b", Options), 60)
     ];
-    private static readonly Regex DurationLead = new(@"(?:\b(?:pendant|durant|en|for|environ|about|takes?)\s+)?", Options);
+    private const string DurationLeadWords = "pendant|durant|en|for|environ|about|takes?";
     private static readonly Regex DurationMinutes = new(@"(?<![\p{L}\p{N}])(?<m>\d{1,3})\s*(?:minutes?|min|mn)\b", Options);
     private static readonly Regex DurationHours = new(@"(?<![\p{L}\p{N}])(?<h>\d{1,2})\s*(?:h|heures?|hours?|hrs?)\s*(?<m>\d{2})?\b(?!\s*(?:min|mn))", Options);
 
     private static readonly Regex Temporal = new(@"\b(?:jours?|semaines?|mois|ann[ée]es?|matin[ée]?e?|soir[ée]?e?|nuit|heures?|minutes?|quinzaine|prochaine?s?|derni[eè]re?s?|fin|d[ée]but|midi|minuit|week-?end|bient[oô]t|tard|t[oô]t|days?|weeks?|months?|years?|morning|evening|night|hours?|noon|midnight|tonight|next|last|end|soon|later|early|asap)\b|\d+\s*(?:j|h|min|sem)\b", Options);
-    private static readonly Regex Dangling = new(@"(?:^|\s)(?:à|a|at|le|la|les|on|the|pour|by|avant|before|vers|around|et|and|de|du|d['’]|en|in|dans|ce|cet|this|pendant|for|durant|environ|about|d['’]ici)$", Options);
-    private static readonly Regex LeadingConnector = new(@"^(?:et|and|puis|then|nomi\s*[,:])\s+", Options);
+    private const string DanglingWords = "à|a|at|le|la|les|on|the|pour|by|avant|before|vers|around|et|and|de|du|d['’]|en|in|dans|ce|cet|this|pendant|for|durant|environ|about|d['’]ici";
+    private const string ConnectorWords = @"et|and|puis|then|nomi\s*[,:]";
+    private static readonly char[] PartTrim = [' ', ',', ';', '.', '،', '，', '、', '。'];
+
+    // The French and English patterns above, joined with the words of the user's language.
+    private sealed class Grammar
+    {
+        private static readonly ConcurrentDictionary<PhraseWords, Grammar> Cache = new(ReferenceEqualityComparer.Instance);
+
+        public static Grammar For(string language) => Cache.GetOrAdd(PhraseWords.For(language), words => new Grammar(words));
+
+        public static Grammar Base => For("fr");
+
+        public readonly Regex Recurrence, InTime, Today, Tomorrow, AfterTomorrow, NextWeek, InDays, DueLead, DurationHours, DurationMinutes, Temporal, Dangling, Connector;
+        public readonly Regex? Clock, Named;
+        public readonly Regex[] Dates;
+        public readonly (Regex Pattern, Func<Day, TimeSpan> Time)[] Moments;
+        public readonly (Regex Pattern, int Minutes)[] Durations;
+
+        private Grammar(PhraseWords words)
+        {
+            static Regex Or(Regex known, string? extra) => extra is null ? known : new("(?:" + known + ")|(?:" + extra + ")", Options);
+            var leadWords = DurationLeadWords + (words.DurationLead is null ? "" : "|" + words.DurationLead);
+            Regex Led(string pattern) => new(@"(?:\b(?:" + leadWords + @")\s+)?(?:" + pattern + ")", Options);
+            Recurrence = Or(RecurrenceWord, words.Recurrence);
+            InTime = Or(TaskPhrase.InTime, words.InTime);
+            Today = Or(TaskPhrase.Today, words.Today);
+            Tomorrow = Or(TaskPhrase.Tomorrow, words.Tomorrow);
+            AfterTomorrow = Or(TaskPhrase.AfterTomorrow, words.AfterTomorrow);
+            NextWeek = Or(TaskPhrase.NextWeek, words.NextWeek);
+            InDays = Or(TaskPhrase.InDays, words.InDays);
+            DueLead = words.DueLead is null ? TaskPhrase.DueLead : new("(?:" + TaskPhrase.DueLead + @")|(?:\b(?:" + words.DueLead + @")\s+$)", Options);
+            DurationHours = Led(TaskPhrase.DurationHours + (words.HourUnit is null ? "" : @"|(?<![\p{L}\p{N}])(?<h>\d{1,2})\s*(?:" + words.HourUnit + ")"));
+            DurationMinutes = Led(TaskPhrase.DurationMinutes + (words.MinuteUnit is null ? "" : @"|(?<![\p{L}\p{N}])(?<m>\d{1,3})\s*(?:" + words.MinuteUnit + ")"));
+            Durations = [.. DurationWords.Select(item => (item.Pattern.ToString(), item.Minutes)).Concat(words.Durations).Select(item => (Led(item.Item1), item.Item2))];
+            Temporal = Or(TaskPhrase.Temporal, words.Temporal);
+            Dangling = new(@"(?:^|\s)(?:" + DanglingWords + (words.Dangling is null ? "" : "|" + words.Dangling) + ")$", Options);
+            Connector = new("^(?:" + ConnectorWords + (words.Connector is null ? "" : "|" + words.Connector) + @")\s+", Options);
+            Clock = words.Clock is null ? null : new(words.Clock, Options);
+            Named = words.WithWeekdays(words.Named) is string named ? new(named, Options) : null;
+            Dates = [.. words.Dates.Select(date => new Regex(words.WithMonths(date), Options))];
+            string?[] moments = [words.BeforeLunch, words.AfterLunch, words.Afternoon, words.DayEnd, words.DayStart, words.Morning, words.Noon];
+            Moments = [.. TaskPhrase.Moments.Select((moment, index) => (Or(moment.Pattern, moments[index]), moment.Time))];
+        }
+    }
 
     public static TaskPhraseResult Parse(string text, DateTimeOffset now, Day day, IReadOnlyList<PhraseSpace> spaces,
         string language, IReadOnlySet<string>? ignored = null)
     {
         ignored ??= new HashSet<string>();
+        var grammar = Grammar.For(language);
         var rest = " " + text.Trim() + " ";
         var parts = new List<PhrasePart>();
         bool Take(string kind, Match match)
         {
-            parts.Add(new(kind, match.Value.Trim(' ', ',', ';', '.')));
+            parts.Add(new(kind, match.Value.Trim(PartTrim)));
             rest = rest.Remove(match.Index, match.Length).Insert(match.Index, " ");
             return true;
         }
@@ -99,7 +144,7 @@ public static class TaskPhrase
         }
 
         var recurring = false;
-        if (!ignored.Contains(PhraseKinds.Recurrence) && First(RecurrenceWord) is Match repeat)
+        if (!ignored.Contains(PhraseKinds.Recurrence) && First(grammar.Recurrence) is Match repeat)
             recurring = Take(PhraseKinds.Recurrence, repeat);
 
         string? space = null;
@@ -119,30 +164,30 @@ public static class TaskPhrase
         TimeSpan? time = null;
         if (!ignored.Contains(PhraseKinds.Time))
         {
-            if (First(InTime) is Match inTime)
+            if (First(grammar.InTime) is Match inTime)
             {
-                var minutes = inTime.Groups["half"].Success ? 30
-                    : Number(inTime.Groups["n"].Value) * (inTime.Groups["u"].Value.StartsWith('h') ? 60 : 1);
+                var minutes = inTime.Groups["half"].Success ? 30 : inTime.Groups["one"].Success ? 60
+                    : Number(inTime.Groups["n"].Value) * (inTime.Groups["hr"].Success || inTime.Groups["u"].Value.StartsWith('h') ? 60 : 1);
                 if (minutes is > 0 and <= 24 * 60)
                 {
                     absolute = now.AddMinutes(minutes);
                     Take(PhraseKinds.Time, inTime);
                 }
             }
-            if (absolute is null) time = ReadClock(ref rest, parts, day);
+            if (absolute is null) time = ReadClock(ref rest, parts, day, grammar);
         }
 
         DateTime? date = null;
         var invalid = false;
         if (!ignored.Contains(PhraseKinds.Date) && absolute is null && !recurring)
         {
-            var (found, match, bad) = ReadDate(rest, now, day, language);
+            var (found, match, bad) = ReadDate(rest, now, day, language, grammar);
             if (match is not null)
             {
-                var prefix = DueLead.Match(rest[..match.Index]);
+                var prefix = grammar.DueLead.Match(rest[..match.Index]);
                 var index = prefix.Success ? prefix.Index : match.Index;
                 var whole = rest.Substring(index, match.Index + match.Length - index);
-                parts.Add(new(PhraseKinds.Date, whole.Trim(' ', ',', ';', '.')));
+                parts.Add(new(PhraseKinds.Date, whole.Trim(PartTrim)));
                 rest = rest.Remove(index, whole.Length).Insert(index, " ");
                 date = found;
                 invalid = bad;
@@ -152,19 +197,19 @@ public static class TaskPhrase
         int? duration = null;
         if (!ignored.Contains(PhraseKinds.Duration))
         {
-            foreach (var (pattern, minutes) in DurationWords)
+            foreach (var (pattern, minutes) in grammar.Durations)
             {
-                if (First(WithLead(pattern)) is not Match word) continue;
+                if (First(pattern) is not Match word) continue;
                 duration = minutes;
                 Take(PhraseKinds.Duration, word);
                 break;
             }
-            if (duration is null && First(WithLead(DurationHours)) is Match hours)
+            if (duration is null && First(grammar.DurationHours) is Match hours)
             {
                 var value = Number(hours.Groups["h"].Value) * 60 + (hours.Groups["m"].Success ? Number(hours.Groups["m"].Value) : 0);
                 if (value is > 0 and <= 600) { duration = value; Take(PhraseKinds.Duration, hours); }
             }
-            if (duration is null && First(WithLead(DurationMinutes)) is Match minutesMatch)
+            if (duration is null && First(grammar.DurationMinutes) is Match minutesMatch)
             {
                 var value = Number(minutesMatch.Groups["m"].Value);
                 if (value is > 0 and <= 600) { duration = value; Take(PhraseKinds.Duration, minutesMatch); }
@@ -180,10 +225,10 @@ public static class TaskPhrase
             else if (date is not null && due < now.AddMinutes(-1)) { invalid = true; due = null; }
         }
 
-        var title = Clean(rest);
-        if (title.Length == 0) title = Clean(text);
+        var title = Clean(rest, grammar);
+        if (title.Length == 0) title = Clean(text, grammar);
         if (title.Length > 140) title = title[..140].TrimEnd();
-        return new(title, due, duration, space, parts, recurring, Temporal.IsMatch(title), invalid);
+        return new(title, due, duration, space, parts, recurring, grammar.Temporal.IsMatch(title), invalid);
     }
 
     private static Match? Hit(Regex pattern, string text)
@@ -192,11 +237,20 @@ public static class TaskPhrase
         return match.Success ? match : null;
     }
 
-    private static Regex WithLead(Regex pattern) => new(DurationLead + "(?:" + pattern + ")", Options);
-
-    private static TimeSpan? ReadClock(ref string rest, List<PhrasePart> parts, Day day)
+    private static TimeSpan? ReadClock(ref string rest, List<PhrasePart> parts, Day day, Grammar grammar)
     {
-        foreach (var (pattern, value) in Moments)
+        if (grammar.Clock is not null)
+            foreach (Match local in grammar.Clock.Matches(rest))
+            {
+                var hour = Number(local.Groups["h"].Value);
+                var minute = local.Groups["m"].Success ? Number(local.Groups["m"].Value) : local.Groups["half"].Success ? 30 : 0;
+                if (local.Groups["pm"].Success && hour < 12) hour += 12;
+                else if (local.Groups["am"].Success && hour == 12) hour = 0;
+                if (hour > 23 || minute > 59) continue;
+                Cut(ref rest, parts, local);
+                return new TimeSpan(hour, minute, 0);
+            }
+        foreach (var (pattern, value) in grammar.Moments)
         {
             if (Hit(pattern, rest) is not Match moment) continue;
             Cut(ref rest, parts, moment);
@@ -237,21 +291,28 @@ public static class TaskPhrase
 
     private static void Cut(ref string rest, List<PhrasePart> parts, Match match)
     {
-        parts.Add(new(PhraseKinds.Time, match.Value.Trim(' ', ',', ';', '.')));
+        parts.Add(new(PhraseKinds.Time, match.Value.Trim(PartTrim)));
         rest = rest.Remove(match.Index, match.Length).Insert(match.Index, " ");
     }
 
-    private static (DateTime? Date, Match? Match, bool Invalid) ReadDate(string rest, DateTimeOffset now, Day day, string language)
+    private static (DateTime? Date, Match? Match, bool Invalid) ReadDate(string rest, DateTimeOffset now, Day day, string language, Grammar grammar)
     {
         var today = now.Date;
-        if (Hit(AfterTomorrow, rest) is Match afterTomorrow) return (today.AddDays(2), afterTomorrow, false);
-        if (Hit(Tomorrow, rest) is Match tomorrow) return (today.AddDays(1), tomorrow, false);
-        if (Hit(Today, rest) is Match todayMatch) return (today, todayMatch, false);
-        if (Hit(InDays, rest) is Match inDays && Number(inDays.Groups["n"].Value) is > 0 and <= 366)
-            return (today.AddDays(Number(inDays.Groups["n"].Value) * (Regex.IsMatch(inDays.Groups["u"].Value, "^(?:sem|week)", Options) ? 7 : 1)), inDays, false);
-        if (Hit(NextWeek, rest) is Match nextWeek)
+        if (Hit(grammar.AfterTomorrow, rest) is Match afterTomorrow) return (today.AddDays(2), afterTomorrow, false);
+        if (Hit(grammar.Tomorrow, rest) is Match tomorrow) return (today.AddDays(1), tomorrow, false);
+        if (Hit(grammar.Today, rest) is Match todayMatch) return (today, todayMatch, false);
+        if (Hit(grammar.InDays, rest) is Match inDays && Number(inDays.Groups["n"].Value) is > 0 and <= 366)
+            return (today.AddDays(Number(inDays.Groups["n"].Value) * (inDays.Groups["w"].Success || Regex.IsMatch(inDays.Groups["u"].Value, "^(?:sem|week)", Options) ? 7 : 1)), inDays, false);
+        if (grammar.Named is not null && Hit(grammar.Named, rest) is Match local)
         {
-            var monday = today.AddDays(7 - ((int)today.DayOfWeek + 6) % 7);
+            var weekday = (DayOfWeek)Enumerable.Range(0, 7).First(index => local.Groups["d" + index].Success);
+            if (local.Groups["nx"].Success) return (NextMonday(today).AddDays(((int)weekday + 6) % 7), local, false);
+            var ahead = ((int)weekday - (int)today.DayOfWeek + 7) % 7;
+            return (today.AddDays(ahead == 0 ? 7 : ahead), local, false);
+        }
+        if (Hit(grammar.NextWeek, rest) is Match nextWeek)
+        {
+            var monday = NextMonday(today);
             for (var i = 0; i < 7 && !day.Workdays.Contains(monday.DayOfWeek); i++) monday = monday.AddDays(1);
             return (monday, nextWeek, false);
         }
@@ -265,6 +326,14 @@ public static class TaskPhrase
             if (Hit(pattern, rest) is not Match match) continue;
             var year = match.Groups["y"].Success ? Number(match.Groups["y"].Value) : today.Year;
             return Calendar(year, MonthOf(match.Groups["mon"].Value), Number(match.Groups["d"].Value), !match.Groups["y"].Success, today, match);
+        }
+        foreach (var pattern in grammar.Dates)
+        {
+            if (Hit(pattern, rest) is not Match match) continue;
+            var month = match.Groups["mn"].Success ? Number(match.Groups["mn"].Value) : Enumerable.Range(1, 12).FirstOrDefault(index => match.Groups["m" + index].Success);
+            var year = match.Groups["y"].Success ? Number(match.Groups["y"].Value) : today.Year;
+            if (year < 100) year += 2000;
+            return Calendar(year, month, Number(match.Groups["d"].Value), !match.Groups["y"].Success, today, match);
         }
         if (Hit(Numeric, rest) is Match numeric)
         {
@@ -288,6 +357,8 @@ public static class TaskPhrase
         }
         return (null, null, false);
     }
+
+    private static DateTime NextMonday(DateTime today) => today.AddDays(7 - ((int)today.DayOfWeek + 6) % 7);
 
     private static (DateTime?, Match?, bool) Calendar(int year, int month, int dayOfMonth, bool rolls, DateTime today, Match match)
     {
@@ -335,7 +406,7 @@ public static class TaskPhrase
         "neuf" or "nine" => 9,
         "dix" or "ten" => 10,
         "quinze" or "fifteen" => 15,
-        var digits => int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0
+        var digits => int.TryParse(PhraseWords.Ascii(digits), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 0
     };
 
     public static string Key(string value)
@@ -345,14 +416,14 @@ public static class TaskPhrase
         return Regex.Replace(plain.ToLowerInvariant(), @"[^\p{L}\p{N}]+", "");
     }
 
-    private static string Clean(string value)
+    private static string Clean(string value, Grammar grammar)
     {
-        const string Trim = " ,.;:-–—";
+        const string Trim = " ,.;:-–—،，、。：";
         var text = Regex.Replace(value, @"\s+", " ").Trim(Trim.ToCharArray());
         for (var i = 0; i < 6; i++)
         {
-            var next = Dangling.Replace(text, "").Trim(Trim.ToCharArray());
-            next = LeadingConnector.Replace(next, "").Trim(Trim.ToCharArray());
+            var next = grammar.Dangling.Replace(text, "").Trim(Trim.ToCharArray());
+            next = grammar.Connector.Replace(next, "").Trim(Trim.ToCharArray());
             if (next == text) break;
             text = next;
         }
@@ -377,7 +448,7 @@ public static class TaskPhrase
         var dueLine = ModelDue.Match(output);
         var minutesLine = ModelMinutes.Match(output);
         if (!title.Success || !dueLine.Success || !minutesLine.Success) return null;
-        var name = Clean(title.Groups["v"].Value.Trim('"', '«', '»', ' '));
+        var name = Clean(title.Groups["v"].Value.Trim('"', '«', '»', ' '), Grammar.Base);
         if (name.Length is < 2 or > 140) return null;
         DateTimeOffset? due = null;
         var parts = new List<PhrasePart>();

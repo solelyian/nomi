@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -153,16 +154,39 @@ public static class RoutinePhrase
     private static readonly string[] DayNames = ["dimanche|sunday", "lundi|monday", "mardi|tuesday", "mercredi|wednesday", "jeudi|thursday", "vendredi|friday", "samedi|saturday"];
     private static readonly Regex DayWord = new(@"\b(?:(?:chaque|tous\s+les|le|les|every|on|each)\s+)?(?<day>lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b(?:\s*(?:,|et|and)\s*)?", Options);
     private static readonly Regex EveryDay = new(@"\b(?:chaque\s+jour|tous\s+les\s+jours|en\s+semaine|every\s*day|each\s+day|daily|on\s+weekdays|weekdays)\b", Options);
-    private static readonly Regex Lead = new(@"^(?:nomi\s*[,:]\s*|rappelle[- ]moi\s+(?:de\s+|d['’])?|remind\s+me\s+to\s+|(?:et|and|puis|then)\s+|[,:\-–—]\s*)+", Options);
-    private static readonly Regex Separator = new(@"\s*(?:,\s*puis\s+|;\s*|\s+puis\s+|,\s*then\s+|\s+then\s+|,\s*et\s+ensuite\s+)\s*", Options);
-    private static readonly Regex StepMinutes = new(@"\s*[(\-–—:]?\s*(?<minutes>\d{1,3})\s*(?:min(?:utes?)?|mn)\b\)?", Options);
+    private const string LeadParts = @"nomi\s*[,:]\s*|rappelle[- ]moi\s+(?:de\s+|d['’])?|remind\s+me\s+to\s+|(?:et|and|puis|then)\s+|[,:\-–—]\s*";
+    private const string SeparatorParts = @",\s*puis\s+|;\s*|\s+puis\s+|,\s*then\s+|\s+then\s+|,\s*et\s+ensuite\s+";
+    private static readonly char[] Trim = [' ', ',', '.', ':', ';', '-', '–', '—', '،', '，', '、', '：'];
 
-    public static PhraseResult Parse(string text)
+    // The French and English patterns above, joined with the words of the user's language.
+    private sealed class Grammar
     {
+        private static readonly ConcurrentDictionary<PhraseWords, Grammar> Cache = new(ReferenceEqualityComparer.Instance);
+
+        public static Grammar For(string language) => Cache.GetOrAdd(PhraseWords.For(language), words => new Grammar(words));
+
+        public readonly (string Trigger, Regex Pattern)[] Patterns;
+        public readonly Regex? Day;
+        public readonly Regex EveryDay, Lead, Separator, StepMinutes;
+
+        private Grammar(PhraseWords words)
+        {
+            Patterns = [.. RoutinePhrase.Patterns.Select(item => (item.Trigger, words.Triggers.TryGetValue(item.Trigger, out var extra) ? new Regex("(?:" + item.Pattern + ")|(?:" + extra + ")", Options) : item.Pattern))];
+            Day = words.WithWeekdays(words.RoutineDay) is string day ? new(day, Options) : null;
+            EveryDay = words.EveryDay is null ? RoutinePhrase.EveryDay : new("(?:" + RoutinePhrase.EveryDay + ")|(?:" + words.EveryDay + ")", Options);
+            Lead = new("^(?:" + LeadParts + (words.RoutineLead is null ? "" : "|" + words.RoutineLead) + ")+", Options);
+            Separator = new(@"\s*(?:" + SeparatorParts + (words.Separator is null ? "" : "|" + words.Separator) + @")\s*", Options);
+            StepMinutes = new(@"\s*[(\-–—:]?\s*(?<minutes>\d{1,3})\s*(?:(?:min(?:utes?)?|mn)\b" + (words.MinuteUnit is null ? "" : "|" + words.MinuteUnit) + @")\)?", Options);
+        }
+    }
+
+    public static PhraseResult Parse(string text, string language = "fr")
+    {
+        var grammar = Grammar.For(language);
         var routine = new Routine();
         var rest = " " + text.Trim() + " ";
         var hasTrigger = false;
-        foreach (var (trigger, pattern) in Patterns)
+        foreach (var (trigger, pattern) in grammar.Patterns)
         {
             var match = pattern.Match(rest);
             if (!match.Success) continue;
@@ -179,16 +203,23 @@ public static class RoutinePhrase
                 if (Regex.IsMatch(name, $"^(?:{DayNames[index]})$", Options)) days.Add((DayOfWeek)index);
             return " ";
         });
-        rest = EveryDay.Replace(rest, " ");
+        if (grammar.Day is not null)
+            rest = grammar.Day.Replace(rest, match =>
+            {
+                for (var index = 0; index < 7; index++)
+                    if (match.Groups["d" + index].Success) days.Add((DayOfWeek)index);
+                return " ";
+            });
+        rest = grammar.EveryDay.Replace(rest, " ");
         if (days.Count > 0) routine.Days = [.. days.OrderBy(day => ((int)day + 6) % 7)];
-        rest = Lead.Replace(Regex.Replace(rest, @"\s+", " ").Trim(), "").Trim(' ', ',', '.', ':', ';', '-', '–', '—');
-        foreach (var part in Separator.Split(rest))
+        rest = grammar.Lead.Replace(Regex.Replace(rest, @"\s+", " ").Trim(), "").Trim(Trim);
+        foreach (var part in grammar.Separator.Split(rest))
         {
-            var clean = Lead.Replace(part.Trim(), "").Trim(' ', ',', '.', ':', ';');
-            var minutes = StepMinutes.Match(clean);
-            var title = minutes.Success ? clean.Remove(minutes.Index, minutes.Length).Trim(' ', ',', '.', '-') : clean;
+            var clean = grammar.Lead.Replace(part.Trim(), "").Trim(Trim);
+            var minutes = grammar.StepMinutes.Match(clean);
+            var title = minutes.Success ? Regex.Replace(clean.Remove(minutes.Index, minutes.Length), @"\s+", " ").Trim(Trim) : clean;
             if (title.Length < 2) continue;
-            var value = minutes.Success ? Math.Clamp(int.Parse(minutes.Groups["minutes"].Value, CultureInfo.InvariantCulture), 1, 240) : 10;
+            var value = minutes.Success ? Math.Clamp(int.Parse(PhraseWords.Ascii(minutes.Groups["minutes"].Value), CultureInfo.InvariantCulture), 1, 240) : 10;
             routine.Steps.Add(new WorkStep { Title = Capital(title), Minutes = value });
         }
         routine.Steps = routine.Steps.Take(8).ToList();
