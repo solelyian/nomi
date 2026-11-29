@@ -74,6 +74,7 @@
             </StackPanel>
             <Grid x:Name="DragRegion" Grid.Column="1" Background="Transparent" />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel x:Name="AsideSlot" Orientation="Horizontal" />
                 <Button x:Name="FocusPill" Style="{StaticResource NomiChip}" Visibility="Collapsed" Click="FocusPillClicked" CornerRadius="13"
                         Background="{ThemeResource NomiAccentSoft}" BorderBrush="{ThemeResource NomiAccent}" Padding="10,3" MinHeight="26">
                     <StackPanel Orientation="Horizontal" Spacing="7">

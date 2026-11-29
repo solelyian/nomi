@@ -42,6 +42,8 @@ public sealed partial class MainWindow
         Canvas.SetZIndex(Aside, docked ? 0 : 20);
         Aside.Visibility = AsideWanted && (docked || asideOpen) ? Visibility.Visible : Visibility.Collapsed;
         AsideScrim.Visibility = !docked && asideOpen && AsideWanted ? Visibility.Visible : Visibility.Collapsed;
+        AsideSlot.Children.Clear();
+        if (AsideButton() is { } panel) AsideSlot.Children.Add(panel);
         ScaleText(Body);
     }
 
