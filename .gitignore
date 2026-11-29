@@ -7,3 +7,4 @@ artifacts/
 design/compare/app/
 design/compare/mock/
 design/compare/out/
+.build/

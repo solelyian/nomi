@@ -7,6 +7,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Nomi.WinUI/CalcEngine/*.cs" Link="CalcEngine/%(Filename)%(Extension)" />
     <Compile Include="../../Nomi.WinUI/NomiInferenceClient.cs" Link="NomiInferenceClient.cs" />
     <Compile Include="../../Nomi.WinUI/ModelStore.cs" Link="ModelStore.cs" />
     <Compile Include="../../Nomi.WinUI/NativeLibraries.cs" Link="NativeLibraries.cs" />
