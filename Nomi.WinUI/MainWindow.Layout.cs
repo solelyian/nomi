@@ -12,7 +12,7 @@ public sealed partial class MainWindow
     private Tier tier = Tokens.Wide;
     private bool asideOpen;
     private Button? asideToggle;
-    private string? asideToggleLabel;
+    private (string Label, bool Motion)? asideToggleKey;
 
     private bool AsideWanted => view is not ("nomi" or "today");
 
@@ -51,14 +51,14 @@ public sealed partial class MainWindow
     private void LayOutAsideToggle(bool shown)
     {
         var label = T("panel");
-        if (asideToggle is null || asideToggleLabel != label)
+        if (asideToggle is null || asideToggleKey != (label, motion))
         {
             var button = Chip(label, "NomiChip", "\uE8A0", "AsideToggle");
             button.Click += (_, _) => ToggleAside(button);
             AsideSlot.Children.Clear();
             AsideSlot.Children.Add(button);
             asideToggle = button;
-            asideToggleLabel = label;
+            asideToggleKey = (label, motion);
         }
         asideToggle.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetItemStatus(asideToggle, asideOpen ? T("current") : "");
