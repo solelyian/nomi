@@ -359,20 +359,151 @@ h2{font-size:var(--t-h2);font-weight:600;margin:0}
 .win.reduced *,.win.reduced *::before,.win.reduced *::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:100ms!important;transition-timing-function:linear!important}
 .win.reduced[data-nomi=reflechit] .lisiere{background:var(--edge-c)}
 @media (prefers-reduced-motion:reduce){.win *,.win *::before,.win *::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:100ms!important}}
+/* ---------- États d'erreur de Nomi ---------- */
+.win[data-nomi=erreur]{--edge-c:var(--ambre);--edge-o:.9}
+.win[data-nomi=erreur] .lisiere{background:var(--edge-c)}
+.win[data-nomi=erreur] .presence i{background:var(--ambre)}
+.alert{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;background:var(--ambre-soft);border:1px solid oklch(from var(--ambre) l c h / .45);color:var(--ink);font-size:var(--t-label);line-height:1.45;margin-bottom:var(--gap)}
+.alert svg{width:18px;height:18px;flex:none;color:var(--ambre);margin-top:1px}
+.alert .grow{flex:1}.alert b{display:block;margin-bottom:2px}
+.alert .btn{padding:5px 11px;font-size:var(--t-label)}
+.win:not([data-mode=error]) [data-when=error],.win:not([data-mode=empty]) [data-when=empty],.win[data-mode=empty] [data-when=filled],.win[data-mode=error] [data-when=ok]{display:none!important}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:34px 20px;color:var(--ink-2);font-size:var(--t-label);line-height:1.5}
+.empty .orbit{width:64px;height:64px;border-radius:50%;border:1.5px dashed var(--line-2);display:grid;place-items:center}
+.empty .orbit i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--lumiere) 40%,var(--braise));animation:breathe 3.2s ease-in-out infinite}
+.empty h3{margin:4px 0 0;font-size:var(--t-body);color:var(--ink)}
+
+/* ---------- Interrupteur ---------- */
+.switch{width:40px;height:22px;border-radius:99px;border:1.5px solid var(--ink-3);background:transparent;position:relative;padding:0;flex:none;transition:background-color var(--fx),border-color var(--fx)}
+.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:13px;height:13px;border-radius:50%;background:var(--ink-3);transition:transform var(--sp-small-d) var(--sp-small),background-color var(--fx),width var(--sp-small-d) var(--sp-small)}
+.switch:active::after{width:17px}
+.switch[aria-checked=true]{background:var(--braise);border-color:var(--braise)}
+.switch[aria-checked=true]::after{background:var(--braise-ink);transform:translateX(18px)}
+[dir=rtl] .switch[aria-checked=true]::after{transform:translateX(-18px)}
+
+/* ---------- Routines ---------- */
+.composer-card{padding:22px 24px}
+.composer-card textarea{width:100%;border:0;background:transparent;font:500 calc(var(--t-h2) * 1.05)/1.35 var(--font);color:var(--ink);resize:none;outline:none;height:62px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 16px;min-height:28px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:4px 10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);animation:galetIn 380ms var(--sp-default) both}
+.chip em{font-style:normal;color:var(--ink-3)}
+.chip.when{background:var(--braise-soft);border-color:transparent}
+.rlist{display:grid;gap:10px;margin-top:var(--gap)}
+.routine{display:flex;gap:16px;align-items:center;padding:14px 16px}
+.routine .grow{flex:1;min-width:0}.routine b{display:block;margin-bottom:3px}
+.routine .muted{font-size:var(--t-label)}
+.routine.off{opacity:.6}
+
+/* ---------- Transcription ---------- */
+.rec{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;padding:20px 24px}
+.recbtn{width:72px;height:72px;border-radius:50%;border:0;background:var(--braise);color:var(--braise-ink);display:grid;place-items:center;position:relative;transition:transform var(--sp-small-d) var(--sp-small)}
+.recbtn:active{transform:scale(.92)}
+.recbtn svg{width:28px;height:28px}
+.recbtn.on::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--braise);animation:ripple 1.6s var(--ease) infinite}
+@keyframes ripple{from{opacity:.8;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
+.wave{display:flex;gap:3px;align-items:center;height:48px}
+.wave i{flex:1;max-width:5px;border-radius:3px;background:var(--line-2);height:6px;transition:height 120ms linear,background-color .3s}
+.recbtn.on~div .wave i{background:var(--braise)}
+.lines{margin-top:var(--gap);display:grid;gap:4px}
+.line{display:grid;grid-template-columns:64px 90px 1fr;gap:12px;padding:10px 12px;border-radius:10px;line-height:1.5;animation:viewIn .4s var(--ease)}
+.line:hover{background:oklch(from var(--ink) l c h / .03)}
+.line .mono{color:var(--ink-3);font-size:12px;padding-top:2px}
+.line b{font-weight:600;font-size:var(--t-label)}
+.line mark{background:oklch(from var(--lumiere) l c h / .45);color:inherit;border-radius:4px;padding:0 2px}
+
+/* ---------- Réglages ---------- */
+.settings{display:grid;grid-template-columns:200px 1fr;gap:calc(var(--gap) * 1.5);max-width:980px}
+.win.compact .settings{grid-template-columns:1fr}.win.compact .snav{display:none}
+.snav{position:sticky;top:0;align-self:start;display:grid;gap:2px}
+.snav a{color:var(--ink-3);text-decoration:none;padding:8px 10px;border-radius:8px;font-size:var(--t-label)}
+.snav a:hover{background:oklch(from var(--ink) l c h / .04);color:var(--ink)}
+.sgroup{margin-bottom:calc(var(--gap) * 1.5)}
+.sgroup h2{margin-bottom:10px}
+.srow{display:flex;gap:16px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}
+.srow:first-of-type{border-top:0}
+.srow .grow{flex:1}.srow b{display:block;font-weight:500}
+.srow .muted{font-size:var(--t-label);line-height:1.4}
+.srow input[type=range]{width:160px;accent-color:var(--braise)}
+.btn.danger{color:oklch(.55 .19 25);border-color:oklch(.55 .19 25 / .4)}
+.win.dark .btn.danger{color:oklch(.75 .14 25)}
+.meter{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px;width:220px}
+.meter i{display:block;height:100%;background:var(--mousse);border-radius:inherit}
+
+/* ---------- Accueil ---------- */
+.welcome{position:absolute;inset:40px 0 0;z-index:40;display:grid;place-items:center;background:oklch(from var(--bg) l c h / .7);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);animation:viewIn .4s var(--ease)}
+.wbox{width:min(620px,90%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.wbox .sun{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff,var(--lumiere) 38%,var(--braise) 100%);box-shadow:0 0 60px 10px var(--lumiere-soft);animation:breathe 4s ease-in-out infinite;margin-bottom:8px}
+.wbox h1{font-size:calc(var(--t-h1) * 1.1)}
+.wbox .sub{margin:0 auto}
+.dots{display:flex;gap:6px;margin-top:6px}
+.dots i{width:8px;height:8px;border-radius:99px;background:var(--line-2);transition:width var(--sp-small-d) var(--sp-small),background-color var(--fx)}
+.dots i.on{width:24px;background:var(--braise)}
+.wcard{width:100%;text-align:start;padding:14px 16px;display:grid;gap:10px}
+.wrow{display:flex;gap:12px;align-items:center;font-size:var(--t-label)}
+.wrow .grow{flex:1}.wrow .ok{color:var(--mousse)}
+.langs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.langs button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;text-align:start;transition:transform var(--sp-small-d) var(--sp-small),border-color var(--fx)}
+.langs button:active{transform:scale(.96)}
+.langs button[aria-pressed=true]{border-color:var(--braise);box-shadow:0 0 0 3px var(--braise-soft)}
+.langs small{display:block;color:var(--ink-3);font-size:11.5px}
+.prog{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;width:100%}
+.prog i{display:block;height:100%;width:0;background:var(--braise);transition:width .2s linear}
+/* ---------- Droite à gauche ---------- */
+.win[dir=rtl]{--font:"Segoe UI Variable Text","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif}
+.win[dir=rtl] .nav{text-align:right}
+.win[dir=rtl] .nav-light{box-shadow:inset -2px 0 0 var(--braise);background:radial-gradient(120% 140% at 100% 50%,var(--lumiere-soft),transparent 70%)}
+.win[dir=rtl] .hours span{transform:translateX(50%)}
+.win[dir=rtl] .hours span:first-child{transform:none}
+.win[dir=rtl] .hours span:last-child{transform:translateX(100%)}
+.win[dir=rtl] .track .past{background:linear-gradient(270deg,oklch(from var(--ink) l c h / .045),oklch(from var(--ink) l c h / .02));border-radius:0 10px 10px 0}
+.win[dir=rtl] .over{background:repeating-linear-gradient(45deg,var(--ambre-soft) 0 6px,transparent 6px 12px)}
+.win[dir=rtl] .galet.away{animation-name:galetOutRtl}
+@keyframes galetOutRtl{to{opacity:0;transform:translate(-60px,10px) rotate(-8deg) scale(.85);filter:blur(4px)}}
+.win[dir=rtl] .history button{text-align:right}
+.win[dir=rtl] .bubble-me{border-radius:16px 16px 16px 4px}
+.win[dir=rtl] .btn svg.flip{transform:scaleX(-1)}
+
+/* ---------- Contraste élevé (thème Windows « Aquatique ») ---------- */
+.win.hc{--bg:#202020;--side:#202020;--surface:#202020;--surface-2:#202020;--line:#fff;--line-2:#fff;--ink:#fff;--ink-2:#fff;--ink-3:#a6a6a6;
+  --braise:#8ee3f0;--braise-hi:#8ee3f0;--braise-ink:#263b50;--braise-soft:transparent;--lumiere:#75e9fc;--lumiere-soft:transparent;--mousse:#75e9fc;--mousse-soft:transparent;
+  --ambre:#ffff00;--ambre-soft:transparent;--meet:#202020;--meet-ink:#fff;--glass:#202020;--glass-edge:#fff;--glass-hi:transparent;--shadow:none;--shadow-lift:none;--sun-strength:0;--veil:rgba(0,0,0,.6)}
+.win.hc .daylight,.win.hc .hero::before,.win.hc .btn::after,.win.hc .glass::after{display:none}
+.win.hc .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+.win.hc .card,.win.hc .lane,.win.hc .seg,.win.hc .tcard,.win.hc .hero,.win.hc .draft,.win.hc .calc{border:1px solid #fff!important;box-shadow:none!important}
+.win.hc .seg.task{border-inline-start:4px solid #8ee3f0!important}
+.win.hc .seg.current,.win.hc .hero,.win.hc .lane.hot{outline:2px solid #75e9fc;outline-offset:1px}
+.win.hc .lisiere{padding:3px}
+.win.hc[data-nomi=repos]{--edge-o:0}
+.win.hc .btn{border:1px solid #fff}
+.win.hc .btn.primary{border:1px solid #8ee3f0}
+.win.hc a{color:#75e9fc}
+.win.hc .nav[aria-current=page]{color:#263b50;background:#8ee3f0}
+.win.hc .nav-light{display:none}
+.win.hc .now{box-shadow:none}
+.win.hc .orb,.win.hc .sun,.win.hc .logo,.win.hc .empty .orbit i{background:#75e9fc!important;box-shadow:none!important}
+.win.hc .track .past{background:transparent;border-bottom:2px solid #a6a6a6}
+.win.hc .over{background:repeating-linear-gradient(-45deg,#ffff00 0 2px,transparent 2px 10px)}
+.win.hc *{text-shadow:none}
+.view>*{zoom:var(--tz,1)}
+.win[data-mode=error] #view-nomi .answer,.win[data-mode=error] #replay{display:none}
 </style>
 </head>
 <body>
 <div class="tools" role="toolbar" aria-label="Réglages de la démo">
-  <div class="grp" data-grp="view"><span>Vue</span><button data-v="today" aria-pressed="true">Aujourd'hui</button><button data-v="board">Tableau</button><button data-v="nomi">Nomi</button><button data-v="focus">Focus</button></div>
+  <div class="grp" data-grp="view"><span>Vue</span><button data-v="today" aria-pressed="true">Aujourd'hui</button><button data-v="board">Tableau</button><button data-v="nomi">Nomi</button><button data-v="focus">Focus</button><button data-v="routines">Routines</button><button data-v="transcription">Transcription</button><button data-v="settings">Réglages</button><button data-v="welcome">Accueil</button></div>
   <div class="grp" data-grp="theme"><span>Thème</span><button data-v="light" aria-pressed="true">Clair</button><button data-v="dark">Sombre</button></div>
   <div class="grp" data-grp="size"><span>Écran</span><button data-v="wide" aria-pressed="true">Grand</button><button data-v="medium">14 pouces</button><button data-v="compact">13 pouces</button></div>
   <div class="grp"><span>Heure</span><input id="hour" type="range" min="7" max="20" step="0.0833" value="11.5" aria-label="Heure de la journée"><output id="hourOut">11 h 30</output><button id="play" aria-pressed="false">Jouer la journée</button></div>
   <div class="grp" data-grp="nomi"><span>Nomi</span><button data-v="repos" aria-pressed="true">Au repos</button><button data-v="reflechit">Réfléchit</button><button data-v="propose">Propose</button><button data-v="verifie">Vérifié</button></div>
-  <div class="grp"><button id="reduce" aria-pressed="false">Mouvement réduit</button></div>
+  <div class="grp" data-grp="lang"><span>Langue</span><button data-v="fr" aria-pressed="true">Français</button><button data-v="ar">العربية</button></div>
+  <div class="grp" data-grp="mode"><span>États</span><button data-v="normal" aria-pressed="true">Normal</button><button data-v="empty">Vide</button><button data-v="error">Erreurs</button></div>
+  <div class="grp"><button id="reduce" aria-pressed="false">Mouvement réduit</button><button id="hcBtn" aria-pressed="false">Contraste élevé</button></div>
 </div>
 <div class="stage" id="stage">
-<div class="win wide" id="win" data-nomi="repos">
+<div class="win wide" id="win" data-nomi="repos" data-mode="normal" dir="ltr" lang="fr">
   <div class="daylight"></div><div class="lisiere"></div><div class="lisiere-glow"></div>
+  <div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden><div class="wbox" id="wbox"></div></div>
+
   <header class="titlebar">
     <span class="logo" aria-hidden="true"></span><b style="color:var(--ink);font-weight:600">Nomi</b>
     <span class="presence" role="status"><i></i><span id="presenceText">Nomi est au repos</span></span>
@@ -392,7 +523,7 @@ h2{font-size:var(--t-h2);font-weight:600;margin:0}
       <button class="nav" data-view="settings" data-tip="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Réglages</span></button>
     </nav>
     <main class="main" id="main">
-      <section class="view" id="view-today" aria-labelledby="greet">
+      <section class="view" id="view-today" aria-labelledby="greet"><div class="alert" data-when="error" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"/></svg><div class="grow"><b>L’agenda Outlook n’a pas pu être lu depuis 10 h 12</b>Le fil du jour peut manquer des réunions. Nomi ne propose rien tant que l’agenda n’est pas relu.</div><button class="btn">Réessayer</button></div>
         <div class="today-head"><div><h1 id="greet">Bonjour, Ian</h1><p class="sub" id="state"></p></div><div class="date">Lundi 30 novembre</div></div>
         <div class="today-grid">
           <article class="hero" id="hero" aria-live="polite">
@@ -412,7 +543,7 @@ h2{font-size:var(--t-h2);font-weight:600;margin:0}
         <div class="board-head"><div><h1 id="h-board">Tableau</h1><p class="sub">Glissez une carte, ou utilisez Alt + flèche gauche ou droite.</p></div><span class="muted mono" id="boardCount"></span></div>
         <div class="lanes" id="lanes"></div>
       </section>
-      <section class="view" id="view-nomi" aria-labelledby="h-nomi" hidden>
+      <section class="view" id="view-nomi" aria-labelledby="h-nomi" hidden><div class="alert" data-when="error" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"/></svg><div class="grow"><b>Qwen3 8B n’a pas pu démarrer : mémoire insuffisante</b>2,1 Go libres, il en faut environ 5. Fermez des applications, ou passez au niveau Rapide, qui demande moins de mémoire.</div><button class="btn">Réessayer</button><button class="btn ghost">Passer en Rapide</button></div>
         <div class="nomi">
           <div class="history" aria-label="Historique">
             <h3>Cette semaine</h3>
@@ -441,7 +572,7 @@ h2{font-size:var(--t-h2);font-weight:600;margin:0}
           </div>
         </div>
       </section>
-      <section class="view" id="view-focus" aria-labelledby="h-focus" hidden>
+      <section class="view" id="view-focus" aria-labelledby="h-focus" hidden><div class="alert" data-when="error" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"/></svg><div class="grow"><b>La fenêtre partagée a été fermée</b>Nomi ne voit plus rien. Choisissez une autre fenêtre, ou continuez l’appel sans partage.</div><button class="btn">Choisir une fenêtre</button></div>
         <div class="focus" id="focus">
           <div class="beam" aria-hidden="true"></div>
           <div class="focus-head"><div><h1 id="h-focus">Focus écran</h1><p class="sub">Nomi regarde la fenêtre que vous partagez, et seulement elle. Rien ne quitte cet ordinateur.</p></div><span style="flex:1"></span><button class="btn ghost" id="toggleModel" aria-pressed="false" style="font-size:12px;padding:6px 10px">Simuler : modèle de vision absent</button></div>
@@ -465,6 +596,63 @@ h2{font-size:var(--t-h2);font-weight:600;margin:0}
           <div class="others" aria-label="Autres fenêtres"><div><b>Courrier</b>3 non lus</div><div><b>Agenda</b>Atelier design à 14 h</div><div><b>Navigateur</b>red-dot.org</div></div>
         </div>
       </section>
+      <section class="view" id="view-routines" aria-labelledby="h-rout" hidden>
+        <div class="board-head"><div><h1 id="h-rout">Routines</h1><p class="sub">Décrivez une habitude en une phrase. Nomi la découpe en déclencheur et en étapes, et rien ne tourne sans votre accord.</p></div></div>
+        <div class="hero composer-card">
+          <div class="eyebrow"><i></i>Nouvelle routine</div>
+          <textarea id="rtext" aria-label="Phrase de la routine" spellcheck="false">Chaque lundi à 9 h, ouvrir l'agenda puis résumer les courriels de la semaine</textarea>
+          <div class="chips" id="rchips" aria-live="polite"></div>
+          <div class="actions"><button class="btn primary" id="rcreate">Créer la routine</button><button class="btn ghost" id="rexample">Autre exemple</button></div>
+        </div>
+        <div class="rlist" id="rlist" data-when="filled">
+          <div class="card routine"><div class="grow"><b>Début de journée</b><span class="muted">Quand j'ouvre ma session avant 9 h · ouvrir l'agenda, trier les courriels · prochaine : demain 8 h 30</span></div><button class="switch" role="switch" aria-checked="true" aria-label="Activer Début de journée"></button></div>
+          <div class="card routine"><div class="grow"><b>Après une réunion</b><span class="muted">Quand une réunion de l'agenda se termine · résumer la transcription, proposer les tâches</span></div><button class="switch" role="switch" aria-checked="true" aria-label="Activer Après une réunion"></button></div>
+          <div class="card routine off"><div class="grow"><b>Fin de semaine</b><span class="muted">Chaque vendredi à 17 h · bilan de la semaine, préparer lundi</span></div><button class="switch" role="switch" aria-checked="false" aria-label="Activer Fin de semaine"></button></div>
+        </div>
+        <div class="card empty" data-when="empty" style="margin-top:var(--gap)"><span class="orbit"><i></i></span><h3>Aucune routine pour l'instant</h3>Écrivez une phrase ci-dessus, par exemple « chaque vendredi à 17 h, faire le bilan de la semaine ».</div>
+      </section>
+      <section class="view" id="view-transcription" aria-labelledby="h-trans" hidden>
+        <div class="board-head"><div><h1 id="h-trans">Transcription</h1><p class="sub">Whisper transcrit sur cet ordinateur. Rien n'est envoyé, et l'audio est effacé après la transcription.</p></div></div>
+        <div class="alert" data-when="error" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"/></svg><div class="grow"><b>Aucun micro trouvé</b>Branchez un micro, ou choisissez-en un dans les paramètres de son de Windows. Vous pouvez aussi importer un fichier audio.</div><button class="btn">Réessayer</button><button class="btn ghost">Importer un fichier</button></div>
+        <div class="hero rec" data-when="ok">
+          <button class="recbtn" id="recbtn" aria-pressed="false" aria-label="Commencer l'enregistrement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <div><div class="eyebrow"><i></i><span id="recState">Prêt à transcrire · Point équipe du lundi</span></div><div class="wave" id="wave" aria-hidden="true"></div>
+          <div class="actions"><button class="btn" id="tsum">Résumer</button><button class="btn" id="ttasks">Extraire les tâches</button></div></div>
+        </div>
+        <div class="card lines" id="lines" data-when="filled" style="padding:8px">
+          <div class="line"><span class="mono">00:04</span><b>Léa</b><span>On commence par la note pour Lumen, elle part jeudi.</span></div>
+          <div class="line"><span class="mono">00:11</span><b>Ian</b><span>Je la relis demain matin, et <mark>j'envoie la version finale jeudi avant midi</mark>.</span></div>
+          <div class="line"><span class="mono">00:19</span><b>Léa</b><span>Parfait. <mark>Il faut aussi réserver la salle pour l'atelier</mark> de la semaine prochaine.</span></div>
+        </div>
+        <div class="card empty" data-when="empty" style="margin-top:var(--gap)"><span class="orbit"><i></i></span><h3>Pas encore de transcription</h3>Appuyez sur le bouton rond pour transcrire une réunion. Nomi repère ensuite les engagements pris.</div>
+      </section>
+      <section class="view" id="view-settings" aria-labelledby="h-set" hidden>
+        <div class="board-head"><div><h1 id="h-set">Réglages</h1><p class="sub">Tout ce que Nomi sait et fait reste sur cet ordinateur.</p></div></div>
+        <div class="settings">
+          <nav class="snav" aria-label="Sections des réglages"><a href="#s-a11y">Accessibilité</a><a href="#s-models">Nomi et modèles</a><a href="#s-lang">Langue</a><a href="#s-priv">Confidentialité</a></nav>
+          <div>
+            <section class="sgroup" id="s-a11y"><h2>Accessibilité</h2><div class="card">
+              <div class="srow"><div class="grow"><b>Mouvement réduit</b><span class="muted">Remplace les ressorts par des fondus courts. Suit aussi le réglage de Windows.</span></div><button class="switch" role="switch" id="sReduce" aria-checked="false" aria-label="Mouvement réduit"></button></div>
+              <div class="srow"><div class="grow"><b>Contraste élevé</b><span class="muted">Utilise les couleurs du thème de contraste de Windows et retire le verre et la lumière.</span></div><button class="switch" role="switch" id="sHc" aria-checked="false" aria-label="Contraste élevé"></button></div>
+              <div class="srow"><div class="grow"><b>Taille du texte</b><span class="muted">S'ajoute à la mise à l'échelle de Windows.</span></div><input type="range" id="sText" min="90" max="130" step="5" value="100" aria-label="Taille du texte"><span class="mono" id="sTextOut" style="min-width:44px">100 %</span></div>
+              <div class="srow"><div class="grow"><b>Sons discrets</b><span class="muted">Trois sons très courts : proposition, tâche terminée, fin de Focus.</span></div><button class="switch" role="switch" aria-checked="false" aria-label="Sons discrets"></button></div>
+            </div></section>
+            <section class="sgroup" id="s-models"><h2>Nomi et modèles</h2><div class="card">
+              <div class="srow"><div class="grow"><b>Qwen3 8B · raisonnement</b><span class="muted">Prêt · environ 2,4 Go de mémoire pendant une conversation</span></div><span style="color:var(--mousse)">●</span></div>
+              <div class="srow"><div class="grow"><b>Gemma 4 · lecture des images et de l'écran</b><span class="muted">Prêt</span></div><span style="color:var(--mousse)">●</span></div>
+              <div class="srow"><div class="grow"><b>Whisper · transcription</b><span class="muted">Prêt</span></div><span style="color:var(--mousse)">●</span></div>
+              <div class="srow"><div class="grow"><b>Niveau par défaut</b><span class="muted">Auto choisit le niveau selon la question.</span></div><button class="pill" aria-pressed="true">Auto</button><button class="pill" aria-pressed="false">Rapide</button><button class="pill" aria-pressed="false">Profond</button></div>
+            </div></section>
+            <section class="sgroup" id="s-lang"><h2>Langue</h2><div class="card">
+              <div class="srow"><div class="grow"><b>Langue de l'interface</b><span class="muted">15 langues. L'arabe passe toute l'interface de droite à gauche.</span></div><button class="pill" data-lang="fr" aria-pressed="true">Français</button><button class="pill" data-lang="ar" aria-pressed="false">العربية</button></div>
+            </div></section>
+            <section class="sgroup" id="s-priv"><h2>Confidentialité</h2><div class="card">
+              <div class="srow"><div class="grow"><b>Données locales</b><span class="muted">184 Mo, chiffrées pour votre session Windows. Aucune n'a quitté cet ordinateur.</span><div class="meter"><i style="width:18%"></i></div></div></div>
+              <div class="srow" id="delRow"><div class="grow"><b>Supprimer les données</b><span class="muted">Tâches, routines, transcriptions et historique. Les modèles sont conservés.</span></div><button class="btn danger" id="delBtn">Supprimer…</button></div>
+            </div></section>
+          </div>
+        </div>
+      </section>
       <div class="command glass" role="search">
         <span class="orb" aria-hidden="true"></span>
         <input id="cmd" placeholder="Demander à Nomi, ou ajouter une tâche : « appeler Léa demain après le déjeuner »" aria-label="Demander à Nomi ou ajouter une tâche">
@@ -480,7 +668,7 @@ h2{font-size:var(--t-h2);font-weight:600;margin:0}
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const win=$('#win'),stage=$('#stage'),live=$('#live');
-const S={view:'today',size:'wide',hour:11.5,nomi:'repos',done:new Set(),moved:false,proposed:false,heroId:null,scale:1};
+const S={lang:'fr',mode:'normal',view:'today',size:'wide',hour:11.5,nomi:'repos',done:new Set(),moved:false,proposed:false,heroId:null,scale:1};
 const SIZES={wide:[1440,900],medium:[1280,800],compact:[1128,752]};
 const DAY_END=17.5,T0=8,T1=19;
 const SEGS=[
@@ -496,11 +684,11 @@ const SEGS=[
  {id:'c6',s:16.5,e:18,t:'task',title:'Plan de la semaine',proj:'Organisation'}];
 const DRAFTS={c1:'Nomi a trié 23 messages : 3 demandent une réponse aujourd\u2019hui.',c2:'Nomi a préparé un plan en 3 parties à partir de vos notes de lundi.',c3:'Nomi a relevé 2 passages trop longs dans la section Impact.',c4:'Nomi a rassemblé les maquettes et les questions ouvertes dans un seul document.',c5:'Nomi a listé les 6 retours de l\u2019atelier, du plus rapide au plus long.',c6:'Nomi propose de commencer par les 3 échéances de jeudi.'};
 const p2=n=>String(n).padStart(2,'0');
-const fmt=h=>{const m=Math.round(h*60);return `${Math.floor(m/60)} h ${p2(m%60)}`};
-const dur=h=>{const m=Math.round(h*60);return m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+p2(m%60):''}`};
+const fmt=h=>{const m=Math.round(h*60);return S.lang==='ar'?`${Math.floor(m/60)}:${p2(m%60)}`:`${Math.floor(m/60)} h ${p2(m%60)}`};
+const dur=h=>{const m=Math.round(h*60);return S.lang==='ar'?(m<60?`${m} د`:`${Math.floor(m/60)} س${m%60?' '+(m%60)+' د':''}`):m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+p2(m%60):''}`};
 const pct=h=>((h-T0)/(T1-T0)*100)+'%';
 const say=t=>{live.textContent='';setTimeout(()=>live.textContent=t,30)};
-const segs=()=>SEGS.filter(s=>!(S.moved&&s.id==='c6'));
+const segs=()=>S.mode==='empty'?[]:SEGS.filter(s=>!(S.moved&&s.id==='c6'));
 const isDone=s=>s.t==='task'&&(S.done.has(s.id)||s.e<=S.hour);
 
 /* ressorts : linear() calculé depuis l'amortissement et la raideur (mêmes valeurs que les jetons WinUI) */
@@ -523,72 +711,27 @@ function setSize(v){S.size=v;win.classList.remove('wide','medium','compact');win
 function setTheme(v){win.classList.toggle('dark',v==='dark');press('theme',v)}
 const NOMI_TXT={repos:'Nomi est au repos',reflechit:'Nomi réfléchit',propose:'Nomi vous propose quelque chose',verifie:'Calcul vérifié deux fois'};
 let nomiTimer;
-function setNomi(v,{auto=true}={}){clearTimeout(nomiTimer);S.nomi=v;win.dataset.nomi=v;press('nomi',v);$('#presenceText').textContent=NOMI_TXT[v];
+function setNomi(v,{auto=true}={}){clearTimeout(nomiTimer);S.nomi=v;win.dataset.nomi=v;press('nomi',v);$('#presenceText').textContent=nomiTxt(v);
  if(v==='propose'&&S.view==='today'&&!S.moved)showGalet();
  if(v==='verifie'&&auto)nomiTimer=setTimeout(()=>setNomi('repos'),1800)}
 function moveLight(){const b=$(`.nav[data-view=${S.view}]`);if(b)$('#navLight').style.transform=`translateY(${b.offsetTop}px)`}
-function setView(v){if(!['today','board','nomi','focus'].includes(v)){toast('Cette démo montre Aujourd\u2019hui, le Tableau, Nomi et le Focus.');return}
- S.view=v;$$('.view').forEach(x=>x.hidden=x.id!=='view-'+v);$$('.nav').forEach(b=>b.toggleAttribute('aria-current',b.dataset.view===v));
+function setView(v){if(v==='welcome'){openWelcome();return}if(!$('#view-'+v))return;S.view=v;$$('.view').forEach(x=>x.hidden=x.id!=='view-'+v);$$('.nav').forEach(b=>b.toggleAttribute('aria-current',b.dataset.view===v));
  $$('.nav[aria-current]').forEach(b=>b.setAttribute('aria-current','page'));press('view',v);moveLight();
  if(v!=='today')hideGalet(true);if(v==='today'&&S.nomi==='propose'&&!S.moved)showGalet();if(v==='nomi')playNomi();win.classList.toggle('focusing',v==='focus'&&$('#focus').classList.contains('on'))}
 /* ---------- Aujourd'hui ---------- */
 function setHour(h,{silent=false}={}){const prev=S.hour;S.hour=h;$('#hour').value=h;$('#hourOut').textContent=fmt(h);daylight(h);renderToday();
  if(!silent&&prev<13&&h>=13&&!S.moved&&!S.proposed){S.proposed=true;setNomi('reflechit');setTimeout(()=>setNomi('propose'),1400)}}
-function heroSeg(){return segs().find(s=>s.t==='task'&&!isDone(s)&&s.e>S.hour)}
-function renderToday(){const h=S.hour,all=segs(),tasks=all.filter(s=>s.t==='task');
- $('#greet').textContent=(h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir')+', Ian';
- const left=tasks.filter(s=>!isDone(s)&&s.e>h).reduce((a,s)=>a+s.e-Math.max(s.s,h),0);
- const last=Math.max(...all.map(s=>s.e)),over=last-DAY_END;
- $('#state').innerHTML=left>0?`Il reste ${dur(left)} de travail prévu. `+(over>0.01?`<span class="warn">La journée dépasse de ${dur(over)}.</span>`:`Tout tient avant ${fmt(DAY_END)}.`):'Tout ce qui était prévu est fait.';
- const doneT=tasks.filter(isDone),focus=doneT.reduce((a,s)=>a+s.e-s.s,0),meet=all.find(s=>s.t==='meet'&&s.s>h);
- $('#figures').innerHTML=`<div><b>${doneT.length} / ${tasks.length}</b>tâches faites</div>`+(focus?`<div><b>${dur(focus)}</b>de travail concentré</div>`:'')+(meet?`<div><b>${fmt(meet.s)}</b>${meet.title}</div>`:'')+`<div class="${over>0.01?'warn':''}"><b>${fmt(last)}</b>fin probable</div>`;
- const hs=heroSeg();renderHero(hs);
- const after=hs?all.filter(s=>s.s>=hs.e&&s.t!=='break').slice(0,4):[];
- $('#later').innerHTML=after.length?after.map(s=>`<li class="${s.t}"><span class="mono">${fmt(s.s)}</span>${s.title}</li>`).join(''):'<li class="muted">Rien d\u2019autre de prévu.</li>';
- renderTrack(all,hs,over)}
-function renderHero(s){const id=s?s.id:'none';const html=s?`
-  <div class="eyebrow"><i></i>${s.s>S.hour?'À '+fmt(s.s):'Maintenant'}</div>
-  <h2>${s.title}</h2>
-  <div class="meta"><span><b>${dur(s.e-s.s)}</b> prévues</span><span>jusqu\u2019à <b>${fmt(s.e)}</b></span><span>${s.proj}</span></div>
-  <div class="draft"><span class="orb" aria-hidden="true"></span><span>${DRAFTS[s.id]} <a href="#" style="color:var(--ink)">Voir</a></span></div>
-  <div class="actions"><button class="btn primary" data-act="focus"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>Commencer le Focus</button><button class="btn" data-act="done">Terminer</button><button class="btn ghost" data-act="later">Plus tard</button></div>`:`
-  <div class="eyebrow" style="color:var(--mousse)"><i style="background:var(--mousse);box-shadow:0 0 0 4px var(--mousse-soft)"></i>Journée bouclée</div>
-  <h2>Rien d\u2019autre aujourd\u2019hui.</h2><p class="sub">Nomi a préparé le résumé de la journée et le début de demain.</p>
-  <div class="actions" style="margin-top:18px"><button class="btn">Voir le résumé</button><button class="btn ghost">Préparer demain</button></div>`;
- const box=$('#heroIn');if(S.heroId===id){if(!box.innerHTML)box.innerHTML=html;else{const e=box.querySelector('.eyebrow');if(e&&s)e.lastChild.textContent=s.s>S.hour?'À '+fmt(s.s):'Maintenant'}return}
- const first=S.heroId===null;S.heroId=id;if(first){box.innerHTML=html;return}
- box.classList.add('out');setTimeout(()=>{box.innerHTML=html;box.classList.remove('out');box.classList.add('pre');void box.offsetWidth;box.classList.remove('pre')},200)}
-function renderTrack(all,hs,over){const tr=$('#track');
- const hours=[];for(let h=T0;h<=T1;h+=1)hours.push(`<span style="left:${pct(h)}">${h} h</span>`);
- tr.innerHTML=`<div class="hours" aria-hidden="true">${hours.join('')}</div><div class="rail-line"></div><div class="past" style="width:${pct(Math.min(T1,Math.max(T0,S.hour)))}"></div>`+
-  (over>0.01?`<div class="over" style="left:${pct(DAY_END)}"></div>`:'')+`<div class="endline" style="left:${pct(DAY_END)}"><span>fin de journée</span></div>`+
-  all.map(s=>{const cls=[s.t,isDone(s)?'done':'',hs&&hs.id===s.id?'current':'',s.e-s.s<=.25?'tiny':s.e-s.s<=.5?'narrow':''].join(' ');
-   return `<div class="seg ${cls}" data-id="${s.id}" role="listitem" tabindex="0" title="${s.title}, ${fmt(s.s)} – ${fmt(s.e)}" aria-label="${s.title}, de ${fmt(s.s)} à ${fmt(s.e)}${isDone(s)?', fait':''}" style="left:calc(${pct(s.s)} + 1px);width:calc(${pct(T0+s.e-s.s)} - 2px)"><b>${s.title}</b><small>${fmt(s.s)}</small></div>`}).join('')+
-  `<div class="now" style="left:${pct(Math.min(T1,Math.max(T0,S.hour)))}"><span>${fmt(S.hour)}</span></div>`}
-
 /* ---------- Toast et galet ---------- */
 let toastTimer;
 function toast(msg,undo){clearTimeout(toastTimer);const host=$('#toastHost');host.innerHTML=`<div class="toast glass" role="status"><span class="ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.5l3 3 7-7"/></svg></span><span>${msg}</span>${undo?'<button class="btn">Annuler</button>':''}</div>`;
  if(undo)host.querySelector('.btn').onclick=()=>{undo();host.innerHTML=''};say(msg);toastTimer=setTimeout(()=>host.innerHTML='',5200)}
-function showGalet(){if($('#galet'))return;const g=document.createElement('div');g.id='galet';g.className='galet glass';g.setAttribute('role','dialog');g.setAttribute('aria-label','Proposition de Nomi');
- g.innerHTML=`<header><span class="orb" aria-hidden="true"></span>Nomi propose</header>Votre journée dépasse de 30 min. Je peux déplacer « Plan de la semaine » à demain 9 h, votre créneau le plus calme.<div class="why">Rien ne change sans votre accord.</div><div class="actions"><button class="btn primary" data-g="yes">Déplacer</button><button class="btn" data-g="no">Garder</button></div>`;
- g.style.right='20px';g.style.bottom='calc(100% - 26px)';$('#fil').appendChild(g);say('Nomi propose de déplacer « Plan de la semaine » à demain 9 h.');
- g.querySelector('[data-g=yes]').onclick=acceptGalet;g.querySelector('[data-g=no]').onclick=()=>{hideGalet();setNomi('repos')};setTimeout(()=>g.querySelector('[data-g=yes]').focus({preventScroll:true}),400)}
 function hideGalet(now){const g=$('#galet');if(!g)return;if(now){g.remove();return}g.classList.add('away');setTimeout(()=>g.remove(),380)}
-function acceptGalet(){hideGalet();const el=$('.seg[data-id=c6]');if(el)el.classList.add('leaving');setNomi('verifie');
- setTimeout(()=>{S.moved=true;renderToday();$('#filNote').textContent='« Plan de la semaine » est déplacé à demain 9 h.'},360);
- toast('« Plan de la semaine » déplacé à demain 9 h',()=>{S.moved=false;renderToday();$('#filNote').textContent='Survolez un moment pour le détail.'})}
-$('#hero').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const s=heroSeg();if(!s)return;
- if(a.dataset.act==='focus')setView('focus');
- if(a.dataset.act==='later')toast(`Nomi vous reproposera « ${s.title} » après la pause.`);
- if(a.dataset.act==='done'){S.done.add(s.id);const c=$('#check');c.classList.add('on');setTimeout(()=>{c.classList.remove('on');renderToday()},650);
-  toast(`« ${s.title} » terminée`,()=>{S.done.delete(s.id);renderToday()})}});
 /* ---------- Tableau ---------- */
 const LANES=[['todo','À faire'],['doing','En cours'],['wait','En attente'],['done','Fait']];
 const CARDS={todo:[['Corriger les maquettes','1 h 15','aujourd\u2019hui','Nomi'],["Préparer l'atelier",'45 min','13 h 15','Atelier design'],['Plan de la semaine','1 h 30','demain','Organisation']],
  doing:[['Relire le dossier Red Dot','1 h 15','12 h 15','Red Dot 2027']],wait:[['Retour de Léa sur la note','—','relance jeudi','Client Atelier Lumen']],
  done:[['Rédiger la note de synthèse','1 h 30','fait','Client Atelier Lumen'],['Trier les courriels','30 min','fait','Boîte de réception']]};
-function buildBoard(){$('#lanes').innerHTML=LANES.map(([k,n])=>`<section class="lane" data-lane="${k}" aria-label="${n}"><h3>${n} <span class="mono">${CARDS[k].length}</span></h3><div role="list">${CARDS[k].map(c=>card(c,k)).join('')}</div></section>`).join('');countLanes()}
+function buildBoard(){$('#lanes').innerHTML=LANES.map(([k,n])=>`<section class="lane" data-lane="${k}" aria-label="${n}"><h3>${n} <span class="mono">${CARDS[k].length}</span></h3><div role="list">${(S.mode==='empty'?`<p class="muted" style="font-size:12px;padding:8px 6px;margin:0">${k==='todo'?'Tapez une tâche dans la barre du bas, elle arrivera ici.':'Rien ici pour l’instant.'}</p>`:CARDS[k].map(c=>card(c,k)).join(''))}</div></section>`).join('');countLanes()}
 const card=(c,k)=>`<div class="tcard ${k==='done'?'done-card':''}" tabindex="0" role="listitem" aria-label="${c[0]}"><b>${c[0]}</b><div class="meta"><span><b style="display:inline;font:500 12px var(--mono)">${c[1]}</b></span><span>${c[2]}</span></div><span class="tag">${c[3]}</span></div>`;
 function countLanes(){$$('.lane').forEach(l=>l.querySelector('h3 .mono').textContent=l.querySelectorAll('.tcard').length);$('#boardCount').textContent=$$('.tcard').length+' cartes'}
 function dropInto(cardEl,lane,before){const list=lane.querySelector('[role=list]');before?list.insertBefore(cardEl,before):list.appendChild(cardEl);cardEl.classList.toggle('done-card',lane.dataset.lane==='done');countLanes()}
@@ -611,7 +754,7 @@ $('#lanes').addEventListener('keydown',e=>{const c=e.target.closest('.tcard');if
 
 /* ---------- Nomi ---------- */
 let nomiRun=0;
-function playNomi(){const run=++nomiRun,st=$('#steps'),rep=$('#reply'),pr=$('#proof');st.innerHTML='';rep.classList.remove('on');pr.classList.remove('on');$('#proofNote').hidden=true;$('#calc').classList.add('closed');pr.setAttribute('aria-expanded','false');
+function playNomi(){if(S.mode==='error'){setNomi('erreur');return}const run=++nomiRun,st=$('#steps'),rep=$('#reply'),pr=$('#proof');st.innerHTML='';rep.classList.remove('on');pr.classList.remove('on');$('#proofNote').hidden=true;$('#calc').classList.add('closed');pr.setAttribute('aria-expanded','false');
  setNomi('reflechit');const steps=['Lire l\u2019agenda de la semaine','Poser le calcul','Vérifier avec le moteur exact'];
  steps.forEach((t,i)=>setTimeout(()=>{if(run!==nomiRun)return;st.querySelectorAll('.step').forEach(x=>x.classList.add('ok'));st.insertAdjacentHTML('beforeend',`<span class="step"><i></i>${t}</span>`)},300+i*800));
  setTimeout(()=>{if(run!==nomiRun)return;st.querySelectorAll('.step').forEach(x=>x.classList.add('ok'));rep.classList.add('on');
@@ -645,18 +788,134 @@ function play(){const b=$('#play');if(playRaf){cancelAnimationFrame(playRaf);pla
   if(S.hour>=19){playRaf=null;b.setAttribute('aria-pressed','false');b.textContent='Jouer la journée';return}playRaf=requestAnimationFrame(step)};playRaf=requestAnimationFrame(step)}
 $('#play').onclick=play;
 
+/* ---------- Langue : français ou arabe (droite à gauche) ---------- */
+const L=(fr,ar)=>S.lang==='ar'?ar:fr;
+const AR={c1:['فرز البريد الإلكتروني','صندوق الوارد'],c2:['كتابة مذكرة الملخص','العميل أتيليه لومن'],m1:['اجتماع الفريق','مكالمة مرئية'],c3:['مراجعة ملف Red Dot','Red Dot 2027'],b1:['الغداء'],c4:['التحضير لورشة العمل','ورشة التصميم'],m2:['ورشة التصميم','قاعة الضوء'],c5:['تصحيح النماذج','نومي'],b2:['استراحة'],c6:['خطة الأسبوع','التنظيم']};
+const AR_DRAFT={c1:'فرز نومي 23 رسالة، منها 3 تحتاج إلى رد اليوم.',c2:'أعدّ نومي خطة من 3 أجزاء انطلاقًا من ملاحظاتك.',c3:'وجد نومي فقرتين طويلتين في قسم الأثر.',c4:'جمع نومي النماذج والأسئلة المفتوحة في مستند واحد.',c5:'رتّب نومي ملاحظات الورشة الست من الأسرع إلى الأطول.',c6:'يقترح نومي البدء بمواعيد الخميس الثلاثة.'};
+const tt=s=>S.lang==='ar'&&AR[s.id]?AR[s.id][0]:s.title,pj=s=>S.lang==='ar'&&AR[s.id]?AR[s.id][1]||'':s.proj||'';
+const nomiTxt=v=>({repos:L('Nomi est au repos','نومي في وضع الراحة'),reflechit:L('Nomi réfléchit','نومي يفكّر'),propose:L('Nomi vous propose quelque chose','لدى نومي اقتراح'),verifie:L('Calcul vérifié deux fois','تم التحقق من الحساب مرتين'),erreur:L('Nomi a besoin de vous','نومي يحتاج إليك')})[v];
+const STATIC=[['.nav[data-view=today] span','اليوم'],['.nav[data-view=board] span','اللوحة'],['.nav[data-view=nomi] span','نومي'],['.nav[data-view=focus] span','التركيز على الشاشة'],['.nav[data-view=routines] span','الروتينات'],['.nav[data-view=transcription] span','النسخ الصوتي'],['.nav[data-view=settings] span','الإعدادات'],
+ ['#h-later','التالي'],['#h-fil','خيط اليوم'],['.today-head .date','الاثنين 30 نوفمبر'],['.legend span:nth-child(1)','مهمة'],['.legend span:nth-child(2)','اجتماع'],['.legend span:nth-child(3)','استراحة'],['.legend span:nth-child(4)','بعد نهاية يومك'],['#h-board','اللوحة'],['.local','على هذا الحاسوب · دون اتصال'],['#h-set','الإعدادات'],['#filNote','مرّر المؤشر فوق أي لحظة لرؤية التفاصيل.']];
+function setLast(el,t){const n=[...el.childNodes].reverse().find(x=>x.nodeType===3&&x.textContent.trim());if(n)n.textContent=t;else el.append(t)}
+function setLang(v){S.lang=v;win.dir=v==='ar'?'rtl':'ltr';win.lang=v;press('lang',v);$$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===v));
+ for(const [sel,ar] of STATIC)$$(sel).forEach(el=>{if(el.dataset.fr===undefined)el.dataset.fr=[...el.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim();setLast(el,v==='ar'?ar:el.dataset.fr)});
+ $$('.nav').forEach(b=>{const s=b.querySelector('span');if(s)b.dataset.tip=s.textContent});
+ $('#cmd').placeholder=L('Demander à Nomi, ou ajouter une tâche : « appeler Léa demain après le déjeuner »','اطلب من نومي، أو أضف مهمة: «الاتصال بليا غدًا بعد الغداء»');
+ $('#presenceText').textContent=nomiTxt(S.nomi);hideGalet(true);renderToday();if(S.nomi==='propose'&&S.view==='today'&&!S.moved)showGalet();setTimeout(moveLight,30)}
+
+function heroSeg(){return segs().find(s=>s.t==='task'&&!isDone(s)&&s.e>S.hour)}
+function renderToday(){const h=S.hour,all=segs(),tasks=all.filter(s=>s.t==='task');
+ $('#greet').textContent=L((h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir')+', Ian',(h<12?'صباح الخير':'مساء الخير')+'، إيان');
+ const left=tasks.filter(s=>!isDone(s)&&s.e>h).reduce((a,s)=>a+s.e-Math.max(s.s,h),0),last=all.length?Math.max(...all.map(s=>s.e)):DAY_END,over=last-DAY_END;
+ $('#state').innerHTML=!all.length?L('Rien de prévu aujourd’hui : votre journée est libre.','لا شيء مخطط له اليوم: يومك متاح.'):left>0?L(`Il reste ${dur(left)} de travail prévu. `,`بقي ${dur(left)} من العمل المخطط. `)+(over>0.01?`<span class="warn">${L('La journée dépasse de '+dur(over)+'.','اليوم يتجاوز وقتك بـ '+dur(over)+'.')}</span>`:L(`Tout tient avant ${fmt(DAY_END)}.`,`كل شيء ينتهي قبل ${fmt(DAY_END)}.`)):L('Tout ce qui était prévu est fait.','أُنجز كل ما كان مخططًا له.');
+ const doneT=tasks.filter(isDone),focus=doneT.reduce((a,s)=>a+s.e-s.s,0),meet=all.find(s=>s.t==='meet'&&s.s>h);
+ $('#figures').innerHTML=!all.length?'':`<div><b>${doneT.length} / ${tasks.length}</b>${L('tâches faites','مهام منجزة')}</div>`+(focus?`<div><b>${dur(focus)}</b>${L('de travail concentré','من العمل المركّز')}</div>`:'')+(meet?`<div><b>${fmt(meet.s)}</b>${tt(meet)}</div>`:'')+`<div class="${over>0.01?'warn':''}"><b>${fmt(last)}</b>${L('fin probable','النهاية المتوقعة')}</div>`;
+ const hs=heroSeg();renderHero(hs);const after=hs?all.filter(s=>s.s>=hs.e&&s.t!=='break').slice(0,4):[];
+ $('#later').innerHTML=after.length?after.map(s=>`<li class="${s.t}"><span class="mono">${fmt(s.s)}</span>${tt(s)}</li>`).join(''):`<li class="muted">${L('Rien d’autre de prévu.','لا شيء آخر مخطط له.')}</li>`;
+ renderTrack(all,hs,over)}
+function renderHero(s){const id=(s?s.id:'none')+S.mode+S.lang,when=s&&(s.s>S.hour?L('À ','عند ')+fmt(s.s):L('Maintenant','الآن'));
+ const html=s?`<div class="eyebrow"><i></i><span>${when}</span></div><h2>${tt(s)}</h2>
+  <div class="meta"><span><b>${dur(s.e-s.s)}</b> ${L('prévues','مخططة')}</span><span>${L('jusqu’à','حتى')} <b>${fmt(s.e)}</b></span><span>${pj(s)}</span></div>
+  <div class="draft"><span class="orb" aria-hidden="true"></span><span>${S.lang==='ar'?AR_DRAFT[s.id]:DRAFTS[s.id]} <a href="#" style="color:var(--ink)">${L('Voir','عرض')}</a></span></div>
+  <div class="actions"><button class="btn primary" data-act="focus"><svg class="flip" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>${L('Commencer le Focus','ابدأ التركيز')}</button><button class="btn" data-act="done">${L('Terminer','إنهاء')}</button><button class="btn ghost" data-act="later">${L('Plus tard','لاحقًا')}</button></div>`
+ :S.mode==='empty'?`<div class="eyebrow"><i></i>${L('Journée libre','يوم متاح')}</div><h2>${L('Rien de prévu pour l’instant.','لا شيء مخطط له حتى الآن.')}</h2><p class="sub">${L('Tapez une tâche dans la barre du bas, ou laissez Nomi en proposer trois depuis votre Tableau.','اكتب مهمة في الشريط السفلي، أو دع نومي يقترح ثلاث مهام من لوحتك.')}</p><div class="actions" style="margin-top:18px"><button class="btn primary" data-act="suggest">${L('Proposer 3 tâches','اقترح 3 مهام')}</button></div>`
+ :`<div class="eyebrow" style="color:var(--mousse)"><i style="background:var(--mousse);box-shadow:0 0 0 4px var(--mousse-soft)"></i>${L('Journée bouclée','انتهى اليوم')}</div><h2>${L('Rien d’autre aujourd’hui.','لا شيء آخر اليوم.')}</h2><p class="sub">${L('Nomi a préparé le résumé de la journée et le début de demain.','أعدّ نومي ملخص اليوم وبداية الغد.')}</p><div class="actions" style="margin-top:18px"><button class="btn">${L('Voir le résumé','عرض الملخص')}</button><button class="btn ghost">${L('Préparer demain','حضّر للغد')}</button></div>`;
+ const box=$('#heroIn');if(S.heroId===id){const e=box.querySelector('.eyebrow span');if(e&&when)e.textContent=when;return}
+ const first=S.heroId===null;S.heroId=id;if(first){box.innerHTML=html;return}
+ box.classList.add('out');setTimeout(()=>{box.innerHTML=html;box.classList.remove('out');box.classList.add('pre');void box.offsetWidth;box.classList.remove('pre')},200)}
+
+function renderTrack(all,hs,over){const tr=$('#track'),at=h=>`inset-inline-start:${pct(Math.min(T1,Math.max(T0,h)))}`;
+ const hours=[];for(let h=T0;h<=T1;h++)hours.push(`<span style="${at(h)}">${S.lang==='ar'?h+':00':h+' h'}</span>`);
+ tr.innerHTML=`<div class="hours" aria-hidden="true">${hours.join('')}</div><div class="rail-line"></div><div class="past" style="width:${pct(Math.min(T1,Math.max(T0,S.hour)))}"></div>`+
+  (over>0.01?`<div class="over" style="${at(DAY_END)};inset-inline-end:0"></div>`:'')+`<div class="endline" style="${at(DAY_END)}"><span>${L('fin de journée','نهاية اليوم')}</span></div>`+
+  (all.length?'':`<div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-3);font-size:12px">${L('Rien de prévu. Le fil se remplit quand vous ajoutez une tâche.','لا شيء مخطط له. يمتلئ الخيط عندما تضيف مهمة.')}</div>`)+
+  all.map(s=>{const cls=[s.t,isDone(s)?'done':'',hs&&hs.id===s.id?'current':'',s.e-s.s<=.25?'tiny':s.e-s.s<=.5?'narrow':''].join(' ');
+   return `<div class="seg ${cls}" data-id="${s.id}" role="listitem" tabindex="0" title="${tt(s)}, ${fmt(s.s)} – ${fmt(s.e)}" aria-label="${tt(s)}, ${fmt(s.s)} – ${fmt(s.e)}${isDone(s)?L(', fait','، منجزة'):''}" style="inset-inline-start:calc(${pct(s.s)} + 1px);width:calc(${pct(T0+s.e-s.s)} - 2px)"><b>${tt(s)}</b><small>${fmt(s.s)}</small></div>`}).join('')+
+  `<div class="now" style="${at(S.hour)}"><span>${fmt(S.hour)}</span></div>`}
+function showGalet(){if($('#galet'))return;const g=document.createElement('div');g.id='galet';g.className='galet glass';g.setAttribute('role','dialog');g.setAttribute('aria-label',L('Proposition de Nomi','اقتراح من نومي'));
+ g.innerHTML=`<header><span class="orb" aria-hidden="true"></span>${L('Nomi propose','نومي يقترح')}</header>${L('Votre journée dépasse de 30 min. Je peux déplacer « Plan de la semaine » à demain 9 h, votre créneau le plus calme.','يومك يتجاوز وقتك بـ 30 دقيقة. يمكنني نقل «خطة الأسبوع» إلى الغد الساعة 9:00، وهو أهدأ أوقاتك.')}<div class="why">${L('Rien ne change sans votre accord.','لن يتغير شيء دون موافقتك.')}</div><div class="actions"><button class="btn primary" data-g="yes">${L('Déplacer','انقل')}</button><button class="btn" data-g="no">${L('Garder','أبقِ')}</button></div>`;
+ g.style.insetInlineEnd='20px';g.style.bottom='calc(100% - 26px)';$('#fil').appendChild(g);say(L('Nomi propose de déplacer « Plan de la semaine » à demain 9 h.','يقترح نومي نقل «خطة الأسبوع» إلى الغد.'));
+ g.querySelector('[data-g=yes]').onclick=acceptGalet;g.querySelector('[data-g=no]').onclick=()=>{hideGalet();setNomi('repos')};setTimeout(()=>g.querySelector('[data-g=yes]').focus({preventScroll:true}),400)}
+function acceptGalet(){hideGalet();const el=$('.seg[data-id=c6]');if(el)el.classList.add('leaving');setNomi('verifie');const note=L('« Plan de la semaine » est déplacé à demain 9 h.','نُقلت «خطة الأسبوع» إلى الغد الساعة 9:00.');
+ setTimeout(()=>{S.moved=true;renderToday();$('#filNote').textContent=note},360);
+ toast(note,()=>{S.moved=false;renderToday();$('#filNote').textContent=L('Survolez un moment pour le détail.','مرّر المؤشر فوق أي لحظة لرؤية التفاصيل.')})}
+$('#hero').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;
+ if(a.dataset.act==='suggest'){setNomi('reflechit');setTimeout(()=>{setMode('normal');setNomi('repos');toast(L('Nomi a placé 3 tâches de votre Tableau. Vérifiez-les dans le fil du jour.','وضع نومي 3 مهام من لوحتك في خيط اليوم.'),()=>setMode('empty'))},1300);return}
+ const s=heroSeg();if(!s)return;if(a.dataset.act==='focus')setView('focus');
+ if(a.dataset.act==='later')toast(L(`Nomi vous reproposera « ${tt(s)} » après la pause.`,`سيعيد نومي اقتراح «${tt(s)}» بعد الاستراحة.`));
+ if(a.dataset.act==='done'){S.done.add(s.id);const c=$('#check');c.classList.add('on');setTimeout(()=>{c.classList.remove('on');renderToday()},650);toast(L(`« ${tt(s)} » terminée`,`أُنجزت «${tt(s)}»`),()=>{S.done.delete(s.id);renderToday()})}});
+
+/* ---------- États : normal, vide, erreur ---------- */
+function setMode(v){S.mode=v;win.dataset.mode=v;press('mode',v);hideGalet(true);buildBoard();renderToday();if(v==='error'&&S.view==='nomi')setNomi('erreur');else if(S.nomi==='erreur')setNomi('repos')}
+
+/* ---------- Routines ---------- */
+const REX=['Chaque lundi à 9 h, ouvrir l\'agenda puis résumer les courriels de la semaine','Quand j\'ouvre Teams, couper les notifications et lancer un Focus de 25 min','Chaque vendredi à 17 h, faire le bilan de la semaine puis préparer lundi'];let rex=0;
+function parseRoutine(){const t=$('#rtext').value,low=t.toLowerCase(),c=[];
+ const d=low.match(/(chaque|tous les)\s+(jour|jours|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|matin|soir)s?/);if(d)c.push(['when',L('Quand','عندما'),d[0]]);
+ const o=low.match(/quand\s+([^,]+)/);if(o)c.push(['when',L('Quand','عندما'),o[1]]);
+ const h=low.match(/(\d{1,2})\s?h\s?(\d{2})?/);if(h)c.push(['when',L('À','عند'),h[0]]);
+ const rest=t.split(',').slice(1).join(',');rest.split(/\s+puis\s+|\s+et\s+|,/).map(x=>x.trim()).filter(Boolean).forEach((x,i)=>c.push(['',`${i+1} ·`,x]));
+ $('#rchips').innerHTML=c.length?c.map(([k,a,b],i)=>`<span class="chip ${k}" style="animation-delay:${i*30}ms"><em>${a}</em>${b}</span>`).join(''):`<span class="muted" style="font-size:12px">${L('Nomi n\u2019a pas encore trouvé de déclencheur. Commencez par « chaque… » ou « quand… ».','')}</span>`}
+$('#rtext').addEventListener('input',parseRoutine);$('#rexample').onclick=()=>{rex=(rex+1)%REX.length;$('#rtext').value=REX[rex];parseRoutine()};
+$('#rcreate').onclick=()=>{const t=$('#rtext').value.trim();if(!t)return;const el=document.createElement('div');el.className='card routine';el.style.animation='galetIn 520ms var(--sp-default)';
+ el.innerHTML=`<div class="grow"><b>${t.split(',')[0]}</b><span class="muted">${t.split(',').slice(1).join(',').trim()}</span></div><button class="switch" role="switch" aria-checked="true" aria-label="Activer"></button>`;
+ if(S.mode==='empty')setMode('normal');$('#rlist').prepend(el);toast(L('Routine créée. Nomi vous demandera avant chaque première exécution.','أُنشئ الروتين.'),()=>el.remove())};
+document.addEventListener('click',e=>{const sw=e.target.closest('.switch');if(!sw||sw.id)return;const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',on);const r=sw.closest('.routine');if(r)r.classList.toggle('off',!on)});
+
+/* ---------- Transcription ---------- */
+$('#wave').innerHTML='<i></i>'.repeat(56);let recT=null,recN=0;
+const MORE=[['00:27','Ian','Je m\u2019en occupe. Et on fait le point vendredi ?'],['00:33','Léa','Oui, vendredi 10 h.']];
+$('#recbtn').onclick=()=>{const b=$('#recbtn'),on=!recT;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Arrêter l\u2019enregistrement':'Commencer l\u2019enregistrement');
+ $('#recState').textContent=on?'Enregistrement · transcription en direct':'Prêt à transcrire · Point équipe du lundi';if(S.mode==='empty'&&on)setMode('normal');
+ if(on){recT=setInterval(()=>{$$('#wave i').forEach(i=>i.style.height=(6+Math.random()*40*Math.random())+'px');if(++recN%14===0&&MORE.length){const [t,w,x]=MORE.shift();$('#lines').insertAdjacentHTML('beforeend',`<div class="line"><span class="mono">${t}</span><b>${w}</b><span>${x}</span></div>`)}},120);setNomi('reflechit')}
+ else{clearInterval(recT);recT=null;$$('#wave i').forEach(i=>i.style.height='6px');setNomi('repos')}};
+$('#tsum').onclick=()=>toast('Résumé : la note Lumen part jeudi, la salle de l\u2019atelier reste à réserver, point vendredi 10 h.');
+$('#ttasks').onclick=()=>{if($('#tgalet'))return;const g=document.createElement('div');g.id='tgalet';g.className='galet glass';g.style.insetInlineEnd='20px';g.setAttribute('role','dialog');
+ g.innerHTML=`<header><span class="orb" aria-hidden="true"></span>2 engagements repérés</header><label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" checked> Envoyer la note Lumen · jeudi avant 12 h</label><label style="display:flex;gap:8px"><input type="checkbox" checked> Réserver la salle de l\u2019atelier</label><div class="why">Ils n\u2019arrivent dans le Tableau que si vous les ajoutez.</div><div class="actions"><button class="btn primary" data-g="yes">Ajouter au Tableau</button><button class="btn" data-g="no">Ignorer</button></div>`;
+ const rc=$('.rec');g.style.top=(rc.offsetTop+rc.offsetHeight+10)+'px';$('#view-transcription').appendChild(g);setNomi('propose');const close=()=>{g.classList.add('away');setTimeout(()=>g.remove(),380)};
+ g.querySelector('[data-g=yes]').onclick=()=>{close();setNomi('verifie');toast('2 tâches ajoutées au Tableau',()=>{})};g.querySelector('[data-g=no]').onclick=()=>{close();setNomi('repos')}};
+
+/* ---------- Réglages ---------- */
+function setReduced(on){win.classList.toggle('reduced',on);$('#reduce').setAttribute('aria-pressed',on);$('#sReduce').setAttribute('aria-checked',on)}
+function setHc(on){win.classList.toggle('hc',on);$('#hcBtn').setAttribute('aria-pressed',on);$('#sHc').setAttribute('aria-checked',on)}
+$('#reduce').onclick=()=>setReduced(!win.classList.contains('reduced'));$('#sReduce').onclick=()=>setReduced(!win.classList.contains('reduced'));
+$('#hcBtn').onclick=()=>setHc(!win.classList.contains('hc'));$('#sHc').onclick=()=>setHc(!win.classList.contains('hc'));
+$('#sText').oninput=e=>{win.style.setProperty('--tz',e.target.value/100);$('#sTextOut').textContent=e.target.value+' %'};
+$$('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+$('#delBtn').onclick=()=>{const r=$('#delRow');r.innerHTML=`<div class="grow"><b>Supprimer définitivement ?</b><span class="muted">Cette action ne peut pas être annulée. Les modèles restent sur l\u2019ordinateur.</span></div><button class="btn danger" id="delYes">Supprimer</button><button class="btn" id="delNo">Garder mes données</button>`;
+ $('#delNo').focus();$('#delNo').onclick=()=>location.reload();$('#delYes').onclick=()=>{setMode('empty');toast('Données supprimées. Les modèles sont conservés.');r.innerHTML='<div class="grow"><b>Données supprimées</b><span class="muted">Nomi repart de zéro.</span></div>'}};
+
+/* ---------- Accueil ---------- */
+let wStep=0,wDl=null;
+const WSTEPS=[
+ ()=>`<span class="sun" aria-hidden="true"></span><h1 id="wTitle">${L('Bienvenue. Nomi travaille ici, sur cet ordinateur.','مرحبًا. يعمل نومي هنا، على هذا الحاسوب.')}</h1><p class="sub">${L('Une IA qui éclaire ce qui compte, ne parle que si c\u2019est utile, et ne fait jamais rien à votre place.','ذكاء اصطناعي يضيء ما يهم، ولا يتكلم إلا عند الحاجة، ولا يفعل شيئًا مكانك أبدًا.')}</p>
+  <div class="card wcard"><div class="wrow"><span class="ok">✓</span><span class="grow">${L('Processeur et 32 Go de mémoire : prêt pour Qwen3 8B et Gemma 4','المعالج و32 غيغابايت من الذاكرة: جاهز لـ Qwen3 8B وGemma 4')}</span></div><div class="wrow"><span class="ok">✓</span><span class="grow">${L('Hors ligne : rien ne quitte cet ordinateur','دون اتصال: لا شيء يغادر هذا الحاسوب')}</span></div></div>`,
+ ()=>`<h1 id="wTitle">${L('Dans quelle langue ?','بأي لغة؟')}</h1><p class="sub">${L('Vous pourrez changer plus tard dans les Réglages.','يمكنك التغيير لاحقًا من الإعدادات.')}</p><div class="langs">${[['fr','Français','France'],['en','English','United States'],['es-419','Español','Latinoamérica'],['de','Deutsch','Deutschland'],['ja','日本語','日本'],['ar','العربية','من اليمين إلى اليسار']].map(([k,n,r])=>`<button data-wl="${k}" aria-pressed="${(S.lang===k)||(k==='fr'&&S.lang!=='ar'&&false)}">${n}<small>${r}</small></button>`).join('')}</div>`,
+ ()=>`<h1 id="wTitle">${L('Téléchargement des ressources nécessaires','تنزيل الموارد اللازمة')}</h1><p class="sub">${L('Une seule fois. Vous pouvez continuer pendant ce temps.','مرة واحدة فقط. يمكنك المتابعة في أثناء ذلك.')}</p>
+  <div class="card wcard">${['Qwen3 8B','Gemma 4','Whisper'].map((m,i)=>`<div class="wrow"><span class="grow">${m}</span><span class="mono" id="wp${i}">0 %</span></div><div class="prog"><i id="wb${i}"></i></div>`).join('')}</div>`,
+ ()=>`<span class="sun" aria-hidden="true" style="width:64px;height:64px"></span><h1 id="wTitle">${L('Votre première tâche','مهمتك الأولى')}</h1><p class="sub">${L('Écrivez-la comme vous la diriez. Nomi trouve la date et la durée.','اكتبها كما تقولها. يجد نومي التاريخ والمدة.')}</p>
+  <div class="command glass" style="position:static;transform:none;width:100%"><span class="orb"></span><input value="${L('Relire le dossier Red Dot demain matin, 1 h','مراجعة ملف Red Dot صباح الغد، ساعة واحدة')}" aria-label="${L('Première tâche','المهمة الأولى')}"></div>
+  <div class="chips"><span class="chip when"><em>${L('Quand','متى')}</em>${L('demain matin','صباح الغد')}</span><span class="chip"><em>${L('Durée','المدة')}</em>${L('1 h','ساعة')}</span></div>`];
+function renderWelcome(){const last=wStep===WSTEPS.length-1;$('#wbox').innerHTML=WSTEPS[wStep]()+`<div class="dots" aria-label="${L('Étape','الخطوة')} ${wStep+1} / ${WSTEPS.length}">${WSTEPS.map((_,i)=>`<i class="${i===wStep?'on':''}"></i>`).join('')}</div>
+ <div class="actions">${wStep?`<button class="btn ghost" id="wBack">${L('Retour','رجوع')}</button>`:''}<button class="btn primary" id="wNext">${last?L('Commencer','ابدأ'):L('Continuer','متابعة')}</button></div>`;
+ $('#wNext').onclick=()=>{if(last){closeWelcome();toast(L('Tâche ajoutée pour demain matin','أُضيفت المهمة لصباح الغد'));return}wStep++;renderWelcome()};if($('#wBack'))$('#wBack').onclick=()=>{wStep--;renderWelcome()};
+ $$('[data-wl]').forEach(b=>b.onclick=()=>{setLang(b.dataset.wl==='ar'?'ar':'fr');renderWelcome()});
+ clearInterval(wDl);if(wStep===2){const p=[0,0,0];wDl=setInterval(()=>{[2.1,3.4,6].forEach((v,i)=>{p[i]=Math.min(100,p[i]+v);const el=$('#wb'+i);if(el){el.style.width=p[i]+'%';$('#wp'+i).textContent=Math.round(p[i])+' %'}});if(p.every(x=>x>=100))clearInterval(wDl)},120)}
+ setTimeout(()=>$('#wNext')&&$('#wNext').focus(),50)}
+function openWelcome(){wStep=0;$('#welcome').hidden=false;press('view','welcome');renderWelcome()}
+function closeWelcome(){$('#welcome').hidden=true;clearInterval(wDl);setView('today')}
+
 /* ---------- Commandes ---------- */
 $$('.tools [data-grp] button').forEach(b=>b.onclick=()=>{const g=b.closest('[data-grp]').dataset.grp,v=b.dataset.v;
- if(g==='view')setView(v);if(g==='theme')setTheme(v);if(g==='size')setSize(v);if(g==='nomi'){if(v==='repos')hideGalet();setNomi(v)}});
+ if(g==='view')setView(v);if(g==='theme')setTheme(v);if(g==='size')setSize(v);if(g==='lang')setLang(v);if(g==='mode')setMode(v);if(g==='nomi'){if(v==='repos')hideGalet();setNomi(v)}});
 $$('.nav').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 $('#hour').oninput=e=>setHour(+e.target.value);
-$('#reduce').onclick=e=>{const on=win.classList.toggle('reduced');e.target.setAttribute('aria-pressed',on)};
 $('#cmd').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){toast(`Tâche ajoutée : « ${e.target.value.trim()} »`,()=>{});e.target.value=''}});
-addEventListener('keydown',e=>{if(e.ctrlKey&&/^[1-4]$/.test(e.key)){e.preventDefault();setView(['today','board','nomi','focus'][e.key-1])}
+addEventListener('keydown',e=>{if(e.ctrlKey&&/^[1-6]$/.test(e.key)){e.preventDefault();setView(['today','board','nomi','focus','routines','transcription'][e.key-1])}
  if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();$('#cmd').focus()}
- if(e.key==='Escape'&&$('#galet')){hideGalet();setNomi('repos')}});
+ if(e.key==='Escape'&&!$('#welcome').hidden){closeWelcome();return}if(e.key==='Escape'&&$('#galet')){hideGalet();setNomi('repos')}});
 addEventListener('resize',fit);
-buildBoard();setHour(11.5,{silent:true});setSize('wide');
+buildBoard();parseRoutine();setHour(11.5,{silent:true});setSize('wide');
 if(matchMedia('(prefers-color-scheme: dark)').matches)setTheme('dark');
 document.fonts&&document.fonts.ready.then(moveLight);
 </script>
