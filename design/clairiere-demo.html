@@ -219,11 +219,12 @@ h2{font-size:var(--t-h2);font-weight:600;margin:0}
 .fil-head h2{font-size:var(--t-body)}
 .fil-head .muted{font-size:var(--t-label)}
 .track{position:relative;height:72px;margin:26px 0 22px}
+.win[dir=rtl] .track{--fwd:left}
 .track .rail-line{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line);border-radius:2px}
-.track .past{position:absolute;left:0;top:-22px;bottom:-6px;background:linear-gradient(90deg,oklch(from var(--ink) l c h / .045),oklch(from var(--ink) l c h / .02));border-radius:10px 0 0 10px;pointer-events:none;transition:width .5s var(--ease)}
-.track .over{position:absolute;top:2px;bottom:2px;right:0;border-radius:10px;background:repeating-linear-gradient(-45deg,var(--ambre-soft) 0 6px,transparent 6px 12px);pointer-events:none;transition:opacity .4s}
+.track .past{position:absolute;inset-inline-start:0;top:-22px;bottom:-6px;background:linear-gradient(to var(--fwd,right),oklch(from var(--ink) l c h / .045),oklch(from var(--ink) l c h / .02));border-start-start-radius:10px;border-end-start-radius:10px;pointer-events:none;transition:width .5s var(--ease)}
+.track .over{position:absolute;top:2px;bottom:2px;border-radius:10px;background:repeating-linear-gradient(-45deg,var(--ambre-soft) 0 6px,transparent 6px 12px);pointer-events:none;transition:opacity .4s}
 .track .endline{position:absolute;top:-6px;bottom:-6px;width:0;border-left:1.5px dashed var(--ambre)}
-.track .endline span{position:absolute;bottom:-20px;left:5px;font-size:11px;color:var(--ambre);white-space:nowrap}
+.track .endline span{position:absolute;bottom:-20px;inset-inline-start:5px;font-size:11px;color:var(--ambre);white-space:nowrap}
 .hours{position:absolute;inset:-22px 0 auto;height:16px;font:500 11px var(--mono);color:var(--ink-3)}
 .hours span{position:absolute;transform:translateX(-50%);white-space:nowrap}.hours span:first-child{transform:none}.hours span:last-child{transform:translateX(-100%)}
 .seg{position:absolute;top:8px;height:56px;border-radius:10px;padding:8px 9px;font-size:12px;line-height:1.3;overflow:hidden;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink-2);cursor:default;
@@ -720,7 +721,7 @@ function setView(v){if(v==='welcome'){openWelcome();return}if(!$('#view-'+v))ret
  if(v!=='today')hideGalet(true);if(v==='today'&&S.nomi==='propose'&&!S.moved)showGalet();if(v==='nomi')playNomi();win.classList.toggle('focusing',v==='focus'&&$('#focus').classList.contains('on'))}
 /* ---------- Aujourd'hui ---------- */
 function setHour(h,{silent=false}={}){const prev=S.hour;S.hour=h;$('#hour').value=h;$('#hourOut').textContent=fmt(h);daylight(h);renderToday();
- if(!silent&&prev<13&&h>=13&&!S.moved&&!S.proposed){S.proposed=true;setNomi('reflechit');setTimeout(()=>setNomi('propose'),1400)}}
+ if(!silent&&prev<13&&h>=13&&S.mode==='normal'&&!S.moved&&!S.proposed){S.proposed=true;setNomi('reflechit');setTimeout(()=>setNomi('propose'),1400)}}
 /* ---------- Toast et galet ---------- */
 let toastTimer;
 function toast(msg,undo){clearTimeout(toastTimer);const host=$('#toastHost');host.innerHTML=`<div class="toast glass" role="status"><span class="ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.5l3 3 7-7"/></svg></span><span>${msg}</span>${undo?'<button class="btn">Annuler</button>':''}</div>`;
@@ -731,12 +732,12 @@ const LANES=[['todo','À faire'],['doing','En cours'],['wait','En attente'],['do
 const CARDS={todo:[['Corriger les maquettes','1 h 15','aujourd\u2019hui','Nomi'],["Préparer l'atelier",'45 min','13 h 15','Atelier design'],['Plan de la semaine','1 h 30','demain','Organisation']],
  doing:[['Relire le dossier Red Dot','1 h 15','12 h 15','Red Dot 2027']],wait:[['Retour de Léa sur la note','—','relance jeudi','Client Atelier Lumen']],
  done:[['Rédiger la note de synthèse','1 h 30','fait','Client Atelier Lumen'],['Trier les courriels','30 min','fait','Boîte de réception']]};
-function buildBoard(){$('#lanes').innerHTML=LANES.map(([k,n])=>`<section class="lane" data-lane="${k}" aria-label="${n}"><h3>${n} <span class="mono">${CARDS[k].length}</span></h3><div role="list">${(S.mode==='empty'?`<p class="muted" style="font-size:12px;padding:8px 6px;margin:0">${k==='todo'?'Tapez une tâche dans la barre du bas, elle arrivera ici.':'Rien ici pour l’instant.'}</p>`:CARDS[k].map(c=>card(c,k)).join(''))}</div></section>`).join('');countLanes()}
+function buildBoard(){$('#lanes').innerHTML=LANES.map(([k,n])=>`<section class="lane" data-lane="${k}" aria-label="${n}"><h3>${n} <span class="mono">${CARDS[k].length}</span></h3><div role="list">${(S.mode==='empty'?`<p class="muted" style="font-size:12px;padding:8px 6px;margin:0">${k==='todo'?'Tapez une tâche dans la barre du bas, elle arrivera ici.':'Rien ici pour l’instant.'}</p>`:CARDS[k].map(c=>card(c,k)).join(''))}</div></section>`).join('');$$('#lanes .lane').forEach(l=>l.querySelectorAll('.tcard').forEach((x,i)=>x._c=CARDS[l.dataset.lane][i]));countLanes()}
 const card=(c,k)=>`<div class="tcard ${k==='done'?'done-card':''}" tabindex="0" role="listitem" aria-label="${c[0]}"><b>${c[0]}</b><div class="meta"><span><b style="display:inline;font:500 12px var(--mono)">${c[1]}</b></span><span>${c[2]}</span></div><span class="tag">${c[3]}</span></div>`;
 function countLanes(){$$('.lane').forEach(l=>l.querySelector('h3 .mono').textContent=l.querySelectorAll('.tcard').length);$('#boardCount').textContent=$$('.tcard').length+' cartes'}
-function dropInto(cardEl,lane,before){const list=lane.querySelector('[role=list]');before?list.insertBefore(cardEl,before):list.appendChild(cardEl);cardEl.classList.toggle('done-card',lane.dataset.lane==='done');countLanes()}
+function dropInto(cardEl,lane,before){const list=lane.querySelector('[role=list]');before?list.insertBefore(cardEl,before):list.appendChild(cardEl);cardEl.classList.toggle('done-card',lane.dataset.lane==='done');$$('#lanes .lane').forEach(l=>CARDS[l.dataset.lane]=[...l.querySelectorAll('.tcard')].map(x=>x._c));countLanes()}
 let drag=null;
-$('#lanes').addEventListener('pointerdown',e=>{const c=e.target.closest('.tcard');if(!c||e.button)return;drag={c,x:e.clientX,y:e.clientY,on:false};c.setPointerCapture(e.pointerId)});
+$('#lanes').addEventListener('pointerdown',e=>{const c=e.target.closest('.tcard');if(!c||e.button)return;drag={c,x:e.clientX,y:e.clientY,on:false};$('#lanes').setPointerCapture(e.pointerId)});
 $('#lanes').addEventListener('pointermove',e=>{if(!drag)return;const d=drag,wr=win.getBoundingClientRect(),k=S.scale;
  if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;d.on=true;const r=d.c.getBoundingClientRect();d.dx=(e.clientX-r.left)/k;d.dy=(e.clientY-r.top)/k;
   d.g=d.c.cloneNode(true);d.g.classList.add('drag');Object.assign(d.g.style,{position:'absolute',width:r.width/k+'px',margin:0});win.appendChild(d.g);d.c.classList.add('ghost-slot')}
@@ -832,7 +833,7 @@ function renderTrack(all,hs,over){const tr=$('#track'),at=h=>`inset-inline-start
   all.map(s=>{const cls=[s.t,isDone(s)?'done':'',hs&&hs.id===s.id?'current':'',s.e-s.s<=.25?'tiny':s.e-s.s<=.5?'narrow':''].join(' ');
    return `<div class="seg ${cls}" data-id="${s.id}" role="listitem" tabindex="0" title="${tt(s)}, ${fmt(s.s)} – ${fmt(s.e)}" aria-label="${tt(s)}, ${fmt(s.s)} – ${fmt(s.e)}${isDone(s)?L(', fait','، منجزة'):''}" style="inset-inline-start:calc(${pct(s.s)} + 1px);width:calc(${pct(T0+s.e-s.s)} - 2px)"><b>${tt(s)}</b><small>${fmt(s.s)}</small></div>`}).join('')+
   `<div class="now" style="${at(S.hour)}"><span>${fmt(S.hour)}</span></div>`}
-function showGalet(){if($('#galet'))return;const g=document.createElement('div');g.id='galet';g.className='galet glass';g.setAttribute('role','dialog');g.setAttribute('aria-label',L('Proposition de Nomi','اقتراح من نومي'));
+function showGalet(){if($('#galet')||S.mode!=='normal')return;const g=document.createElement('div');g.id='galet';g.className='galet glass';g.setAttribute('role','dialog');g.setAttribute('aria-label',L('Proposition de Nomi','اقتراح من نومي'));
  g.innerHTML=`<header><span class="orb" aria-hidden="true"></span>${L('Nomi propose','نومي يقترح')}</header>${L('Votre journée dépasse de 30 min. Je peux déplacer « Plan de la semaine » à demain 9 h, votre créneau le plus calme.','يومك يتجاوز وقتك بـ 30 دقيقة. يمكنني نقل «خطة الأسبوع» إلى الغد الساعة 9:00، وهو أهدأ أوقاتك.')}<div class="why">${L('Rien ne change sans votre accord.','لن يتغير شيء دون موافقتك.')}</div><div class="actions"><button class="btn primary" data-g="yes">${L('Déplacer','انقل')}</button><button class="btn" data-g="no">${L('Garder','أبقِ')}</button></div>`;
  g.style.insetInlineEnd='20px';g.style.bottom='calc(100% - 26px)';$('#fil').appendChild(g);say(L('Nomi propose de déplacer « Plan de la semaine » à demain 9 h.','يقترح نومي نقل «خطة الأسبوع» إلى الغد.'));
  g.querySelector('[data-g=yes]').onclick=acceptGalet;g.querySelector('[data-g=no]').onclick=()=>{hideGalet();setNomi('repos')};setTimeout(()=>g.querySelector('[data-g=yes]').focus({preventScroll:true}),400)}
@@ -906,7 +907,7 @@ function renderWelcome(){const last=wStep===WSTEPS.length-1;$('#wbox').innerHTML
 function openWelcome(){wStep=0;$('#welcome').hidden=false;[...win.children].forEach(c=>{if(c.id!=='welcome')c.inert=true});press('view','welcome');renderWelcome()}
 function closeWelcome(){$('#welcome').hidden=true;[...win.children].forEach(c=>c.inert=false);clearInterval(wDl);setView('today')}
 
-function addTask(title,dur='—',when='à planifier'){if(S.mode==='empty')setMode('normal');const c=[title,dur,when,'Nomi'];CARDS.todo.unshift(c);const list=$('#lanes [data-lane=todo] [role=list]');if(list){list.insertAdjacentHTML('afterbegin',card(c,'todo'));countLanes()}else buildBoard();return{c,el:list&&list.firstElementChild}}
+function addTask(title,dur='—',when='à planifier'){if(S.mode==='empty')setMode('normal');const c=[title,dur,when,'Nomi'];CARDS.todo.unshift(c);const list=$('#lanes [data-lane=todo] [role=list]');if(list){list.insertAdjacentHTML('afterbegin',card(c,'todo'));list.firstElementChild._c=c;countLanes()}else buildBoard();return{c,el:list&&list.firstElementChild}}
 function removeTask(t){CARDS.todo=CARDS.todo.filter(x=>x!==t.c);if(t.el)t.el.remove();countLanes()}
 /* ---------- Commandes ---------- */
 $$('.tools [data-grp] button').forEach(b=>b.onclick=()=>{const g=b.closest('[data-grp]').dataset.grp,v=b.dataset.v;
