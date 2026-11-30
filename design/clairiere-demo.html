@@ -871,9 +871,9 @@ $('#recbtn').onclick=()=>{const b=$('#recbtn'),on=!recT;b.classList.toggle('on',
  else{clearInterval(recT);recT=null;$$('#wave i').forEach(i=>i.style.height='6px');setNomi('repos')}};
 $('#tsum').onclick=()=>toast('Résumé : la note Lumen part jeudi, la salle de l\u2019atelier reste à réserver, point vendredi 10 h.');
 $('#ttasks').onclick=()=>{if($('#tgalet'))return;const g=document.createElement('div');g.id='tgalet';g.className='galet glass';g.style.insetInlineEnd='20px';g.setAttribute('role','dialog');
- g.innerHTML=`<header><span class="orb" aria-hidden="true"></span>2 engagements repérés</header><label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" checked data-task="Envoyer la note Lumen"> Envoyer la note Lumen · jeudi avant 12 h</label><label style="display:flex;gap:8px"><input type="checkbox" checked data-task="Réserver la salle de l\u2019atelier"> Réserver la salle de l\u2019atelier</label><div class="why">Ils n\u2019arrivent dans le Tableau que si vous les ajoutez.</div><div class="actions"><button class="btn primary" data-g="yes">Ajouter au Tableau</button><button class="btn" data-g="no">Ignorer</button></div>`;
+ g.innerHTML=`<header><span class="orb" aria-hidden="true"></span>2 engagements repérés</header><label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" checked data-task="Envoyer la note Lumen" data-when="jeudi avant 12 h"> Envoyer la note Lumen · jeudi avant 12 h</label><label style="display:flex;gap:8px"><input type="checkbox" checked data-task="Réserver la salle de l\u2019atelier"> Réserver la salle de l\u2019atelier</label><div class="why">Ils n\u2019arrivent dans le Tableau que si vous les ajoutez.</div><div class="actions"><button class="btn primary" data-g="yes">Ajouter au Tableau</button><button class="btn" data-g="no">Ignorer</button></div>`;
  const rc=$('.rec');g.style.top=(rc.offsetTop+rc.offsetHeight+10)+'px';$('#view-transcription').appendChild(g);setNomi('propose');const close=()=>{g.classList.add('away');setTimeout(()=>g.remove(),380)};
- g.querySelector('[data-g=yes]').onclick=()=>{const picked=[...g.querySelectorAll('[data-task]:checked')].map(x=>x.dataset.task);close();if(!picked.length){setNomi('repos');return}picked.forEach(addTask);setNomi('verifie');toast(`${picked.length} tâche${picked.length>1?'s':''} ajoutée${picked.length>1?'s':''} au Tableau`,()=>{CARDS.todo=CARDS.todo.filter(c=>!picked.includes(c[0]));buildBoard()})};g.querySelector('[data-g=no]').onclick=()=>{close();setNomi('repos')}};
+ g.querySelector('[data-g=yes]').onclick=()=>{const picked=[...g.querySelectorAll('[data-task]:checked')].map(x=>[x.dataset.task,x.dataset.when]);close();if(!picked.length){setNomi('repos');return}const added=picked.map(([title,when])=>addTask(title,'—',when||'à planifier'));setNomi('verifie');toast(`${picked.length} tâche${picked.length>1?'s':''} ajoutée${picked.length>1?'s':''} au Tableau`,()=>added.forEach(removeTask))};g.querySelector('[data-g=no]').onclick=()=>{close();setNomi('repos')}};
 
 /* ---------- Réglages ---------- */
 function setReduced(on){win.classList.toggle('reduced',on);$('#reduce').setAttribute('aria-pressed',on);$('#sReduce').setAttribute('aria-checked',on)}
@@ -899,20 +899,21 @@ const WSTEPS=[
   <div class="chips"><span class="chip when"><em>${L('Quand','متى')}</em>${L('demain matin','صباح الغد')}</span><span class="chip"><em>${L('Durée','المدة')}</em>${L('1 h','ساعة')}</span></div>`];
 function renderWelcome(){const last=wStep===WSTEPS.length-1;$('#wbox').innerHTML=WSTEPS[wStep]()+`<div class="dots" aria-label="${L('Étape','الخطوة')} ${wStep+1} / ${WSTEPS.length}">${WSTEPS.map((_,i)=>`<i class="${i===wStep?'on':''}"></i>`).join('')}</div>
  <div class="actions">${wStep?`<button class="btn ghost" id="wBack">${L('Retour','رجوع')}</button>`:''}<button class="btn primary" id="wNext">${last?L('Commencer','ابدأ'):L('Continuer','متابعة')}</button></div>`;
- $('#wNext').onclick=()=>{if(last){const fi=$('#wbox input');if(fi&&fi.value.trim())addTask(fi.value.trim());closeWelcome();toast(L('Tâche ajoutée pour demain matin','أُضيفت المهمة لصباح الغد'));return}wStep++;renderWelcome()};if($('#wBack'))$('#wBack').onclick=()=>{wStep--;renderWelcome()};
+ $('#wNext').onclick=()=>{if(last){const fi=$('#wbox input'),chip=sel=>{const el=$('#wbox '+sel);return el?el.lastChild.textContent:undefined};if(fi&&fi.value.trim())addTask(fi.value.trim(),chip('.chip:not(.when)'),chip('.chip.when'));closeWelcome();toast(L('Tâche ajoutée pour demain matin','أُضيفت المهمة لصباح الغد'));return}wStep++;renderWelcome()};if($('#wBack'))$('#wBack').onclick=()=>{wStep--;renderWelcome()};
  $$('[data-wl]').forEach(b=>b.onclick=()=>{setLang(b.dataset.wl==='ar'?'ar':'fr');renderWelcome()});
  clearInterval(wDl);if(wStep===2){const p=[0,0,0];wDl=setInterval(()=>{[2.1,3.4,6].forEach((v,i)=>{p[i]=Math.min(100,p[i]+v);const el=$('#wb'+i);if(el){el.style.width=p[i]+'%';$('#wp'+i).textContent=Math.round(p[i])+' %'}});if(p.every(x=>x>=100))clearInterval(wDl)},120)}
  setTimeout(()=>$('#wNext')&&$('#wNext').focus(),50)}
 function openWelcome(){wStep=0;$('#welcome').hidden=false;[...win.children].forEach(c=>{if(c.id!=='welcome')c.inert=true});press('view','welcome');renderWelcome()}
 function closeWelcome(){$('#welcome').hidden=true;[...win.children].forEach(c=>c.inert=false);clearInterval(wDl);setView('today')}
 
-function addTask(title){if(S.mode==='empty')setMode('normal');CARDS.todo.unshift([title,'—','à planifier','Nomi']);buildBoard()}
+function addTask(title,dur='—',when='à planifier'){if(S.mode==='empty')setMode('normal');const c=[title,dur,when,'Nomi'];CARDS.todo.unshift(c);const list=$('#lanes [data-lane=todo] [role=list]');if(list){list.insertAdjacentHTML('afterbegin',card(c,'todo'));countLanes()}else buildBoard();return{c,el:list&&list.firstElementChild}}
+function removeTask(t){CARDS.todo=CARDS.todo.filter(x=>x!==t.c);if(t.el)t.el.remove();countLanes()}
 /* ---------- Commandes ---------- */
 $$('.tools [data-grp] button').forEach(b=>b.onclick=()=>{const g=b.closest('[data-grp]').dataset.grp,v=b.dataset.v;
  if(g==='view')setView(v);if(g==='theme')setTheme(v);if(g==='size')setSize(v);if(g==='lang')setLang(v);if(g==='mode')setMode(v);if(g==='nomi'){if(v==='repos')hideGalet();setNomi(v)}});
 $$('.nav').forEach(b=>{b.onclick=()=>setView(b.dataset.view);const s=b.querySelector('span');if(s)b.setAttribute('aria-label',s.textContent)});
 $('#hour').oninput=e=>setHour(+e.target.value);
-$('#cmd').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){const v=e.target.value.trim();addTask(v);toast(`Tâche ajoutée : « ${v} »`,()=>{CARDS.todo=CARDS.todo.filter(c=>c[0]!==v);buildBoard()});e.target.value=''}});
+$('#cmd').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){const v=e.target.value.trim(),t=addTask(v);toast(`Tâche ajoutée : « ${v} »`,()=>removeTask(t));e.target.value=''}});
 addEventListener('keydown',e=>{if(e.ctrlKey&&/^[1-6]$/.test(e.key)){e.preventDefault();setView(['today','board','nomi','focus','routines','transcription'][e.key-1])}
  if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();$('#cmd').focus()}
  if(e.key==='Escape'&&!$('#welcome').hidden){closeWelcome();return}if(e.key==='Escape'&&$('#galet')){hideGalet();setNomi('repos')}});
