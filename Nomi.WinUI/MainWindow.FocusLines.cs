@@ -100,7 +100,7 @@ public sealed partial class MainWindow
     {
         Width = 28,
         Height = 28,
-        CornerRadius = new CornerRadius(14),
+        CornerRadius = new CornerRadius(Tokens.RadiusCard),
         VerticalAlignment = VerticalAlignment.Top,
         Background = Palette(nomi ? "NomiAccent" : "NomiSurface2"),
         Child = new TextBlock

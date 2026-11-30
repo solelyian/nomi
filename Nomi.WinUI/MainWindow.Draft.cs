@@ -90,7 +90,7 @@ public sealed partial class MainWindow
                     VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled
                 });
             }
-            stack.Children.Add(new Border { Background = Palette("NomiAccentSoft"), CornerRadius = new CornerRadius(12), Child = card });
+            stack.Children.Add(new Border { Background = Palette("NomiAccentSoft"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Child = card });
             return stack;
         }
         var write = Chip(T("draftWrite"), "NomiChip", "\uE70F", "SheetDraft");

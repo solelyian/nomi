@@ -168,7 +168,7 @@ le rythme appris, les suggestions acceptées ou écartées et vos précisions ; 
 est modifiable et peut être oublié. Une suggestion écartée trois fois n’est plus
 proposée, jusqu’à sa réactivation.
 
-Toute l’interface utilise Atkinson Hyperlegible ; les horloges et minuteurs utilisent
+Toute l’interface utilise Atkinson Hyperlegible Next ; les horloges et minuteurs utilisent
 Atkinson Hyperlegible Mono (licence SIL OFL, `licenses/`).
 
 ### Routines, agenda et « Ma journée déraille »

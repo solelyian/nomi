@@ -696,7 +696,7 @@ public sealed partial class MainWindow : Window
                 {
                     Width = 26,
                     Height = 26,
-                    CornerRadius = new CornerRadius(13),
+                    CornerRadius = new CornerRadius(Tokens.RadiusControl),
                     Background = Palette("NomiAccentSoft"),
                     VerticalAlignment = VerticalAlignment.Top,
                     Margin = new Thickness(0, 0, 0, 0),
@@ -729,7 +729,7 @@ public sealed partial class MainWindow : Window
                 {
                     Width = 6,
                     Height = 6,
-                    CornerRadius = new CornerRadius(3),
+                    CornerRadius = new CornerRadius(Tokens.RadiusFine),
                     Background = Palette("NomiAccent"),
                     VerticalAlignment = VerticalAlignment.Top,
                     HorizontalAlignment = HorizontalAlignment.Center,
@@ -770,7 +770,7 @@ public sealed partial class MainWindow : Window
                     Background = Palette("NomiSurface2"),
                     BorderBrush = Palette("NomiAccent"),
                     BorderThickness = new Thickness(3, 0, 0, 0),
-                    CornerRadius = new CornerRadius(0, 8, 8, 0)
+                    CornerRadius = new CornerRadius(0, Tokens.RadiusInner, Tokens.RadiusInner, 0)
                 });
                 continue;
             }
@@ -866,7 +866,7 @@ public sealed partial class MainWindow : Window
             {
                 Width = 30,
                 Height = 34,
-                CornerRadius = new CornerRadius(5),
+                CornerRadius = new CornerRadius(Tokens.RadiusTag),
                 BorderBrush = Palette("NomiLineStrong"),
                 BorderThickness = new Thickness(1),
                 Background = Palette("NomiSurface2"),
@@ -1258,7 +1258,7 @@ public sealed partial class MainWindow : Window
             var chip = new Border
             {
                 Background = Palette("NomiAccentSoft"),
-                CornerRadius = new CornerRadius(6),
+                CornerRadius = new CornerRadius(Tokens.RadiusTag),
                 Padding = new Thickness(8, 2, 8, 2),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Child = Text(action.Title, 12, "NomiAccent")

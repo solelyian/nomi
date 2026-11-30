@@ -45,7 +45,7 @@ public sealed partial class MainWindow
     private UIElement HistoryItem(ChatThread thread)
     {
         var selected = thread == openThread;
-        var grid = new Grid { CornerRadius = new CornerRadius(10), Background = selected ? Palette("NomiSurface") : null };
+        var grid = new Grid { CornerRadius = new CornerRadius(Tokens.RadiusField), Background = selected ? Palette("NomiSurface") : null };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var title = new TextBlock { Text = thread.Title, FontSize = 14, FontFamily = readingFont, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Palette(selected ? "NomiInk" : "NomiInk2") };

@@ -65,7 +65,7 @@ public sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Top,
             Padding = new Thickness(10, 10, 10, 12),
-            CornerRadius = new CornerRadius(16),
+            CornerRadius = new CornerRadius(Tokens.RadiusCard),
             Background = Palette("NomiGlassStrong"),
             BorderBrush = Palette(selected ? "NomiAccent" : "NomiGlassEdge"),
             BorderThickness = new Thickness(selected ? 2 : 1)
@@ -89,7 +89,7 @@ public sealed partial class MainWindow
             image = new Border
             {
                 Height = 96,
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(Tokens.RadiusField),
                 Background = Palette("NomiSurface"),
                 Child = new FontIcon { Glyph = "\uE7F4", FontSize = 26, Foreground = Palette("NomiInk3") }
             };
@@ -97,7 +97,7 @@ public sealed partial class MainWindow
             image = new Border
             {
                 Height = 96,
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(Tokens.RadiusField),
                 Background = Palette("NomiSurface"),
                 Child = new Image { Source = bitmap, Stretch = Stretch.UniformToFill, VerticalAlignment = VerticalAlignment.Top }
             };
@@ -156,7 +156,7 @@ public sealed partial class MainWindow
                 Margin = new Thickness(0, index * 13, sheet ? 0 : (index % 3) * 22, 0)
             });
         }
-        return new Border { Height = 96, CornerRadius = new CornerRadius(10), Background = Palette(sheet ? "NomiSageSoft" : "NomiSurface"), Child = lines };
+        return new Border { Height = 96, CornerRadius = new CornerRadius(Tokens.RadiusField), Background = Palette(sheet ? "NomiSageSoft" : "NomiSurface"), Child = lines };
     }
 
     private Border VisionCard()

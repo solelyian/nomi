@@ -54,7 +54,7 @@ public sealed partial class MainWindow
         var body = (FrameworkElement)(nomiNoModel ? NoModelState() : openThread is null ? NomiWelcome() : NomiThread(openThread));
         Grid.SetRow(body, 2);
         main.Children.Add(body);
-        var card = new Border { Child = main, Style = (Style)Application.Current.Resources["NomiCard"], CornerRadius = new CornerRadius(22), Padding = new Thickness(10, 8, 10, 10) };
+        var card = new Border { Child = main, Style = (Style)Application.Current.Resources["NomiCard"], CornerRadius = new CornerRadius(Tokens.RadiusPanel), Padding = new Thickness(10, 8, 10, 10) };
         Grid.SetColumn(card, 1);
         NomiPanel.Children.Add(card);
     }
@@ -69,11 +69,11 @@ public sealed partial class MainWindow
         fresh.HorizontalContentAlignment = HorizontalAlignment.Left;
         fresh.FontWeight = FontWeights.SemiBold;
         fresh.Padding = new Thickness(12, 10, 12, 10);
-        fresh.CornerRadius = new CornerRadius(13);
+        fresh.CornerRadius = new CornerRadius(Tokens.RadiusControl);
         fresh.Click += (_, _) => NewThread();
         grid.Children.Add(fresh);
         var list = new StackPanel { Spacing = 1 };
-        var search = new TextBox { PlaceholderText = T("nomiSearchPlaceholder"), Text = historyQuery, FontSize = 13, CornerRadius = new CornerRadius(11), Margin = new Thickness(2, 4, 2, 2) };
+        var search = new TextBox { PlaceholderText = T("nomiSearchPlaceholder"), Text = historyQuery, FontSize = 13, CornerRadius = new CornerRadius(Tokens.RadiusControl), Margin = new Thickness(2, 4, 2, 2) };
         AutomationProperties.SetName(search, T("nomiSearch"));
         AutomationProperties.SetAutomationId(search, "NomiSearch");
         search.TextChanged += (_, _) => { historyQuery = search.Text; FillHistory(list); };
@@ -89,6 +89,6 @@ public sealed partial class MainWindow
         foot.Children.Add(Text(T("nomiEncrypted"), 12, "NomiInk3"));
         Grid.SetRow(foot, 3);
         grid.Children.Add(foot);
-        return new Border { Child = grid, Style = (Style)Application.Current.Resources["NomiCard"], CornerRadius = new CornerRadius(22), Padding = new Thickness(10, 12, 10, 8) };
+        return new Border { Child = grid, Style = (Style)Application.Current.Resources["NomiCard"], CornerRadius = new CornerRadius(Tokens.RadiusPanel), Padding = new Thickness(10, 12, 10, 8) };
     }
 }

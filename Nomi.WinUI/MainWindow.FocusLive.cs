@@ -107,7 +107,7 @@ public sealed partial class MainWindow
             host.Children.Add(new Border
             {
                 Background = Palette("NomiAccent"),
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(Tokens.RadiusInner),
                 Padding = new Thickness(10, 4, 10, 5),
                 Margin = new Thickness(12),
                 HorizontalAlignment = HorizontalAlignment.Left,
@@ -120,7 +120,7 @@ public sealed partial class MainWindow
             Background = Palette("NomiSurface2"),
             BorderBrush = Palette("NomiGlassEdge"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(16),
+            CornerRadius = new CornerRadius(Tokens.RadiusCard),
             Padding = new Thickness(8),
             Child = host
         };

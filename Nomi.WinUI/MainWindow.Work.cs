@@ -173,7 +173,7 @@ public sealed partial class MainWindow
         sheen.Children.Add(new Border
         {
             Background = Palette("NomiSheen"),
-            CornerRadius = new CornerRadius(16, 16, 0, 0),
+            CornerRadius = new CornerRadius(Tokens.RadiusCard, Tokens.RadiusCard, 0, 0),
             Height = 46,
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(-padding, -padding, -padding, 0),
@@ -246,7 +246,7 @@ public sealed partial class MainWindow
         return new Border
         {
             Background = Palette(background),
-            CornerRadius = new CornerRadius(20),
+            CornerRadius = new CornerRadius(Tokens.RadiusPanel),
             Padding = new Thickness(8, 2, 8, 3),
             Child = new TextBlock { Text = value, FontSize = 11, Foreground = Palette(ink) }
         };
@@ -258,7 +258,7 @@ public sealed partial class MainWindow
         {
             PlaceholderText = T("quickAddHint"),
             MinWidth = 260,
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(Tokens.RadiusField),
             BorderThickness = new Thickness(1),
             BorderBrush = Palette("NomiGlassEdge"),
             Background = Palette("NomiGlassStrong")
@@ -340,7 +340,7 @@ public sealed partial class MainWindow
             Content = T("filter"),
             Flyout = filters,
             Style = (Style)Application.Current.Resources["NomiChip"],
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(Tokens.RadiusControl),
             VerticalAlignment = VerticalAlignment.Center
         };
         AutomationProperties.SetAutomationId(filter, "BoardFilter");
@@ -509,7 +509,7 @@ public sealed partial class MainWindow
         style.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(0, 0, 0, 8)));
         style.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
         style.Setters.Add(new Setter(FrameworkElement.MinHeightProperty, 0d));
-        style.Setters.Add(new Setter(Control.CornerRadiusProperty, new CornerRadius(13)));
+        style.Setters.Add(new Setter(Control.CornerRadiusProperty, new CornerRadius(Tokens.RadiusControl)));
         return style;
     }
 
@@ -779,7 +779,7 @@ public sealed partial class MainWindow
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.Children.Add(Text(T("dayLabel"), 12, "NomiInk3"));
-        var bar = new ProgressBar { Maximum = 1, Value = share, Height = 5, MinHeight = 5, CornerRadius = new CornerRadius(3), VerticalAlignment = VerticalAlignment.Center, Foreground = Palette("NomiToday"), Background = Palette("NomiLine") };
+        var bar = new ProgressBar { Maximum = 1, Value = share, Height = 5, MinHeight = 5, CornerRadius = new CornerRadius(Tokens.RadiusFine), VerticalAlignment = VerticalAlignment.Center, Foreground = Palette("NomiToday"), Background = Palette("NomiLine") };
         var label = string.Format(CultureInfo.CurrentCulture, T("dayElapsed"), Math.Round(share * 100));
         if (NumberMode == NumberModes.Figures) label += " · " + string.Format(CultureInfo.CurrentCulture, T("dayFree"), Minutes(available), At(profile.Day.At(now, profile.Day.End)));
         AutomationProperties.SetName(bar, label);
@@ -1010,7 +1010,7 @@ public sealed partial class MainWindow
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         head.Children.Add(new FontIcon { Glyph = "\uE945", FontSize = 13, Foreground = Palette("NomiAccent") });
         head.Children.Add(Eyebrow(T("todaySuggest")));
-        var local = new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(9), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0), Child = Text(T("todayOnThisPc"), 11, "NomiOk") };
+        var local = new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(Tokens.RadiusField), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0), Child = Text(T("todayOnThisPc"), 11, "NomiOk") };
         head.Children.Add(local);
         stack.Children.Add(head);
         var suggestions = board.Suggestions(now);
@@ -1030,7 +1030,7 @@ public sealed partial class MainWindow
             var toggle = Chip(T(showLater ? "laterHide" : "laterShow"), "NomiGhost", null, "SuggestionsLater");
             toggle.Click += (_, _) => { showLater = !showLater; Refresh(); };
             later.Children.Add(toggle);
-            stack.Children.Add(new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(12), Child = later });
+            stack.Children.Add(new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Child = later });
         }
         var first = true;
         foreach (var suggestion in held ? [] : suggestions.Take(4))
@@ -1421,7 +1421,7 @@ public sealed partial class MainWindow
             drop.Click += (_, _) => { proposedSteps = []; BuildSheet(task); };
             buttons.Children.Add(drop);
             proposal.Children.Add(buttons);
-            split.Children.Add(new Border { Background = Palette("NomiAccentSoft"), CornerRadius = new CornerRadius(12), Child = proposal });
+            split.Children.Add(new Border { Background = Palette("NomiAccentSoft"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Child = proposal });
         }
         else
         {
