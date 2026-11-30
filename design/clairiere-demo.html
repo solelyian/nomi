@@ -908,7 +908,7 @@ function openWelcome(){wStep=0;$('#welcome').hidden=false;[...win.children].forE
 function closeWelcome(){$('#welcome').hidden=true;[...win.children].forEach(c=>c.inert=false);clearInterval(wDl);setView('today')}
 
 function addTask(title,dur='—',when='à planifier'){if(S.mode==='empty')setMode('normal');const c=[title,dur,when,'Nomi'];CARDS.todo.unshift(c);const list=$('#lanes [data-lane=todo] [role=list]');if(list){list.insertAdjacentHTML('afterbegin',card(c,'todo'));list.firstElementChild._c=c;countLanes()}else buildBoard();return{c,el:list&&list.firstElementChild}}
-function removeTask(t){CARDS.todo=CARDS.todo.filter(x=>x!==t.c);if(t.el)t.el.remove();countLanes()}
+function removeTask(t){for(const k in CARDS)CARDS[k]=CARDS[k].filter(x=>x!==t.c);$$('#lanes .tcard').forEach(x=>{if(x._c===t.c)x.remove()});countLanes()}
 /* ---------- Commandes ---------- */
 $$('.tools [data-grp] button').forEach(b=>b.onclick=()=>{const g=b.closest('[data-grp]').dataset.grp,v=b.dataset.v;
  if(g==='view')setView(v);if(g==='theme')setTheme(v);if(g==='size')setSize(v);if(g==='lang')setLang(v);if(g==='mode')setMode(v);if(g==='nomi'){if(v==='repos')hideGalet();setNomi(v)}});
