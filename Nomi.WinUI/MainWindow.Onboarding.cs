@@ -425,7 +425,7 @@ public sealed partial class MainWindow
         {
             var on = profile.WorkingDays.Contains(weekday);
             var full = culture.TextInfo.ToTitleCase(culture.DateTimeFormat.GetDayName(weekday));
-            var toggle = new ToggleButton { Content = culture.TextInfo.ToTitleCase(culture.DateTimeFormat.GetAbbreviatedDayName(weekday)), IsChecked = on, MinWidth = 56, CornerRadius = new CornerRadius(10) };
+            var toggle = new ToggleButton { Content = culture.TextInfo.ToTitleCase(culture.DateTimeFormat.GetAbbreviatedDayName(weekday)), IsChecked = on, MinWidth = 56, CornerRadius = new CornerRadius(Tokens.RadiusField) };
             var id = $"OnboardingWorkday_{weekday}";
             AutomationProperties.SetName(toggle, full);
             AutomationProperties.SetAutomationId(toggle, id);
@@ -549,7 +549,7 @@ public sealed partial class MainWindow
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             MinHeight = 140,
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(Tokens.RadiusControl),
             BorderThickness = new Thickness(1),
             BorderBrush = Palette("NomiGlassEdge"),
             Background = Palette("NomiGlassStrong")

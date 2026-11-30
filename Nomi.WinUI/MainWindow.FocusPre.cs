@@ -169,7 +169,7 @@ public sealed partial class MainWindow
             };
             row.Children.Add(toggle);
         }
-        var border = new Border { Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(9), Padding = new Thickness(3), HorizontalAlignment = HorizontalAlignment.Left, Child = row };
+        var border = new Border { Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusField), Padding = new Thickness(3), HorizontalAlignment = HorizontalAlignment.Left, Child = row };
         AutomationProperties.SetName(border, T("callModeTitle"));
         return border;
     }

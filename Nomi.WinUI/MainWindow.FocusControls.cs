@@ -34,7 +34,7 @@ public sealed partial class MainWindow
             Content = content,
             Padding = new Thickness(14, 10, 14, 10),
             MinWidth = 96,
-            CornerRadius = new CornerRadius(14),
+            CornerRadius = new CornerRadius(Tokens.RadiusCard),
             BorderThickness = new Thickness(1),
             BorderBrush = Palette("NomiGlassEdge"),
             Background = background,

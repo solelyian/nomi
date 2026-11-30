@@ -71,7 +71,7 @@ public sealed partial class MainWindow
         sees.Click += (_, _) => { chatHidden = !chatHidden; BuildNomi(); };
         Grid.SetColumn(sees, 1);
         row.Children.Add(sees);
-        var level = new DropDownButton { Content = LevelName(nomiLevel), Style = (Style)Application.Current.Resources["NomiChip"], FontSize = 13, CornerRadius = new CornerRadius(12) };
+        var level = new DropDownButton { Content = LevelName(nomiLevel), Style = (Style)Application.Current.Resources["NomiChip"], FontSize = 13, CornerRadius = new CornerRadius(Tokens.RadiusControl) };
         AutomationProperties.SetName(level, $"{T("nomiLevel")} : {LevelName(nomiLevel)}");
         AutomationProperties.SetAutomationId(level, "NomiLevel");
         level.Flyout = LevelMenu();
@@ -92,7 +92,7 @@ public sealed partial class MainWindow
         return new Border
         {
             Child = stack, MaxWidth = 680, HorizontalAlignment = HorizontalAlignment.Stretch, Background = Palette("NomiSurface"),
-            BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(24),
+            BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(Tokens.RadiusPanel),
             Padding = new Thickness(16, 12, 12, 10), Shadow = (Microsoft.UI.Xaml.Media.Shadow)Application.Current.Resources["NomiShadow"], Translation = new System.Numerics.Vector3(0, 0, 12)
         };
     }

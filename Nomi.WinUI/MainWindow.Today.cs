@@ -15,7 +15,7 @@ public sealed partial class MainWindow
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         head.Children.Add(new Border
         {
-            Width = 24, Height = 24, CornerRadius = new CornerRadius(7),
+            Width = 24, Height = 24, CornerRadius = new CornerRadius(Tokens.RadiusInner),
             Background = Palette(section + "Soft"),
             Child = new FontIcon { Glyph = glyph, FontSize = 12, Foreground = Palette(section) }
         });
@@ -40,7 +40,7 @@ public sealed partial class MainWindow
 
     private UIElement Meter(double value, double maximum, string section = "NomiToday")
     {
-        var bar = new ProgressBar { Maximum = Math.Max(1, maximum), Value = Math.Min(maximum, value), Height = 5, MinHeight = 5, Margin = new Thickness(0, 8, 0, 0), CornerRadius = new CornerRadius(3), Foreground = Palette(section), Background = Palette("NomiLine") };
+        var bar = new ProgressBar { Maximum = Math.Max(1, maximum), Value = Math.Min(maximum, value), Height = 5, MinHeight = 5, Margin = new Thickness(0, 8, 0, 0), CornerRadius = new CornerRadius(Tokens.RadiusFine), Foreground = Palette(section), Background = Palette("NomiLine") };
         AutomationProperties.SetName(bar, T("metricCapacity"));
         return bar;
     }
@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         for (var index = 0; index < count; index++)
         {
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var segment = new Border { Height = 5, CornerRadius = new CornerRadius(3), Background = Palette(index < on ? section : "NomiLine") };
+            var segment = new Border { Height = 5, CornerRadius = new CornerRadius(Tokens.RadiusFine), Background = Palette(index < on ? section : "NomiLine") };
             Grid.SetColumn(segment, index);
             row.Children.Add(segment);
         }
@@ -135,7 +135,7 @@ public sealed partial class MainWindow
         var legend = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         foreach (var (kind, label) in new[] { ("task", T("legendTask")), ("meet", T("legendMeeting")), ("pause", T("legendPause")) })
         {
-            legend.Children.Add(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(3), Background = EventBrush(kind), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+            legend.Children.Add(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(Tokens.RadiusFine), Background = EventBrush(kind), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             legend.Children.Add(Text(label, 12, "NomiInk3"));
         }
         Grid.SetColumn(legend, 1);
@@ -161,7 +161,7 @@ public sealed partial class MainWindow
                 if (item.Kind == "done") label.TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough;
                 var block = new Border
                 {
-                    Width = size, Height = 34, CornerRadius = new CornerRadius(10), Padding = new Thickness(7, 0, 7, 0),
+                    Width = size, Height = 34, CornerRadius = new CornerRadius(Tokens.RadiusField), Padding = new Thickness(7, 0, 7, 0),
                     HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
                     Margin = new Thickness(left, 6, 0, 0), Background = EventBrush(item.Kind), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1),
                     Opacity = item.Kind == "done" ? 0.6 : 1, Child = size >= 46 ? label : null
@@ -176,7 +176,7 @@ public sealed partial class MainWindow
                 var marker = new Border { Width = 2, Height = 44, Background = Palette("NomiAccent"), CornerRadius = new CornerRadius(1), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(X(now) - 1, 1, 0, 0) };
                 AutomationProperties.SetName(marker, T("todayNow"));
                 track.Children.Add(marker);
-                track.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = Palette("NomiAccent"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(X(now) - 4, -2, 0, 0) });
+                track.Children.Add(new Border { Width = 8, Height = 8, CornerRadius = new CornerRadius(Tokens.RadiusTag), Background = Palette("NomiAccent"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(X(now) - 4, -2, 0, 0) });
             }
             track.Children.Add(new Border { Height = 1, Background = Palette("NomiLine"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 48, 0, 0) });
             (DateTimeOffset At, string Text)[] marks = figures
@@ -222,7 +222,7 @@ public sealed partial class MainWindow
         body.MaxLines = 3;
         body.TextTrimming = TextTrimming.CharacterEllipsis;
         stack.Children.Add(body);
-        var box = new Border { Child = stack, Padding = new Thickness(12, 10, 12, 10), CornerRadius = new CornerRadius(14), Background = Palette("NomiSurface"), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1) };
+        var box = new Border { Child = stack, Padding = new Thickness(12, 10, 12, 10), CornerRadius = new CornerRadius(Tokens.RadiusCard), Background = Palette("NomiSurface"), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1) };
         AutomationProperties.SetName(box, $"{T("todayDraftBy")} : {draft}");
         AutomationProperties.SetAutomationId(box, "TodayDraft");
         return box;

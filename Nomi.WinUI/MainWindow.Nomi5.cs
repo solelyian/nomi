@@ -41,7 +41,7 @@ public sealed partial class MainWindow
             var file = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             file.Children.Add(new FontIcon { Glyph = "\uE8A5", FontSize = 13, Foreground = Palette("NomiInk2") });
             file.Children.Add(Text(name, 13, "NomiInk2"));
-            stack.Children.Add(new Border { Child = file, Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 7, 10, 7) });
+            stack.Children.Add(new Border { Child = file, Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Padding = new Thickness(10, 7, 10, 7) });
         }
         var body = Text(entry.Text, 16);
         body.TextWrapping = TextWrapping.Wrap;
@@ -50,7 +50,7 @@ public sealed partial class MainWindow
         var bubble = new Border
         {
             Child = stack, HorizontalAlignment = HorizontalAlignment.Right, MaxWidth = 560, Padding = new Thickness(15, 11, 15, 11),
-            CornerRadius = new CornerRadius(20, 20, 6, 20), Background = Palette("NomiSurface"), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1)
+            CornerRadius = new CornerRadius(Tokens.RadiusPanel, Tokens.RadiusPanel, Tokens.RadiusTag, Tokens.RadiusPanel), Background = Palette("NomiSurface"), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1)
         };
         return Labeled(bubble, $"{T("chatYou")} : {entry.Text}", "NomiUser");
     }
@@ -93,7 +93,7 @@ public sealed partial class MainWindow
     // The calculation as the engine ran it, so every figure in the answer can be checked.
     private UIElement PosedView(ChatEntry entry)
     {
-        var panel = new StackPanel { Spacing = 4, Padding = new Thickness(14, 10, 14, 10), CornerRadius = new CornerRadius(12), Background = Palette("NomiSurface2"), HorizontalAlignment = HorizontalAlignment.Left };
+        var panel = new StackPanel { Spacing = 4, Padding = new Thickness(14, 10, 14, 10), CornerRadius = new CornerRadius(Tokens.RadiusControl), Background = Palette("NomiSurface2"), HorizontalAlignment = HorizontalAlignment.Left };
         panel.Children.Add(Text(T("nomiPosed"), 13, "NomiInk3"));
         foreach (var line in entry.Calculation)
         {

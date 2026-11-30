@@ -153,7 +153,7 @@ public sealed partial class MainWindow
 
     private ProgressBar ResourcesBar(ResourcesView target, LocalResource[] items)
     {
-        var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, CornerRadius = new CornerRadius(3) };
+        var bar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, CornerRadius = new CornerRadius(Tokens.RadiusFine) };
         AutomationProperties.SetName(bar, T("oobe-modelTitle"));
         target.Bar = bar;
         RefreshResources(target, items);
@@ -295,7 +295,7 @@ public sealed partial class MainWindow
         {
             Child = row,
             Background = Palette("NomiSurface2"),
-            CornerRadius = new CornerRadius(14),
+            CornerRadius = new CornerRadius(Tokens.RadiusCard),
             Padding = new Thickness(16, 10, 12, 10),
             Margin = new Thickness(14, 4, 14, 6)
         };

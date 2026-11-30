@@ -276,7 +276,7 @@ public sealed partial class MainWindow
         buttons.Children.Add(save);
         buttons.Children.Add(discard);
         stack.Children.Add(buttons);
-        var card = new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(12), Child = stack };
+        var card = new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Child = stack };
         Mark(card, "RoutinePreview", T(draft.Understood ? "routineUnderstood" : "routineNotUnderstood"));
         return card;
     }

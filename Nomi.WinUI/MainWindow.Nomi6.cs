@@ -46,7 +46,7 @@ public sealed partial class MainWindow
             apply.Click += async (_, _) => await ApplyChatAction(action);
             Grid.SetColumn(apply, 2);
             card.Children.Add(apply);
-            stack.Children.Add(new Border { Child = card, Padding = new Thickness(12, 10, 12, 10), CornerRadius = new CornerRadius(14), Background = Palette("NomiGlassStrong"), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1) });
+            stack.Children.Add(new Border { Child = card, Padding = new Thickness(12, 10, 12, 10), CornerRadius = new CornerRadius(Tokens.RadiusCard), Background = Palette("NomiGlassStrong"), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1) });
         }
         return stack;
     }

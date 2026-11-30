@@ -18,10 +18,9 @@ public sealed partial class MainWindow
 
     private static readonly string[] SuggestionKinds = ["overrun", "due", "late", "pace", "overload", "split"];
 
-    private const string AtkinsonRegular = "ms-appx:///Assets/Fonts/AtkinsonHyperlegible-Regular.ttf#Atkinson Hyperlegible";
-    private const string AtkinsonBold = "ms-appx:///Assets/Fonts/AtkinsonHyperlegible-Bold.ttf#Atkinson Hyperlegible";
+    private const string Atkinson = "ms-appx:///Assets/Fonts/AtkinsonHyperlegibleNext.ttf#Atkinson Hyperlegible Next";
 
-    private FontFamily readingFont = new(AtkinsonRegular);
+    private FontFamily readingFont = new(Atkinson);
     private string readingLanguage = "";
 
     private void ApplyReading()
@@ -30,9 +29,9 @@ public sealed partial class MainWindow
         if (readingLanguage == current.Code) return;
         readingLanguage = current.Code;
         var fallback = current.Font.Length > 0 ? $", {current.Font}" : "";
-        readingFont = new FontFamily(AtkinsonRegular + fallback);
+        readingFont = new FontFamily(Atkinson + fallback);
         Application.Current.Resources["ContentControlThemeFontFamily"] = readingFont;
-        Application.Current.Resources["NomiDisplay"] = new FontFamily(AtkinsonBold + fallback);
+        Application.Current.Resources["NomiDisplay"] = new FontFamily(Atkinson + fallback);
     }
 
     private string NumberModeName(string mode) => T(mode switch

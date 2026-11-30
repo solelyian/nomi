@@ -270,7 +270,7 @@ public sealed partial class MainWindow
         };
         Grid.SetColumn(select, 1);
         row.Children.Add(select);
-        return new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(12), Child = row };
+        return new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Child = row };
     }
 
     private StackPanel RescueButtons(IReadOnlyList<RescueLine> lines)
