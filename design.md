@@ -429,6 +429,9 @@ du jour restent visibles mais immobiles.
 
 ## 9. Plan de réalisation proposé
 
+Démo interactive de la direction : `design/clairiere-demo.html` (Aujourd'hui, Tableau,
+Nomi et Focus, clair et sombre, trois tailles, heure réglable, mouvement réduit).
+
 1. **Maquette interactive « Clairière »**, validée par vous avant tout code :
    Aujourd'hui, Tableau, Nomi et Focus, en clair et en sombre, aux trois tailles.
    Effets limités à ce que WinUI 3 sait rendre.
