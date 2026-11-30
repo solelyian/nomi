@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nomi — démo du langage « Clairière »</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500;600&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+@property --angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+:root{
+  --font:"Atkinson Hyperlegible Next","Atkinson Hyperlegible","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  --sp-small:cubic-bezier(.3,1.4,.5,1);--sp-small-d:300ms;
+  --sp-default:cubic-bezier(.25,1.2,.4,1);--sp-default-d:420ms;
+  --sp-large:cubic-bezier(.2,1.05,.35,1);--sp-large-d:560ms;
+  --fx-fast:150ms;--fx:200ms;--ease:cubic-bezier(.2,.8,.2,1);--decel:cubic-bezier(.1,.9,.2,1);
+}
+/* ---------- Couleurs (OKLCH : Terre, Braise, Lumière + rôles) ---------- */
+.win{
+  --bg:oklch(.955 .012 75);--side:oklch(.925 .014 70);--surface:oklch(.988 .005 80);--surface-2:oklch(.968 .008 75);
+  --line:oklch(.885 .012 70);--line-2:oklch(.83 .014 70);
+  --ink:oklch(.22 .015 60);--ink-2:oklch(.42 .016 60);--ink-3:oklch(.53 .014 60);
+  --braise:oklch(.56 .16 38);--braise-hi:oklch(.62 .16 40);--braise-ink:oklch(.99 .005 80);--braise-soft:oklch(.56 .16 38 / .1);
+  --lumiere:oklch(.84 .14 85);--lumiere-soft:oklch(.88 .12 88 / .35);
+  --mousse:oklch(.5 .1 150);--mousse-soft:oklch(.5 .1 150 / .12);
+  --ambre:oklch(.55 .13 62);--ambre-soft:oklch(.7 .14 70 / .16);
+  --meet:oklch(.9 .02 250);--meet-ink:oklch(.38 .05 255);
+  --glass:oklch(.99 .005 80 / .62);--glass-edge:oklch(1 0 0 / .85);--glass-hi:oklch(1 0 0 / .9);
+  --shadow:0 1px 2px oklch(.3 .03 50 / .06),0 8px 24px oklch(.3 .04 50 / .08);
+  --shadow-lift:0 2px 4px oklch(.3 .03 50 / .08),0 18px 40px -8px oklch(.3 .05 50 / .25);
+  --sun-strength:1;--veil:oklch(.35 .03 55 / .3);
+}
+.win.dark{
+  --bg:oklch(.18 .01 60);--side:oklch(.15 .009 60);--surface:oklch(.225 .011 60);--surface-2:oklch(.205 .01 60);
+  --line:oklch(.3 .012 60);--line-2:oklch(.36 .014 60);
+  --ink:oklch(.95 .008 80);--ink-2:oklch(.8 .012 75);--ink-3:oklch(.68 .012 70);
+  --braise:oklch(.72 .15 42);--braise-hi:oklch(.77 .14 45);--braise-ink:oklch(.18 .03 40);--braise-soft:oklch(.72 .15 42 / .14);
+  --lumiere:oklch(.86 .13 86);--lumiere-soft:oklch(.86 .13 86 / .22);
+  --mousse:oklch(.77 .11 150);--mousse-soft:oklch(.77 .11 150 / .14);
+  --ambre:oklch(.8 .12 72);--ambre-soft:oklch(.8 .12 72 / .14);
+  --meet:oklch(.3 .03 255);--meet-ink:oklch(.86 .04 255);
+  --glass:oklch(.26 .012 60 / .62);--glass-edge:oklch(1 0 0 / .12);--glass-hi:oklch(1 0 0 / .14);
+  --shadow:0 1px 2px oklch(0 0 0 / .3),0 10px 28px oklch(0 0 0 / .3);
+  --shadow-lift:0 2px 4px oklch(0 0 0 / .4),0 22px 44px -10px oklch(0 0 0 / .6);
+  --sun-strength:.45;--veil:oklch(.08 .01 60 / .7);
+}
+/* ---------- Paliers d'écran : jetons de taille ---------- */
+.win.wide{--rail:232px;--t-h1:32px;--t-h2:20px;--t-body:15px;--t-label:13px;--t-fig:40px;--ico:20px;--pad:32px;--gap:20px}
+.win.medium{--rail:200px;--t-h1:28px;--t-h2:19px;--t-body:14px;--t-label:12.5px;--t-fig:36px;--ico:19px;--pad:26px;--gap:16px}
+.win.compact{--rail:64px;--t-h1:26px;--t-h2:18px;--t-body:14px;--t-label:12px;--t-fig:32px;--ico:18px;--pad:20px;--gap:14px}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:oklch(.32 .01 60);font-family:var(--font);color:#fff;padding:14px 12px 28px;-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Barre d'outils de la démo (hors fenêtre) ---------- */
+.tools{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:center;font-size:13px;margin:0 auto 12px;max-width:1440px}
+.tools .grp{display:flex;align-items:center;gap:3px;background:oklch(1 0 0 / .08);padding:4px;border-radius:12px}
+.tools .grp>span{opacity:.7;padding:0 6px 0 4px}
+.tools button{background:transparent;border:0;border-radius:8px;padding:6px 10px;color:#fff;opacity:.85}
+.tools button:hover{background:oklch(1 0 0 / .1);opacity:1}
+.tools button[aria-pressed=true]{background:oklch(.97 .01 80);color:oklch(.2 .01 60);opacity:1}
+.tools input[type=range]{width:150px;accent-color:oklch(.84 .14 85)}
+.tools output{font-family:var(--mono);min-width:56px;display:inline-block}
+.tools :focus-visible{outline:2px solid oklch(.84 .14 85);outline-offset:1px}
+.hint{text-align:center;font-size:12.5px;opacity:.6;margin:10px auto 0;max-width:900px;line-height:1.5}
+
+/* ---------- Fenêtre ---------- */
+.stage{margin:0 auto;position:relative}
+.win{position:absolute;top:0;left:0;transform-origin:0 0;border-radius:10px;overflow:hidden;color:var(--ink);font-size:var(--t-body);
+  background:var(--bg);display:grid;grid-template-rows:40px 1fr;box-shadow:0 30px 80px oklch(0 0 0 / .5);isolation:isolate;
+  transition:background-color .6s var(--ease)}
+.win :focus-visible{outline:2px solid var(--braise);outline-offset:2px}
+/* lumière du jour : un soleil qui traverse le haut de la fenêtre */
+.daylight{position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(70% 55% at var(--sun-x,50%) -12%,oklch(from var(--sun,#fff) l c h / calc(var(--sun-a,.5) * var(--sun-strength))),transparent 70%),
+             radial-gradient(40% 40% at calc(100% - var(--sun-x,50%)) 115%,oklch(from var(--sun,#fff) l c h / calc(var(--sun-a,.5) * var(--sun-strength) * .35)),transparent 70%);
+  transition:background .8s var(--ease)}
+/* la lisière : liseré d'état de Nomi */
+.lisiere,.lisiere-glow{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:50}
+.lisiere{padding:2px;background:conic-gradient(from var(--angle),var(--edge-c) 0deg,transparent 90deg,var(--edge-c) 180deg,transparent 270deg,var(--edge-c) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  opacity:var(--edge-o);transition:opacity .4s var(--ease)}
+.lisiere-glow{box-shadow:inset 0 0 var(--edge-blur,18px) oklch(from var(--edge-c) l c h / .55);opacity:calc(var(--edge-o) * .8);transition:opacity .4s var(--ease),box-shadow .4s var(--ease)}
+.win[data-nomi=repos]{--edge-c:var(--line-2);--edge-o:.0}
+.win[data-nomi=reflechit]{--edge-c:var(--lumiere);--edge-o:.9}
+.win[data-nomi=reflechit] .lisiere{animation:spin 2.6s linear infinite}
+.win[data-nomi=reflechit] .lisiere-glow{animation:breathe 2.6s ease-in-out infinite}
+.win[data-nomi=propose]{--edge-c:var(--lumiere);--edge-o:1;--edge-blur:28px}
+.win[data-nomi=propose] .lisiere{background:linear-gradient(to top,var(--edge-c),transparent 60%)}
+.win[data-nomi=verifie]{--edge-c:var(--mousse);--edge-o:1}
+.win[data-nomi=verifie] .lisiere{background:var(--edge-c)}
+@keyframes spin{to{--angle:360deg}}
+@keyframes breathe{0%,100%{opacity:.35}50%{opacity:.85}}
+
+/* ---------- Barre de titre ---------- */
+.titlebar{display:flex;align-items:center;gap:10px;padding:0 0 0 14px;font-size:12.5px;color:var(--ink-2);background:var(--side);border-bottom:1px solid var(--line)}
+.titlebar .logo{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,var(--lumiere),var(--braise));flex:none}
+.presence{display:flex;align-items:center;gap:8px;margin-left:10px;padding:3px 10px 3px 8px;border-radius:99px;background:var(--surface-2)}
+.presence i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);transition:background .3s}
+.win[data-nomi=reflechit] .presence i{background:var(--lumiere);animation:breathe 1.3s ease-in-out infinite}
+.win[data-nomi=propose] .presence i{background:var(--lumiere);box-shadow:0 0 0 3px var(--lumiere-soft)}
+.win[data-nomi=verifie] .presence i{background:var(--mousse)}
+.local{margin-left:auto;font-size:12px;color:var(--ink-3);display:flex;gap:6px;align-items:center}
+.local svg{width:13px;height:13px}
+.panel-btn{display:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:3px 10px;font-size:12px}
+.caption{display:flex;height:40px}
+.caption span{width:46px;display:grid;place-items:center;color:var(--ink-3)}
+.caption svg{width:10px;height:10px}
+
+/* ---------- Corps ---------- */
+.body{display:grid;grid-template-columns:var(--rail) 1fr;min-height:0;transition:grid-template-columns var(--sp-large-d) var(--sp-large)}
+.rail{background:oklch(from var(--side) l c h / .82);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px;padding:14px 10px;min-width:0;position:relative}
+.nav{position:relative;display:flex;align-items:center;gap:12px;border:0;background:transparent;padding:0 12px;height:40px;border-radius:10px;color:var(--ink-3);font-size:var(--t-body);text-align:left;white-space:nowrap;flex:none;
+  transition:color var(--fx) var(--ease),background-color var(--fx) var(--ease),transform var(--sp-small-d) var(--sp-small)}
+.nav svg{width:var(--ico);height:var(--ico);flex:none}
+.nav:hover{color:var(--ink-2);background:oklch(from var(--ink) l c h / .04)}
+.nav:active{transform:scale(.96)}
+.nav[aria-current=page]{color:var(--ink);font-weight:600}
+.nav kbd{margin-left:auto;font:500 11px var(--mono);color:var(--ink-3);opacity:0;transition:opacity var(--fx)}
+.rail:hover .nav kbd{opacity:.8}
+.nav-light{position:absolute;left:10px;right:10px;top:0;height:40px;border-radius:10px;pointer-events:none;
+  background:radial-gradient(120% 140% at 0% 50%,var(--lumiere-soft),transparent 70%);box-shadow:inset 2px 0 0 var(--braise);
+  transition:transform var(--sp-default-d) var(--sp-default)}
+.rail .sep{flex:1}
+.win.compact .nav{justify-content:center;padding:0}
+.win.compact .nav span,.win.compact .nav kbd{display:none}
+.win.compact .nav-light{background:radial-gradient(70% 70% at 50% 50%,var(--lumiere-soft),transparent 75%)}
+.win.compact .nav[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:var(--ink);color:var(--bg);font-size:12px;padding:5px 9px;border-radius:7px;z-index:20;animation:pop var(--sp-small-d) var(--sp-small)}
+@keyframes pop{from{opacity:0;transform:translateY(-50%) scale(.85)}}
+.main{position:relative;min-width:0;min-height:0;overflow:hidden}
+.view{position:absolute;inset:0;padding:var(--pad) var(--pad) 110px;overflow:auto;animation:viewIn 250ms var(--ease)}
+@keyframes viewIn{from{opacity:0}}
+h1{font-size:var(--t-h1);font-weight:700;letter-spacing:-.01em;margin:0;line-height:1.15}
+h2{font-size:var(--t-h2);font-weight:600;margin:0}
+.sub{color:var(--ink-2);margin:6px 0 0;line-height:1.45;max-width:72ch}
+.sub .warn{color:var(--ambre);font-weight:600}
+.muted{color:var(--ink-3)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ---------- Boutons ---------- */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line-2);background:var(--surface);border-radius:10px;padding:9px 16px;font-size:var(--t-body);font-weight:500;position:relative;overflow:hidden;
+  transition:transform var(--sp-small-d) var(--sp-small),background-color var(--fx) var(--ease),box-shadow var(--fx) var(--ease)}
+.btn:hover{background:var(--surface-2)}
+.btn:active{transform:scale(.95)}
+.btn.primary{background:var(--braise);border-color:transparent;color:var(--braise-ink);font-weight:600;box-shadow:0 1px 0 oklch(1 0 0 / .25) inset,0 6px 18px -6px oklch(from var(--braise) l c h / .6)}
+.btn.primary:hover{background:var(--braise-hi)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.btn.ghost:hover{background:oklch(from var(--ink) l c h / .05)}
+.btn svg{width:16px;height:16px}
+.btn::after,.glass::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity var(--fx);
+  background:radial-gradient(160px circle at var(--mx,50%) var(--my,50%),oklch(1 0 0 / .35),transparent 60%)}
+.btn:hover::after,.glass:hover::after{opacity:1}
+.btn:not(.primary)::after{background:radial-gradient(120px circle at var(--mx,50%) var(--my,50%),var(--lumiere-soft),transparent 60%)}
+
+/* ---------- Verre : seulement la couche de commandes et Nomi ---------- */
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);
+  border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 var(--glass-hi),var(--shadow-lift)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+/* ---------- Barre de commande ---------- */
+.command{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:min(680px,calc(100% - 2 * var(--pad)));border-radius:16px;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 16px;z-index:10}
+.command .orb{width:22px;height:22px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,oklch(1 0 0 / .9),var(--lumiere) 35%,var(--braise));box-shadow:0 0 14px var(--lumiere-soft)}
+.win[data-nomi=reflechit] .command .orb{animation:breathe 1.3s ease-in-out infinite}
+.command input{flex:1;border:0;background:transparent;font:inherit;color:var(--ink);outline:none;min-width:0}
+.command input::placeholder{color:var(--ink-3)}
+.command kbd{font:500 11.5px var(--mono);color:var(--ink-3);border:1px solid var(--line-2);border-radius:6px;padding:2px 6px}
+.toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);border-radius:12px;padding:8px 8px 8px 14px;display:flex;gap:12px;align-items:center;z-index:12;font-size:var(--t-label);white-space:nowrap;
+  animation:toastIn var(--sp-default-d) var(--sp-default)}
+.toast .btn{padding:5px 10px;font-size:var(--t-label)}
+.toast .ok{color:var(--mousse);display:flex}
+.toast .ok svg{width:16px;height:16px}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,16px) scale(.92)}}
+
+/* ---------- Aujourd'hui ---------- */
+.today-head{display:flex;align-items:flex-end;gap:16px;margin-bottom:calc(var(--gap) * 1.4)}
+.today-head .date{margin-left:auto;color:var(--ink-3);font-size:var(--t-label);white-space:nowrap}
+.today-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:var(--gap)}
+.win.compact .today-grid{grid-template-columns:1fr}
+.win.compact .later{display:none}
+/* la seule carte éclairée de l'écran */
+.hero{position:relative;border-radius:20px;padding:30px 32px 28px;overflow:hidden;background:var(--surface);border:1px solid oklch(from var(--lumiere) l c h / .5);
+  box-shadow:0 0 0 6px oklch(from var(--lumiere) l c h / .1),0 20px 50px -20px oklch(from var(--braise) l c h / .35)}
+.hero::before{content:"";position:absolute;inset:-40% -10% auto auto;width:70%;height:140%;pointer-events:none;
+  background:radial-gradient(closest-side,oklch(from var(--lumiere) l c h / .35),transparent);opacity:var(--sun-strength)}
+.hero-in{position:relative;transition:transform var(--sp-default-d) var(--sp-default),opacity var(--fx) var(--ease)}
+.hero-in.out{transform:translateY(-14px) scale(.98);opacity:0}
+.hero-in.pre{transform:translateY(18px);opacity:0;transition:none}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:var(--t-label);font-weight:600;color:var(--braise)}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--braise);box-shadow:0 0 0 4px var(--braise-soft)}
+.hero h2{font-size:calc(var(--t-h2) * 1.35);line-height:1.2;margin:10px 0 8px;letter-spacing:-.01em}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--ink-2);font-size:var(--t-label)}
+.meta b{font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.draft{margin:16px 0 20px;display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:var(--t-label);color:var(--ink-2);line-height:1.45}
+.draft .orb{width:16px;height:16px;border-radius:50%;flex:none;margin-top:1px;background:radial-gradient(circle at 35% 30%,#fff,var(--lumiere) 40%,var(--braise))}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.check{position:absolute;right:24px;top:22px;width:44px;height:44px;opacity:0;transform:scale(.6);transition:opacity var(--fx),transform var(--sp-small-d) var(--sp-small);color:var(--mousse)}
+.check.on{opacity:1;transform:scale(1)}
+.check path{stroke-dasharray:40;stroke-dashoffset:40;transition:stroke-dashoffset .35s var(--ease) .05s}
+.check.on path{stroke-dashoffset:0}
+.later{padding:18px 18px 10px}
+.later h3{font-size:var(--t-label);font-weight:600;color:var(--ink-3);margin:0 0 6px}
+.later ul{list-style:none;margin:0;padding:0}
+.later li{display:flex;gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);color:var(--ink-2)}
+.later li:first-child{border-top:0}
+.later li .mono{color:var(--ink-3);font-size:var(--t-label);min-width:54px}
+.later li.meet{color:var(--meet-ink)}
+.figures{display:flex;flex-wrap:wrap;gap:8px 28px;margin:calc(var(--gap) * 1.2) 2px var(--gap);color:var(--ink-3);font-size:var(--t-label)}
+.figures b{display:block;font:700 calc(var(--t-h2) * 1.2) var(--font);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-.01em}
+.figures .warn b{color:var(--ambre)}
+
+/* ---------- Le fil du jour ---------- */
+.fil{position:relative;padding:20px 22px 18px}
+.fil-head{display:flex;align-items:baseline;gap:12px;margin-bottom:14px}
+.fil-head h2{font-size:var(--t-body)}
+.fil-head .muted{font-size:var(--t-label)}
+.track{position:relative;height:72px;margin:26px 0 22px}
+.track .rail-line{position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line);border-radius:2px}
+.track .past{position:absolute;left:0;top:-22px;bottom:-6px;background:linear-gradient(90deg,oklch(from var(--ink) l c h / .045),oklch(from var(--ink) l c h / .02));border-radius:10px 0 0 10px;pointer-events:none;transition:width .5s var(--ease)}
+.track .over{position:absolute;top:2px;bottom:2px;right:0;border-radius:10px;background:repeating-linear-gradient(-45deg,var(--ambre-soft) 0 6px,transparent 6px 12px);pointer-events:none;transition:opacity .4s}
+.track .endline{position:absolute;top:-6px;bottom:-6px;width:0;border-left:1.5px dashed var(--ambre)}
+.track .endline span{position:absolute;bottom:-20px;left:5px;font-size:11px;color:var(--ambre);white-space:nowrap}
+.hours{position:absolute;inset:-22px 0 auto;height:16px;font:500 11px var(--mono);color:var(--ink-3)}
+.hours span{position:absolute;transform:translateX(-50%);white-space:nowrap}.hours span:first-child{transform:none}.hours span:last-child{transform:translateX(-100%)}
+.seg{position:absolute;top:8px;height:56px;border-radius:10px;padding:8px 9px;font-size:12px;line-height:1.3;overflow:hidden;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink-2);cursor:default;
+  transition:left var(--sp-default-d) var(--sp-default),width var(--sp-default-d) var(--sp-default),opacity .35s var(--ease),transform var(--sp-small-d) var(--sp-small),background-color .3s}
+.seg b{display:block;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg small{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);white-space:nowrap}
+.seg:hover{transform:translateY(-2px);z-index:2}
+.seg.task{border-left:3px solid var(--braise)}
+.seg.meet{background:var(--meet);border-color:transparent;color:var(--meet-ink)}
+.seg.meet b{color:var(--meet-ink)}
+.seg.break{background:var(--mousse-soft);border-color:transparent}
+.seg.done{opacity:.5}
+.seg.done b{text-decoration:line-through;text-decoration-thickness:1px}
+.seg.current{background:var(--surface);border-color:oklch(from var(--lumiere) l c h / .8);box-shadow:0 0 0 4px oklch(from var(--lumiere) l c h / .18)}
+.seg.narrow small{display:none}.seg.tiny{padding:0}.seg.tiny *{display:none}.seg.leaving{opacity:0;transform:translateY(16px) scale(.9)}
+.now{position:absolute;top:-30px;bottom:-8px;width:2px;margin-left:-1px;background:var(--braise);border-radius:2px;transition:left .5s var(--ease);z-index:3;box-shadow:0 0 12px 2px oklch(from var(--lumiere) l c h / .55)}
+.now span{position:absolute;top:-4px;left:50%;transform:translate(-50%,-100%);font:600 11px var(--mono);background:var(--braise);color:var(--braise-ink);padding:2px 7px;border-radius:99px;white-space:nowrap}
+.legend{display:flex;gap:16px;margin-top:14px;font-size:11.5px;color:var(--ink-3)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* ---------- Le galet : proposition de Nomi ---------- */
+.galet{position:absolute;z-index:11;width:340px;border-radius:18px;padding:14px 14px 12px 16px;font-size:var(--t-label);line-height:1.45;color:var(--ink-2);
+  animation:galetIn 620ms var(--sp-default)}
+.galet.away{animation:galetOut 380ms var(--ease) forwards}
+.galet header{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink);font-size:var(--t-label);margin-bottom:6px}
+.galet header .orb{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--lumiere) 40%,var(--braise));box-shadow:0 0 12px var(--lumiere)}
+.galet .why{color:var(--ink-3);font-size:12px;margin-top:4px}
+.galet .actions{margin-top:12px}
+.galet .btn{padding:6px 12px;font-size:var(--t-label)}
+.galet::before{content:"";position:absolute;left:50%;bottom:-8px;width:60%;height:16px;transform:translateX(-50%);border-radius:50%;background:oklch(0 0 0 / .18);filter:blur(8px);z-index:-1;animation:contact 620ms var(--sp-default)}
+@keyframes galetIn{0%{opacity:0;transform:translateY(-36px) scale(.7);filter:blur(6px)}40%{opacity:1;filter:none}100%{transform:none}}
+@keyframes contact{0%{opacity:0;transform:translateX(-50%) scale(.3)}100%{opacity:1}}
+@keyframes galetOut{to{opacity:0;transform:translate(60px,10px) rotate(8deg) scale(.85);filter:blur(4px)}}
+/* ---------- Tableau ---------- */
+.board-head{display:flex;align-items:flex-end;gap:16px;margin-bottom:var(--gap)}
+.board-head .muted{margin-left:auto;font-size:var(--t-label)}
+.lanes{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:var(--gap);align-items:start}
+.win.compact .lanes{grid-template-columns:repeat(4,240px);overflow-x:auto;padding-bottom:8px}
+.lane{border-radius:16px;padding:12px;min-height:420px;background:oklch(from var(--ink) l c h / .025);border:1px solid transparent;transition:background-color var(--fx),border-color var(--fx),box-shadow var(--fx)}
+.lane.hot{background:oklch(from var(--lumiere) l c h / .14);border-color:oklch(from var(--lumiere) l c h / .55)}
+.lane h3{display:flex;gap:8px;align-items:baseline;margin:2px 4px 12px;font-size:var(--t-label);font-weight:600;color:var(--ink-3)}
+.lane h3 .mono{font-weight:500}
+.tcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 12px 10px;margin-bottom:8px;cursor:grab;user-select:none;touch-action:none;
+  transition:transform var(--sp-small-d) var(--sp-small),box-shadow var(--fx),opacity var(--fx)}
+.tcard:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.tcard:focus-visible{outline:2px solid var(--braise);outline-offset:2px}
+.tcard b{display:block;font-weight:600;margin-bottom:6px;line-height:1.3}
+.tcard .meta{font-size:12px}
+.tcard .tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;background:var(--surface-2);color:var(--ink-3);margin-top:8px}
+.tcard.ghost-slot{opacity:.25}
+.tcard.done-card b{color:var(--ink-3);text-decoration:line-through;text-decoration-thickness:1px}
+.drag{position:fixed;z-index:1000;pointer-events:none;box-shadow:var(--shadow-lift);transform:rotate(-2deg) scale(1.04);transition:transform var(--sp-small-d) var(--sp-small)}
+
+/* ---------- Nomi ---------- */
+.nomi{display:grid;grid-template-columns:220px 1fr;gap:var(--gap);height:100%}
+.win.compact .nomi,.win.medium .nomi{grid-template-columns:1fr}
+.win.compact .history,.win.medium .history{display:none}
+.history{font-size:var(--t-label);color:var(--ink-3)}
+.history h3{font-size:var(--t-label);font-weight:600;margin:4px 8px 10px}
+.history button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px;border-radius:8px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.history button:hover{background:oklch(from var(--ink) l c h / .04)}
+.history button.on{color:var(--ink);font-weight:600}
+.convo{max-width:760px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.bubble-me{align-self:flex-end;max-width:80%;background:var(--surface-2);border:1px solid var(--line);border-radius:16px 16px 4px 16px;padding:12px 16px;line-height:1.45}
+.answer{border-radius:20px;padding:18px 20px;line-height:1.55}
+.answer .who{display:flex;align-items:center;gap:8px;font-size:var(--t-label);font-weight:600;margin-bottom:12px}
+.answer .who .orb{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--lumiere) 40%,var(--braise))}
+.answer .who .muted{font-weight:400;margin-left:auto;font-size:12px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.step{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:5px 11px 5px 8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--ink-2);animation:galetIn 500ms var(--sp-default) both}
+.step i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--lumiere);animation:spin2 .9s linear infinite}
+.step.ok i{border:0;background:var(--mousse);animation:none;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8'/%3E%3C/svg%3E")}
+.step.ok i::after{content:"";display:block}
+@keyframes spin2{to{transform:rotate(360deg)}}
+.reply{opacity:0;transform:translateY(8px);transition:opacity .4s var(--ease),transform var(--sp-default-d) var(--sp-default)}
+.reply.on{opacity:1;transform:none}
+.big{font:600 var(--t-fig) var(--mono);letter-spacing:-.03em;color:var(--ink);display:inline-block;margin:4px 0 2px}
+/* la preuve : un double trait sous un chiffre vérifié deux fois */
+.proof{border:0;background:none;padding:0 0 6px;cursor:pointer;position:relative;font:inherit}
+.proof::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;border-top:1.5px solid var(--mousse);border-bottom:1.5px solid var(--mousse);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease) .1s}
+.proof.on::after{transform:scaleX(1)}
+.proof-note{font-size:12px;color:var(--mousse);display:inline-flex;gap:6px;align-items:center;margin-left:12px;vertical-align:middle}
+.calc{margin-top:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);padding:12px 14px;font:13px/1.8 var(--mono);color:var(--ink-2);overflow:hidden;
+  display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--sp-default-d) var(--sp-default),padding var(--sp-default-d) var(--sp-default),opacity var(--fx)}
+.calc.closed{grid-template-rows:0fr;padding-top:0;padding-bottom:0;opacity:0;border-color:transparent}
+.calc>div{min-height:0}
+.calc .res{color:var(--ink);font-weight:600}
+.composer{max-width:760px;margin:6px auto 0;width:100%;display:flex;gap:6px;align-items:center;font-size:12px;color:var(--ink-3)}
+.pill{border:1px solid var(--line);background:transparent;border-radius:99px;padding:4px 11px;font-size:12px;color:var(--ink-2);transition:transform var(--sp-small-d) var(--sp-small)}
+.pill:active{transform:scale(.94)}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:transparent}
+/* ---------- Focus : le faisceau ---------- */
+.focus{position:relative;height:100%;display:grid;grid-template-columns:1fr 340px;gap:var(--gap);grid-template-rows:auto 1fr auto}
+.win.compact .focus{grid-template-columns:1fr 300px}
+.focus-head{grid-column:1/-1;display:flex;align-items:flex-end;gap:16px}
+.shared{position:relative;border-radius:16px;overflow:hidden;background:var(--surface);border:1px solid var(--line);min-height:0;display:flex;flex-direction:column}
+.shared .bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+.shared .bar i{width:8px;height:8px;border-radius:50%;background:var(--line-2)}
+.shared .doc{padding:22px 28px;display:flex;flex-direction:column;gap:10px}
+.shared .doc .l{height:10px;border-radius:5px;background:oklch(from var(--ink) l c h / .08)}
+.shared .doc .t{height:18px;width:45%;border-radius:6px;background:oklch(from var(--ink) l c h / .16);margin-bottom:8px}
+.shared .doc .hl{background:oklch(from var(--lumiere) l c h / .45)}
+.live{position:absolute;top:44px;left:12px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--braise);color:var(--braise-ink);display:none}
+.focus.on .live{display:block}
+.call{border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;min-height:0;z-index:3}
+.ring{position:relative;width:132px;height:132px;margin:4px auto 0}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:6}
+.ring .bgc{stroke:var(--line)}
+.ring .fgc{stroke:var(--braise);stroke-linecap:round;stroke-dasharray:377;stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+.ring div{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:600 24px var(--mono)}
+.ring div small{display:block;font:500 11px var(--font);color:var(--ink-3)}
+.transcript{flex:1;min-height:60px;overflow:auto;display:flex;flex-direction:column;gap:8px;font-size:var(--t-label);line-height:1.45}
+.transcript p{margin:0;animation:galetIn 420ms var(--sp-default) both}
+.transcript p b{color:var(--ink);font-weight:600}
+.transcript p{color:var(--ink-2)}
+.call .controls{display:flex;gap:8px;justify-content:center}
+.round{width:44px;height:44px;border-radius:50%;padding:0;justify-content:center}
+.round.end{background:oklch(.55 .19 25);color:#fff;border-color:transparent}
+.others{grid-column:1/-1;display:flex;gap:10px}
+.others div{flex:1;height:58px;border-radius:12px;background:var(--surface);border:1px solid var(--line);padding:9px 12px;font-size:12px;color:var(--ink-3)}
+.others div b{display:block;color:var(--ink-2);font-weight:600;margin-bottom:2px}
+/* voile : tout s'assombrit sauf la tâche en cours */
+.beam{position:absolute;inset:calc(-1 * var(--pad)) calc(-1 * var(--pad)) -110px;pointer-events:none;z-index:2;opacity:0;transition:opacity 900ms var(--ease);
+  background:radial-gradient(70% 80% at 36% 52%,transparent 45%,var(--veil) 100%)}
+.focus.on .beam{opacity:1}
+.focus.on .shared{border-color:oklch(from var(--lumiere) l c h / .7);box-shadow:0 0 0 6px oklch(from var(--lumiere) l c h / .12)}
+.focus.on~.command,.win.focusing .rail{filter:brightness(.8) saturate(.7)}
+.win.focusing .rail{transition:filter .9s var(--ease)}
+.need{border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.45;background:var(--ambre-soft);color:var(--ink-2)}
+
+/* ---------- Mouvement réduit ---------- */
+.win.reduced *,.win.reduced *::before,.win.reduced *::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:100ms!important;transition-timing-function:linear!important}
+.win.reduced[data-nomi=reflechit] .lisiere{background:var(--edge-c)}
+@media (prefers-reduced-motion:reduce){.win *,.win *::before,.win *::after{animation-duration:1ms!important;animation-iteration-count:1!important;transition-duration:100ms!important}}
+/* ---------- États d'erreur de Nomi ---------- */
+.win[data-nomi=erreur]{--edge-c:var(--ambre);--edge-o:.9}
+.win[data-nomi=erreur] .lisiere{background:var(--edge-c)}
+.win[data-nomi=erreur] .presence i{background:var(--ambre)}
+.alert{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;background:var(--ambre-soft);border:1px solid oklch(from var(--ambre) l c h / .45);color:var(--ink);font-size:var(--t-label);line-height:1.45;margin-bottom:var(--gap)}
+.alert svg{width:18px;height:18px;flex:none;color:var(--ambre);margin-top:1px}
+.alert .grow{flex:1}.alert b{display:block;margin-bottom:2px}
+.alert .btn{padding:5px 11px;font-size:var(--t-label)}
+.win:not([data-mode=error]) [data-when=error],.win:not([data-mode=empty]) [data-when=empty],.win[data-mode=empty] [data-when=filled],.win[data-mode=error] [data-when=ok]{display:none!important}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:34px 20px;color:var(--ink-2);font-size:var(--t-label);line-height:1.5}
+.empty .orbit{width:64px;height:64px;border-radius:50%;border:1.5px dashed var(--line-2);display:grid;place-items:center}
+.empty .orbit i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--lumiere) 40%,var(--braise));animation:breathe 3.2s ease-in-out infinite}
+.empty h3{margin:4px 0 0;font-size:var(--t-body);color:var(--ink)}
+
+/* ---------- Interrupteur ---------- */
+.switch{width:40px;height:22px;border-radius:99px;border:1.5px solid var(--ink-3);background:transparent;position:relative;padding:0;flex:none;transition:background-color var(--fx),border-color var(--fx)}
+.switch::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:13px;height:13px;border-radius:50%;background:var(--ink-3);transition:transform var(--sp-small-d) var(--sp-small),background-color var(--fx),width var(--sp-small-d) var(--sp-small)}
+.switch:active::after{width:17px}
+.switch[aria-checked=true]{background:var(--braise);border-color:var(--braise)}
+.switch[aria-checked=true]::after{background:var(--braise-ink);transform:translateX(18px)}
+[dir=rtl] .switch[aria-checked=true]::after{transform:translateX(-18px)}
+
+/* ---------- Routines ---------- */
+.composer-card{padding:22px 24px}
+.composer-card textarea{width:100%;border:0;background:transparent;font:500 calc(var(--t-h2) * 1.05)/1.35 var(--font);color:var(--ink);resize:none;outline:none;height:62px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 16px;min-height:28px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:12px;padding:4px 10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);animation:galetIn 380ms var(--sp-default) both}
+.chip em{font-style:normal;color:var(--ink-3)}
+.chip.when{background:var(--braise-soft);border-color:transparent}
+.rlist{display:grid;gap:10px;margin-top:var(--gap)}
+.routine{display:flex;gap:16px;align-items:center;padding:14px 16px}
+.routine .grow{flex:1;min-width:0}.routine b{display:block;margin-bottom:3px}
+.routine .muted{font-size:var(--t-label)}
+.routine.off{opacity:.6}
+
+/* ---------- Transcription ---------- */
+.rec{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;padding:20px 24px}
+.recbtn{width:72px;height:72px;border-radius:50%;border:0;background:var(--braise);color:var(--braise-ink);display:grid;place-items:center;position:relative;transition:transform var(--sp-small-d) var(--sp-small)}
+.recbtn:active{transform:scale(.92)}
+.recbtn svg{width:28px;height:28px}
+.recbtn.on::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--braise);animation:ripple 1.6s var(--ease) infinite}
+@keyframes ripple{from{opacity:.8;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
+.wave{display:flex;gap:3px;align-items:center;height:48px}
+.wave i{flex:1;max-width:5px;border-radius:3px;background:var(--line-2);height:6px;transition:height 120ms linear,background-color .3s}
+.recbtn.on~div .wave i{background:var(--braise)}
+.lines{margin-top:var(--gap);display:grid;gap:4px}
+.line{display:grid;grid-template-columns:64px 90px 1fr;gap:12px;padding:10px 12px;border-radius:10px;line-height:1.5;animation:viewIn .4s var(--ease)}
+.line:hover{background:oklch(from var(--ink) l c h / .03)}
+.line .mono{color:var(--ink-3);font-size:12px;padding-top:2px}
+.line b{font-weight:600;font-size:var(--t-label)}
+.line mark{background:oklch(from var(--lumiere) l c h / .45);color:inherit;border-radius:4px;padding:0 2px}
+
+/* ---------- Réglages ---------- */
+.settings{display:grid;grid-template-columns:200px 1fr;gap:calc(var(--gap) * 1.5);max-width:980px}
+.win.compact .settings{grid-template-columns:1fr}.win.compact .snav{display:none}
+.snav{position:sticky;top:0;align-self:start;display:grid;gap:2px}
+.snav a{color:var(--ink-3);text-decoration:none;padding:8px 10px;border-radius:8px;font-size:var(--t-label)}
+.snav a:hover{background:oklch(from var(--ink) l c h / .04);color:var(--ink)}
+.sgroup{margin-bottom:calc(var(--gap) * 1.5)}
+.sgroup h2{margin-bottom:10px}
+.srow{display:flex;gap:16px;align-items:center;padding:14px 16px;border-top:1px solid var(--line)}
+.srow:first-of-type{border-top:0}
+.srow .grow{flex:1}.srow b{display:block;font-weight:500}
+.srow .muted{font-size:var(--t-label);line-height:1.4}
+.srow input[type=range]{width:160px;accent-color:var(--braise)}
+.btn.danger{color:oklch(.55 .19 25);border-color:oklch(.55 .19 25 / .4)}
+.win.dark .btn.danger{color:oklch(.75 .14 25)}
+.meter{height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin-top:8px;width:220px}
+.meter i{display:block;height:100%;background:var(--mousse);border-radius:inherit}
+
+/* ---------- Accueil ---------- */
+.welcome{position:absolute;inset:40px 0 0;z-index:40;display:grid;place-items:center;background:oklch(from var(--bg) l c h / .7);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);animation:viewIn .4s var(--ease)}
+.wbox{width:min(620px,90%);text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.wbox .sun{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff,var(--lumiere) 38%,var(--braise) 100%);box-shadow:0 0 60px 10px var(--lumiere-soft);animation:breathe 4s ease-in-out infinite;margin-bottom:8px}
+.wbox h1{font-size:calc(var(--t-h1) * 1.1)}
+.wbox .sub{margin:0 auto}
+.dots{display:flex;gap:6px;margin-top:6px}
+.dots i{width:8px;height:8px;border-radius:99px;background:var(--line-2);transition:width var(--sp-small-d) var(--sp-small),background-color var(--fx)}
+.dots i.on{width:24px;background:var(--braise)}
+.wcard{width:100%;text-align:start;padding:14px 16px;display:grid;gap:10px}
+.wrow{display:flex;gap:12px;align-items:center;font-size:var(--t-label)}
+.wrow .grow{flex:1}.wrow .ok{color:var(--mousse)}
+.langs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.langs button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px;text-align:start;transition:transform var(--sp-small-d) var(--sp-small),border-color var(--fx)}
+.langs button:active{transform:scale(.96)}
+.langs button[aria-pressed=true]{border-color:var(--braise);box-shadow:0 0 0 3px var(--braise-soft)}
+.langs small{display:block;color:var(--ink-3);font-size:11.5px}
+.prog{height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;width:100%}
+.prog i{display:block;height:100%;width:0;background:var(--braise);transition:width .2s linear}
+/* ---------- Droite à gauche ---------- */
+.win[dir=rtl]{--font:"Segoe UI Variable Text","Segoe UI","Noto Sans Arabic",Tahoma,sans-serif}
+.win[dir=rtl] .nav{text-align:right}
+.win[dir=rtl] .nav-light{box-shadow:inset -2px 0 0 var(--braise);background:radial-gradient(120% 140% at 100% 50%,var(--lumiere-soft),transparent 70%)}
+.win[dir=rtl] .hours span{transform:translateX(50%)}
+.win[dir=rtl] .hours span:first-child{transform:none}
+.win[dir=rtl] .hours span:last-child{transform:translateX(100%)}
+.win[dir=rtl] .track .past{background:linear-gradient(270deg,oklch(from var(--ink) l c h / .045),oklch(from var(--ink) l c h / .02));border-radius:0 10px 10px 0}
+.win[dir=rtl] .over{background:repeating-linear-gradient(45deg,var(--ambre-soft) 0 6px,transparent 6px 12px)}
+.win[dir=rtl] .galet.away{animation-name:galetOutRtl}
+@keyframes galetOutRtl{to{opacity:0;transform:translate(-60px,10px) rotate(-8deg) scale(.85);filter:blur(4px)}}
+.win[dir=rtl] .history button{text-align:right}
+.win[dir=rtl] .bubble-me{border-radius:16px 16px 16px 4px}
+.win[dir=rtl] .btn svg.flip{transform:scaleX(-1)}
+
+/* ---------- Contraste élevé (thème Windows « Aquatique ») ---------- */
+.win.hc{--bg:#202020;--side:#202020;--surface:#202020;--surface-2:#202020;--line:#fff;--line-2:#fff;--ink:#fff;--ink-2:#fff;--ink-3:#a6a6a6;
+  --braise:#8ee3f0;--braise-hi:#8ee3f0;--braise-ink:#263b50;--braise-soft:transparent;--lumiere:#75e9fc;--lumiere-soft:transparent;--mousse:#75e9fc;--mousse-soft:transparent;
+  --ambre:#ffff00;--ambre-soft:transparent;--meet:#202020;--meet-ink:#fff;--glass:#202020;--glass-edge:#fff;--glass-hi:transparent;--shadow:none;--shadow-lift:none;--sun-strength:0;--veil:rgba(0,0,0,.6)}
+.win.hc .daylight,.win.hc .hero::before,.win.hc .btn::after,.win.hc .glass::after{display:none}
+.win.hc .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+.win.hc .card,.win.hc .lane,.win.hc .seg,.win.hc .tcard,.win.hc .hero,.win.hc .draft,.win.hc .calc{border:1px solid #fff!important;box-shadow:none!important}
+.win.hc .seg.task{border-inline-start:4px solid #8ee3f0!important}
+.win.hc .seg.current,.win.hc .hero,.win.hc .lane.hot{outline:2px solid #75e9fc;outline-offset:1px}
+.win.hc .lisiere{padding:3px}
+.win.hc[data-nomi=repos]{--edge-o:0}
+.win.hc .btn{border:1px solid #fff}
+.win.hc .btn.primary{border:1px solid #8ee3f0}
+.win.hc a{color:#75e9fc}
+.win.hc .nav[aria-current=page]{color:#263b50;background:#8ee3f0}
+.win.hc .nav-light{display:none}
+.win.hc .now{box-shadow:none}
+.win.hc .orb,.win.hc .sun,.win.hc .logo,.win.hc .empty .orbit i{background:#75e9fc!important;box-shadow:none!important}
+.win.hc .track .past{background:transparent;border-bottom:2px solid #a6a6a6}
+.win.hc .over{background:repeating-linear-gradient(-45deg,#ffff00 0 2px,transparent 2px 10px)}
+.win.hc *{text-shadow:none}
+.view>*{zoom:var(--tz,1)}
+.win[data-mode=error] #view-nomi .answer,.win[data-mode=error] #replay{display:none}
+</style>
+</head>
+<body>
+<div class="tools" role="toolbar" aria-label="Réglages de la démo">
+  <div class="grp" data-grp="view"><span>Vue</span><button data-v="today" aria-pressed="true">Aujourd'hui</button><button data-v="board">Tableau</button><button data-v="nomi">Nomi</button><button data-v="focus">Focus</button><button data-v="routines">Routines</button><button data-v="transcription">Transcription</button><button data-v="settings">Réglages</button><button data-v="welcome">Accueil</button></div>
+  <div class="grp" data-grp="theme"><span>Thème</span><button data-v="light" aria-pressed="true">Clair</button><button data-v="dark">Sombre</button></div>
+  <div class="grp" data-grp="size"><span>Écran</span><button data-v="wide" aria-pressed="true">Grand</button><button data-v="medium">14 pouces</button><button data-v="compact">13 pouces</button></div>
+  <div class="grp"><span>Heure</span><input id="hour" type="range" min="7" max="20" step="0.0833" value="11.5" aria-label="Heure de la journée"><output id="hourOut">11 h 30</output><button id="play" aria-pressed="false">Jouer la journée</button></div>
+  <div class="grp" data-grp="nomi"><span>Nomi</span><button data-v="repos" aria-pressed="true">Au repos</button><button data-v="reflechit">Réfléchit</button><button data-v="propose">Propose</button><button data-v="verifie">Vérifié</button></div>
+  <div class="grp" data-grp="lang"><span>Langue</span><button data-v="fr" aria-pressed="true">Français</button><button data-v="ar">العربية</button></div>
+  <div class="grp" data-grp="mode"><span>États</span><button data-v="normal" aria-pressed="true">Normal</button><button data-v="empty">Vide</button><button data-v="error">Erreurs</button></div>
+  <div class="grp"><button id="reduce" aria-pressed="false">Mouvement réduit</button><button id="hcBtn" aria-pressed="false">Contraste élevé</button></div>
+</div>
+<div class="stage" id="stage">
+<div class="win wide" id="win" data-nomi="repos" data-mode="normal" dir="ltr" lang="fr">
+  <div class="daylight"></div><div class="lisiere"></div><div class="lisiere-glow"></div>
+  <div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="wTitle" hidden><div class="wbox" id="wbox"></div></div>
+
+  <header class="titlebar">
+    <span class="logo" aria-hidden="true"></span><b style="color:var(--ink);font-weight:600">Nomi</b>
+    <span class="presence" role="status"><i></i><span id="presenceText">Nomi est au repos</span></span>
+    <span class="local"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Sur cet ordinateur · hors ligne</span>
+    <span class="caption" aria-hidden="true"><span><svg viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor"/></svg></span><span><svg viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg></span><span><svg viewBox="0 0 10 10"><path d="M0 0l10 10M10 0 0 10" stroke="currentColor"/></svg></span></span>
+  </header>
+  <div class="body">
+    <nav class="rail" aria-label="Navigation">
+      <span class="nav-light" id="navLight" aria-hidden="true"></span>
+      <button class="nav" data-view="today" data-tip="Aujourd'hui" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></svg><span>Aujourd'hui</span><kbd>Ctrl 1</kbd></button>
+      <button class="nav" data-view="board" data-tip="Tableau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg><span>Tableau</span><kbd>Ctrl 2</kbd></button>
+      <button class="nav" data-view="nomi" data-tip="Nomi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3c.6 4.2 2.8 6.4 7 7-4.2.6-6.4 2.8-7 7-.6-4.2-2.8-6.4-7-7 4.2-.6 6.4-2.8 7-7z"/></svg><span>Nomi</span><kbd>Ctrl 3</kbd></button>
+      <button class="nav" data-view="focus" data-tip="Focus écran"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Focus écran</span><kbd>Ctrl 4</kbd></button>
+      <button class="nav" data-view="routines" data-tip="Routines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"/></svg><span>Routines</span><kbd>Ctrl 5</kbd></button>
+      <button class="nav" data-view="transcription" data-tip="Transcription"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Transcription</span><kbd>Ctrl 6</kbd></button>
+      <span class="sep"></span>
+      <button class="nav" data-view="settings" data-tip="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Réglages</span></button>
+    </nav>
+    <main class="main" id="main">
+      <section class="view" id="view-today" aria-labelledby="greet"><div class="alert" data-when="error" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"/></svg><div class="grow"><b>L’agenda Outlook n’a pas pu être lu depuis 10 h 12</b>Le fil du jour peut manquer des réunions. Nomi ne propose rien tant que l’agenda n’est pas relu.</div><button class="btn">Réessayer</button></div>
+        <div class="today-head"><div><h1 id="greet">Bonjour, Ian</h1><p class="sub" id="state"></p></div><div class="date">Lundi 30 novembre</div></div>
+        <div class="today-grid">
+          <article class="hero" id="hero" aria-live="polite">
+            <svg class="check" id="check" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="22" cy="22" r="20" stroke-width="2" opacity=".35"/><path d="M13 23l6 6 12-13"/></svg>
+            <div class="hero-in" id="heroIn"></div>
+          </article>
+          <aside class="card later" aria-labelledby="h-later"><h3 id="h-later">Ensuite</h3><ul id="later"></ul></aside>
+        </div>
+        <div class="figures" id="figures"></div>
+        <section class="card fil" id="fil" aria-labelledby="h-fil">
+          <div class="fil-head"><h2 id="h-fil">Le fil du jour</h2><span class="muted" id="filNote">Survolez un moment pour le détail.</span></div>
+          <div class="track" id="track" role="list" aria-label="Plan de la journée"></div>
+          <div class="legend" aria-hidden="true"><span><i style="background:var(--surface-2);border-left:3px solid var(--braise)"></i>Tâche</span><span><i style="background:var(--meet)"></i>Réunion</span><span><i style="background:var(--mousse-soft)"></i>Pause</span><span><i style="background:repeating-linear-gradient(-45deg,var(--ambre-soft) 0 3px,transparent 3px 6px);outline:1px solid var(--ambre)"></i>Au-delà de votre journée</span></div>
+        </section>
+      </section>
+      <section class="view" id="view-board" aria-labelledby="h-board" hidden>
+        <div class="board-head"><div><h1 id="h-board">Tableau</h1><p class="sub">Glissez une carte, ou utilisez Alt + flèche gauche ou droite.</p></div><span class="muted mono" id="boardCount"></span></div>
+        <div class="lanes" id="lanes"></div>
+      </section>
+      <section class="view" id="view-nomi" aria-labelledby="h-nomi" hidden><div class="alert" data-when="error" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"/></svg><div class="grow"><b>Qwen3 8B n’a pas pu démarrer : mémoire insuffisante</b>2,1 Go libres, il en faut environ 5. Fermez des applications, ou passez au niveau Rapide, qui demande moins de mémoire.</div><button class="btn">Réessayer</button><button class="btn ghost">Passer en Rapide</button></div>
+        <div class="nomi">
+          <div class="history" aria-label="Historique">
+            <h3>Cette semaine</h3>
+            <button class="on">Heures libres cette semaine</button><button>Résumé de la note Lumen</button><button>Plan pour l'atelier</button><button>Relire la section Impact</button>
+          </div>
+          <div class="convo">
+            <h1 id="h-nomi" class="sr">Nomi</h1>
+            <div class="bubble-me">Combien d'heures de travail libre me reste-t-il cette semaine, si je garde une heure de pause par jour ?</div>
+            <article class="answer glass" aria-live="polite">
+              <div class="who"><span class="orb" aria-hidden="true"></span>Nomi<span class="muted">Qwen3 8B · sur cet ordinateur</span></div>
+              <div class="steps" id="steps"></div>
+              <div class="reply" id="reply">
+                Il vous reste
+                <div><button class="proof" id="proof" aria-expanded="false" aria-controls="calc"><span class="big">11 h 30</span></button><span class="proof-note" id="proofNote" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.5l3 3 7-7"/></svg>Vérifié deux fois · voir le calcul</span></div>
+                de travail libre cette semaine, pauses comprises. Le jeudi est le jour le plus dégagé : 4 h d'un seul tenant.
+                <div class="calc closed" id="calc"><div>
+                  Temps de travail&nbsp;&nbsp;5 j × 8 h ........ 40 h 00<br>
+                  Pauses&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;5 j × 1 h ........ − 5 h 00<br>
+                  Réunions&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;12 dans l'agenda .. − 23 h 30<br>
+                  <span class="res">Libre ............................ 11 h 30</span><br>
+                  <span class="muted">Contre-calcul indépendant : 40 − 5 − 23,5 = 11,5 ✓</span>
+                </div></div>
+              </div>
+            </article>
+            <div class="composer"><button class="pill" aria-pressed="true">Auto</button><button class="pill" aria-pressed="false">Rapide</button><button class="pill" aria-pressed="false">Appliqué</button><button class="pill" aria-pressed="false">Profond</button><span style="flex:1"></span><button class="btn ghost" id="replay" style="padding:5px 10px;font-size:12px">Rejouer la réponse</button></div>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-focus" aria-labelledby="h-focus" hidden><div class="alert" data-when="error" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"/></svg><div class="grow"><b>La fenêtre partagée a été fermée</b>Nomi ne voit plus rien. Choisissez une autre fenêtre, ou continuez l’appel sans partage.</div><button class="btn">Choisir une fenêtre</button></div>
+        <div class="focus" id="focus">
+          <div class="beam" aria-hidden="true"></div>
+          <div class="focus-head"><div><h1 id="h-focus">Focus écran</h1><p class="sub">Nomi regarde la fenêtre que vous partagez, et seulement elle. Rien ne quitte cet ordinateur.</p></div><span style="flex:1"></span><button class="btn ghost" id="toggleModel" aria-pressed="false" style="font-size:12px;padding:6px 10px">Simuler : modèle de vision absent</button></div>
+          <div class="shared">
+            <div class="bar"><i></i><i></i><i></i>&nbsp;Dossier Red Dot — section Impact.docx</div>
+            <span class="live">En direct</span>
+            <div class="doc"><div class="t"></div><div class="l" style="width:92%"></div><div class="l" style="width:88%"></div><div class="l" style="width:95%"></div><div class="l" id="hl" style="width:70%"></div><div class="l" style="width:84%"></div><div class="l" style="width:90%;margin-top:14px"></div><div class="l" style="width:76%"></div><div class="l" style="width:93%"></div><div class="l" style="width:60%"></div></div>
+          </div>
+          <aside class="call glass" aria-labelledby="h-call">
+            <h2 id="h-call" style="font-size:var(--t-body)">Appel avec Nomi</h2>
+            <div class="ring"><svg viewBox="0 0 132 132"><circle class="bgc" cx="66" cy="66" r="60"/><circle class="fgc" id="ringFg" cx="66" cy="66" r="60"/></svg><div><span><span id="ringTime">25:00</span><small>de Focus</small></span></div></div>
+            <div class="transcript" id="transcript" aria-live="polite"><p class="muted">Nomi vous écoute dès le début de l'appel. Parlez, ou écrivez dans la barre du bas.</p></div>
+            <div class="need" id="need" hidden>Gemma 4 n'est pas encore sur cet ordinateur : sans lui, Nomi ne peut pas voir l'écran.</div>
+            <div class="controls" id="callIdle"><button class="btn primary" id="callMain" style="width:100%;justify-content:center">Commencer l'appel</button></div>
+            <div class="controls" id="callLive" hidden>
+              <button class="btn round" aria-label="Couper le micro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+              <button class="btn round" aria-label="Changer de fenêtre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8"/></svg></button>
+              <button class="btn round end" id="callEnd" aria-label="Terminer l'appel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            </div>
+          </aside>
+          <div class="others" aria-label="Autres fenêtres"><div><b>Courrier</b>3 non lus</div><div><b>Agenda</b>Atelier design à 14 h</div><div><b>Navigateur</b>red-dot.org</div></div>
+        </div>
+      </section>
+      <section class="view" id="view-routines" aria-labelledby="h-rout" hidden>
+        <div class="board-head"><div><h1 id="h-rout">Routines</h1><p class="sub">Décrivez une habitude en une phrase. Nomi la découpe en déclencheur et en étapes, et rien ne tourne sans votre accord.</p></div></div>
+        <div class="hero composer-card">
+          <div class="eyebrow"><i></i>Nouvelle routine</div>
+          <textarea id="rtext" aria-label="Phrase de la routine" spellcheck="false">Chaque lundi à 9 h, ouvrir l'agenda puis résumer les courriels de la semaine</textarea>
+          <div class="chips" id="rchips" aria-live="polite"></div>
+          <div class="actions"><button class="btn primary" id="rcreate">Créer la routine</button><button class="btn ghost" id="rexample">Autre exemple</button></div>
+        </div>
+        <div class="rlist" id="rlist" data-when="filled">
+          <div class="card routine"><div class="grow"><b>Début de journée</b><span class="muted">Quand j'ouvre ma session avant 9 h · ouvrir l'agenda, trier les courriels · prochaine : demain 8 h 30</span></div><button class="switch" role="switch" aria-checked="true" aria-label="Activer Début de journée"></button></div>
+          <div class="card routine"><div class="grow"><b>Après une réunion</b><span class="muted">Quand une réunion de l'agenda se termine · résumer la transcription, proposer les tâches</span></div><button class="switch" role="switch" aria-checked="true" aria-label="Activer Après une réunion"></button></div>
+          <div class="card routine off"><div class="grow"><b>Fin de semaine</b><span class="muted">Chaque vendredi à 17 h · bilan de la semaine, préparer lundi</span></div><button class="switch" role="switch" aria-checked="false" aria-label="Activer Fin de semaine"></button></div>
+        </div>
+        <div class="card empty" data-when="empty" style="margin-top:var(--gap)"><span class="orbit"><i></i></span><h3>Aucune routine pour l'instant</h3>Écrivez une phrase ci-dessus, par exemple « chaque vendredi à 17 h, faire le bilan de la semaine ».</div>
+      </section>
+      <section class="view" id="view-transcription" aria-labelledby="h-trans" hidden>
+        <div class="board-head"><div><h1 id="h-trans">Transcription</h1><p class="sub">Whisper transcrit sur cet ordinateur. Rien n'est envoyé, et l'audio est effacé après la transcription.</p></div></div>
+        <div class="alert" data-when="error" role="alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2 21h20L12 3zM12 10v5M12 18v.5"/></svg><div class="grow"><b>Aucun micro trouvé</b>Branchez un micro, ou choisissez-en un dans les paramètres de son de Windows. Vous pouvez aussi importer un fichier audio.</div><button class="btn">Réessayer</button><button class="btn ghost">Importer un fichier</button></div>
+        <div class="hero rec" data-when="ok">
+          <button class="recbtn" id="recbtn" aria-pressed="false" aria-label="Commencer l'enregistrement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <div><div class="eyebrow"><i></i><span id="recState">Prêt à transcrire · Point équipe du lundi</span></div><div class="wave" id="wave" aria-hidden="true"></div>
+          <div class="actions"><button class="btn" id="tsum">Résumer</button><button class="btn" id="ttasks">Extraire les tâches</button></div></div>
+        </div>
+        <div class="card lines" id="lines" data-when="filled" style="padding:8px">
+          <div class="line"><span class="mono">00:04</span><b>Léa</b><span>On commence par la note pour Lumen, elle part jeudi.</span></div>
+          <div class="line"><span class="mono">00:11</span><b>Ian</b><span>Je la relis demain matin, et <mark>j'envoie la version finale jeudi avant midi</mark>.</span></div>
+          <div class="line"><span class="mono">00:19</span><b>Léa</b><span>Parfait. <mark>Il faut aussi réserver la salle pour l'atelier</mark> de la semaine prochaine.</span></div>
+        </div>
+        <div class="card empty" data-when="empty" style="margin-top:var(--gap)"><span class="orbit"><i></i></span><h3>Pas encore de transcription</h3>Appuyez sur le bouton rond pour transcrire une réunion. Nomi repère ensuite les engagements pris.</div>
+      </section>
+      <section class="view" id="view-settings" aria-labelledby="h-set" hidden>
+        <div class="board-head"><div><h1 id="h-set">Réglages</h1><p class="sub">Tout ce que Nomi sait et fait reste sur cet ordinateur.</p></div></div>
+        <div class="settings">
+          <nav class="snav" aria-label="Sections des réglages"><a href="#s-a11y">Accessibilité</a><a href="#s-models">Nomi et modèles</a><a href="#s-lang">Langue</a><a href="#s-priv">Confidentialité</a></nav>
+          <div>
+            <section class="sgroup" id="s-a11y"><h2>Accessibilité</h2><div class="card">
+              <div class="srow"><div class="grow"><b>Mouvement réduit</b><span class="muted">Remplace les ressorts par des fondus courts. Suit aussi le réglage de Windows.</span></div><button class="switch" role="switch" id="sReduce" aria-checked="false" aria-label="Mouvement réduit"></button></div>
+              <div class="srow"><div class="grow"><b>Contraste élevé</b><span class="muted">Utilise les couleurs du thème de contraste de Windows et retire le verre et la lumière.</span></div><button class="switch" role="switch" id="sHc" aria-checked="false" aria-label="Contraste élevé"></button></div>
+              <div class="srow"><div class="grow"><b>Taille du texte</b><span class="muted">S'ajoute à la mise à l'échelle de Windows.</span></div><input type="range" id="sText" min="90" max="130" step="5" value="100" aria-label="Taille du texte"><span class="mono" id="sTextOut" style="min-width:44px">100 %</span></div>
+              <div class="srow"><div class="grow"><b>Sons discrets</b><span class="muted">Trois sons très courts : proposition, tâche terminée, fin de Focus.</span></div><button class="switch" role="switch" aria-checked="false" aria-label="Sons discrets"></button></div>
+            </div></section>
+            <section class="sgroup" id="s-models"><h2>Nomi et modèles</h2><div class="card">
+              <div class="srow"><div class="grow"><b>Qwen3 8B · raisonnement</b><span class="muted">Prêt · environ 2,4 Go de mémoire pendant une conversation</span></div><span style="color:var(--mousse)">●</span></div>
+              <div class="srow"><div class="grow"><b>Gemma 4 · lecture des images et de l'écran</b><span class="muted">Prêt</span></div><span style="color:var(--mousse)">●</span></div>
+              <div class="srow"><div class="grow"><b>Whisper · transcription</b><span class="muted">Prêt</span></div><span style="color:var(--mousse)">●</span></div>
+              <div class="srow"><div class="grow"><b>Niveau par défaut</b><span class="muted">Auto choisit le niveau selon la question.</span></div><button class="pill" aria-pressed="true">Auto</button><button class="pill" aria-pressed="false">Rapide</button><button class="pill" aria-pressed="false">Profond</button></div>
+            </div></section>
+            <section class="sgroup" id="s-lang"><h2>Langue</h2><div class="card">
+              <div class="srow"><div class="grow"><b>Langue de l'interface</b><span class="muted">15 langues. L'arabe passe toute l'interface de droite à gauche.</span></div><button class="pill" data-lang="fr" aria-pressed="true">Français</button><button class="pill" data-lang="ar" aria-pressed="false">العربية</button></div>
+            </div></section>
+            <section class="sgroup" id="s-priv"><h2>Confidentialité</h2><div class="card">
+              <div class="srow"><div class="grow"><b>Données locales</b><span class="muted">184 Mo, chiffrées pour votre session Windows. Aucune n'a quitté cet ordinateur.</span><div class="meter"><i style="width:18%"></i></div></div></div>
+              <div class="srow" id="delRow"><div class="grow"><b>Supprimer les données</b><span class="muted">Tâches, routines, transcriptions et historique. Les modèles sont conservés.</span></div><button class="btn danger" id="delBtn">Supprimer…</button></div>
+            </div></section>
+          </div>
+        </div>
+      </section>
+      <div class="command glass" role="search">
+        <span class="orb" aria-hidden="true"></span>
+        <input id="cmd" placeholder="Demander à Nomi, ou ajouter une tâche : « appeler Léa demain après le déjeuner »" aria-label="Demander à Nomi ou ajouter une tâche">
+        <kbd>Ctrl K</kbd>
+      </div>
+      <div id="toastHost"></div>
+    </main>
+  </div>
+  <div class="sr" aria-live="polite" id="live"></div>
+</div>
+</div>
+<p class="hint">Démo de la direction « Clairière », limitée aux effets que WinUI 3 sait rendre (Mica, Acrylic, lumières et ressorts de Composition). Réglez l'heure pour voir la lumière et le fil du jour suivre la journée, ou lancez « Jouer la journée » : vers 13 h, Nomi propose de déplacer une tâche.</p>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const win=$('#win'),stage=$('#stage'),live=$('#live');
+const S={lang:'fr',mode:'normal',view:'today',size:'wide',hour:11.5,nomi:'repos',done:new Set(),moved:false,proposed:false,heroId:null,scale:1};
+const SIZES={wide:[1440,900],medium:[1280,800],compact:[1128,752]};
+const DAY_END=17.5,T0=8,T1=19;
+const SEGS=[
+ {id:'c1',s:8.5,e:9,t:'task',title:'Trier les courriels',proj:'Boîte de réception'},
+ {id:'c2',s:9,e:10.5,t:'task',title:'Rédiger la note de synthèse',proj:'Client Atelier Lumen'},
+ {id:'m1',s:10.5,e:11,t:'meet',title:'Point équipe',proj:'Visio'},
+ {id:'c3',s:11,e:12.25,t:'task',title:'Relire le dossier Red Dot',proj:'Red Dot 2027'},
+ {id:'b1',s:12.25,e:13.25,t:'break',title:'Déjeuner'},
+ {id:'c4',s:13.25,e:14,t:'task',title:"Préparer l'atelier",proj:'Atelier design'},
+ {id:'m2',s:14,e:15,t:'meet',title:'Atelier design',proj:'Salle Lumière'},
+ {id:'c5',s:15,e:16.25,t:'task',title:'Corriger les maquettes',proj:'Nomi'},
+ {id:'b2',s:16.25,e:16.5,t:'break',title:'Pause'},
+ {id:'c6',s:16.5,e:18,t:'task',title:'Plan de la semaine',proj:'Organisation'}];
+const DRAFTS={c1:'Nomi a trié 23 messages : 3 demandent une réponse aujourd\u2019hui.',c2:'Nomi a préparé un plan en 3 parties à partir de vos notes de lundi.',c3:'Nomi a relevé 2 passages trop longs dans la section Impact.',c4:'Nomi a rassemblé les maquettes et les questions ouvertes dans un seul document.',c5:'Nomi a listé les 6 retours de l\u2019atelier, du plus rapide au plus long.',c6:'Nomi propose de commencer par les 3 échéances de jeudi.'};
+const p2=n=>String(n).padStart(2,'0');
+const fmt=h=>{const m=Math.round(h*60);return S.lang==='ar'?`${Math.floor(m/60)}:${p2(m%60)}`:`${Math.floor(m/60)} h ${p2(m%60)}`};
+const dur=h=>{const m=Math.round(h*60);return S.lang==='ar'?(m<60?`${m} د`:`${Math.floor(m/60)} س${m%60?' '+(m%60)+' د':''}`):m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?' '+p2(m%60):''}`};
+const pct=h=>((h-T0)/(T1-T0)*100)+'%';
+const say=t=>{live.textContent='';setTimeout(()=>live.textContent=t,30)};
+const segs=()=>S.mode==='empty'?[]:SEGS.filter(s=>!(S.moved&&s.id==='c6'));
+const isDone=s=>s.t==='task'&&(S.done.has(s.id)||s.e<=S.hour);
+
+/* ressorts : linear() calculé depuis l'amortissement et la raideur (mêmes valeurs que les jetons WinUI) */
+function spring(z,k){const w=Math.sqrt(k),wd=w*Math.sqrt(Math.max(1e-6,1-z*z)),T=Math.log(1/0.002)/(z*w);
+ const f=t=>z<1?1-Math.exp(-z*w*t)*(Math.cos(wd*t)+(z*w/wd)*Math.sin(wd*t)):1-Math.exp(-w*t)*(1+w*t);
+ const pts=[];for(let i=0;i<=48;i++)pts.push(+f(T*i/48).toFixed(4));pts[48]=1;return [`linear(${pts.join(',')})`,Math.round(T*1000)+'ms']}
+if(CSS.supports('transition-timing-function','linear(0,1)')){
+ for(const [n,z,k] of [['small',.6,800],['default',.8,380],['large',.85,200]]){const [l,d]=spring(z,k);document.documentElement.style.setProperty('--sp-'+n,l);document.documentElement.style.setProperty('--sp-'+n+'-d',d)}}
+
+/* lumière du jour */
+const SKY=[[7,.82,.09,35,.6],[9,.93,.07,80,.5],[12,.97,.05,95,.42],[16,.9,.1,75,.5],[18,.8,.14,55,.62],[20,.55,.1,285,.55]];
+function daylight(h){let i=0;while(i<SKY.length-2&&h>SKY[i+1][0])i++;const a=SKY[i],b=SKY[i+1],t=Math.min(1,Math.max(0,(h-a[0])/(b[0]-a[0])));
+ const L=a[1]+(b[1]-a[1])*t,C=a[2]+(b[2]-a[2])*t;let H=a[3]+(((b[3]-a[3]+540)%360)-180)*t;const A=a[4]+(b[4]-a[4])*t;
+ win.style.setProperty('--sun',`oklch(${L.toFixed(3)} ${C.toFixed(3)} ${((H+360)%360).toFixed(1)})`);win.style.setProperty('--sun-a',A.toFixed(2));
+ win.style.setProperty('--sun-x',((h-7)/13*100).toFixed(1)+'%')}
+
+function press(grp,v){$$(`.tools [data-grp=${grp}] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+function fit(){const [w,h]=SIZES[S.size];const s=Math.min(1,(innerWidth-24)/w);S.scale=s;win.style.width=w+'px';win.style.height=h+'px';win.style.transform=`scale(${s})`;stage.style.width=w*s+'px';stage.style.height=h*s+'px';moveLight()}
+function setSize(v){S.size=v;win.classList.remove('wide','medium','compact');win.classList.add(v);press('size',v);fit();setTimeout(moveLight,50)}
+function setTheme(v){win.classList.toggle('dark',v==='dark');press('theme',v)}
+const NOMI_TXT={repos:'Nomi est au repos',reflechit:'Nomi réfléchit',propose:'Nomi vous propose quelque chose',verifie:'Calcul vérifié deux fois'};
+let nomiTimer;
+function setNomi(v,{auto=true}={}){clearTimeout(nomiTimer);S.nomi=v;win.dataset.nomi=v;press('nomi',v);$('#presenceText').textContent=nomiTxt(v);
+ if(v==='propose'&&S.view==='today'&&!S.moved)showGalet();
+ if(v==='verifie'&&auto)nomiTimer=setTimeout(()=>setNomi('repos'),1800)}
+function moveLight(){const b=$(`.nav[data-view=${S.view}]`);if(b)$('#navLight').style.transform=`translateY(${b.offsetTop}px)`}
+function setView(v){if(v==='welcome'){openWelcome();return}if(!$('#view-'+v))return;S.view=v;$$('.view').forEach(x=>x.hidden=x.id!=='view-'+v);$$('.nav').forEach(b=>b.toggleAttribute('aria-current',b.dataset.view===v));
+ $$('.nav[aria-current]').forEach(b=>b.setAttribute('aria-current','page'));press('view',v);moveLight();
+ if(v!=='today')hideGalet(true);if(v==='today'&&S.nomi==='propose'&&!S.moved)showGalet();if(v==='nomi')playNomi();win.classList.toggle('focusing',v==='focus'&&$('#focus').classList.contains('on'))}
+/* ---------- Aujourd'hui ---------- */
+function setHour(h,{silent=false}={}){const prev=S.hour;S.hour=h;$('#hour').value=h;$('#hourOut').textContent=fmt(h);daylight(h);renderToday();
+ if(!silent&&prev<13&&h>=13&&!S.moved&&!S.proposed){S.proposed=true;setNomi('reflechit');setTimeout(()=>setNomi('propose'),1400)}}
+/* ---------- Toast et galet ---------- */
+let toastTimer;
+function toast(msg,undo){clearTimeout(toastTimer);const host=$('#toastHost');host.innerHTML=`<div class="toast glass" role="status"><span class="ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.5l3 3 7-7"/></svg></span><span>${msg}</span>${undo?'<button class="btn">Annuler</button>':''}</div>`;
+ if(undo)host.querySelector('.btn').onclick=()=>{undo();host.innerHTML=''};say(msg);toastTimer=setTimeout(()=>host.innerHTML='',5200)}
+function hideGalet(now){const g=$('#galet');if(!g)return;if(now){g.remove();return}g.classList.add('away');setTimeout(()=>g.remove(),380)}
+/* ---------- Tableau ---------- */
+const LANES=[['todo','À faire'],['doing','En cours'],['wait','En attente'],['done','Fait']];
+const CARDS={todo:[['Corriger les maquettes','1 h 15','aujourd\u2019hui','Nomi'],["Préparer l'atelier",'45 min','13 h 15','Atelier design'],['Plan de la semaine','1 h 30','demain','Organisation']],
+ doing:[['Relire le dossier Red Dot','1 h 15','12 h 15','Red Dot 2027']],wait:[['Retour de Léa sur la note','—','relance jeudi','Client Atelier Lumen']],
+ done:[['Rédiger la note de synthèse','1 h 30','fait','Client Atelier Lumen'],['Trier les courriels','30 min','fait','Boîte de réception']]};
+function buildBoard(){$('#lanes').innerHTML=LANES.map(([k,n])=>`<section class="lane" data-lane="${k}" aria-label="${n}"><h3>${n} <span class="mono">${CARDS[k].length}</span></h3><div role="list">${(S.mode==='empty'?`<p class="muted" style="font-size:12px;padding:8px 6px;margin:0">${k==='todo'?'Tapez une tâche dans la barre du bas, elle arrivera ici.':'Rien ici pour l’instant.'}</p>`:CARDS[k].map(c=>card(c,k)).join(''))}</div></section>`).join('');countLanes()}
+const card=(c,k)=>`<div class="tcard ${k==='done'?'done-card':''}" tabindex="0" role="listitem" aria-label="${c[0]}"><b>${c[0]}</b><div class="meta"><span><b style="display:inline;font:500 12px var(--mono)">${c[1]}</b></span><span>${c[2]}</span></div><span class="tag">${c[3]}</span></div>`;
+function countLanes(){$$('.lane').forEach(l=>l.querySelector('h3 .mono').textContent=l.querySelectorAll('.tcard').length);$('#boardCount').textContent=$$('.tcard').length+' cartes'}
+function dropInto(cardEl,lane,before){const list=lane.querySelector('[role=list]');before?list.insertBefore(cardEl,before):list.appendChild(cardEl);cardEl.classList.toggle('done-card',lane.dataset.lane==='done');countLanes()}
+let drag=null;
+$('#lanes').addEventListener('pointerdown',e=>{const c=e.target.closest('.tcard');if(!c||e.button)return;drag={c,x:e.clientX,y:e.clientY,on:false};c.setPointerCapture(e.pointerId)});
+$('#lanes').addEventListener('pointermove',e=>{if(!drag)return;const d=drag,wr=win.getBoundingClientRect(),k=S.scale;
+ if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<5)return;d.on=true;const r=d.c.getBoundingClientRect();d.dx=(e.clientX-r.left)/k;d.dy=(e.clientY-r.top)/k;
+  d.g=d.c.cloneNode(true);d.g.classList.add('drag');Object.assign(d.g.style,{position:'absolute',width:r.width/k+'px',margin:0});win.appendChild(d.g);d.c.classList.add('ghost-slot')}
+ d.g.style.left=(e.clientX-wr.left)/k-d.dx+'px';d.g.style.top=(e.clientY-wr.top)/k-d.dy+'px';
+ const under=document.elementFromPoint(e.clientX,e.clientY),lane=under&&under.closest('.lane');$$('.lane').forEach(l=>l.classList.toggle('hot',l===lane));
+ if(lane){const before=[...lane.querySelectorAll('.tcard:not(.ghost-slot)')].find(x=>{const r=x.getBoundingClientRect();return e.clientY<r.top+r.height/2});dropInto(d.c,lane,before)}});
+const endDrag=()=>{if(!drag)return;const d=drag;drag=null;if(!d.on)return;const lane=d.c.closest('.lane');$$('.lane').forEach(l=>l.classList.remove('hot'));
+ const r=d.c.getBoundingClientRect(),wr=win.getBoundingClientRect(),k=S.scale;d.g.style.transition='left var(--sp-default-d) var(--sp-default),top var(--sp-default-d) var(--sp-default),transform var(--sp-small-d) var(--sp-small)';
+ d.g.style.left=(r.left-wr.left)/k+'px';d.g.style.top=(r.top-wr.top)/k+'px';d.g.style.transform='none';
+ setTimeout(()=>{d.g.remove();d.c.classList.remove('ghost-slot')},260);say(`${d.c.getAttribute('aria-label')} : ${lane.getAttribute('aria-label')}`)};
+$('#lanes').addEventListener('pointerup',endDrag);$('#lanes').addEventListener('pointercancel',endDrag);
+$('#lanes').addEventListener('keydown',e=>{const c=e.target.closest('.tcard');if(!c||!e.altKey||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();
+ const ls=$$('.lane'),i=ls.indexOf(c.closest('.lane')),j=i+(e.key==='ArrowRight'^win.dir==='rtl'?1:-1);if(j<0||j>=ls.length)return;
+ dropInto(c,ls[j],ls[j].querySelector('.tcard'));c.focus();ls[j].classList.add('hot');setTimeout(()=>ls[j].classList.remove('hot'),400);say(`${c.getAttribute('aria-label')} déplacée dans ${ls[j].getAttribute('aria-label')}`)});
+
+/* ---------- Nomi ---------- */
+let nomiRun=0;
+function playNomi(){if(S.mode==='error'){setNomi('erreur');return}const run=++nomiRun,st=$('#steps'),rep=$('#reply'),pr=$('#proof');st.innerHTML='';rep.classList.remove('on');pr.classList.remove('on');$('#proofNote').hidden=true;$('#calc').classList.add('closed');pr.setAttribute('aria-expanded','false');
+ setNomi('reflechit');const steps=['Lire l\u2019agenda de la semaine','Poser le calcul','Vérifier avec le moteur exact'];
+ steps.forEach((t,i)=>setTimeout(()=>{if(run!==nomiRun)return;st.querySelectorAll('.step').forEach(x=>x.classList.add('ok'));st.insertAdjacentHTML('beforeend',`<span class="step"><i></i>${t}</span>`)},300+i*800));
+ setTimeout(()=>{if(run!==nomiRun)return;st.querySelectorAll('.step').forEach(x=>x.classList.add('ok'));rep.classList.add('on');
+  setTimeout(()=>{if(run!==nomiRun)return;pr.classList.add('on');$('#proofNote').hidden=false;setNomi('verifie')},450)},300+steps.length*800)}
+$('#proof').onclick=()=>{const c=$('#calc'),o=c.classList.toggle('closed');$('#proof').setAttribute('aria-expanded',!o)};
+$('#proofNote').onclick=()=>$('#proof').click();$('#replay').onclick=playNomi;
+$$('.pill').forEach(p=>p.onclick=()=>$$('.pill').forEach(x=>x.setAttribute('aria-pressed',x===p)));
+/* ---------- Focus : le faisceau ---------- */
+let callT,callLines=[],modelMissing=false,downloading=false;
+function setModel(missing){modelMissing=missing;$('#toggleModel').setAttribute('aria-pressed',missing);$('#need').hidden=!missing;$('#callMain').textContent=missing?'Télécharger Gemma 4':'Commencer l\u2019appel'}
+$('#toggleModel').onclick=()=>{if(!downloading)setModel(!modelMissing)};
+$('#callMain').onclick=()=>{if(downloading)return;if(modelMissing){downloading=true;let p=0;const b=$('#callMain');const t=setInterval(()=>{p+=4;b.textContent=`Téléchargement… ${p} %`;b.style.background=`linear-gradient(90deg,var(--braise-hi) ${p}%,var(--braise) ${p}%)`;
+  if(p>=100){clearInterval(t);downloading=false;b.style.background='';setModel(false);say('Gemma 4 est prêt. Vous pouvez commencer l\u2019appel.')}},70);return}startCall()};
+function startCall(){const f=$('#focus');f.classList.add('on');win.classList.add('focusing');$('#callIdle').hidden=true;$('#callLive').hidden=false;const tr=$('#transcript');tr.innerHTML='';
+ let left=25*60;const fg=$('#ringFg');callT=setInterval(()=>{left-=6;if(left<=0)left=0;$('#ringTime').textContent=`${p2(Math.floor(left/60))}:${p2(left%60)}`;fg.style.strokeDashoffset=377*(1-left/1500)},1000);
+ const lines=[[600,'<b>Vous</b> — Est-ce que la section Impact est claire ?','reflechit'],[2400,'<b>Nomi</b> — Le quatrième paragraphe répète l\u2019idée du premier. Je le surligne dans votre document.','hl'],[5200,'<b>Nomi</b> — Voulez-vous une version plus courte ? Je n\u2019écris rien sans votre accord.','repos']];
+ callLines=lines.map(([t,h,a])=>setTimeout(()=>{tr.insertAdjacentHTML('beforeend',`<p>${h}</p>`);if(a==='hl'){$('#hl').classList.add('hl');setNomi('propose')}else setNomi(a)},t))}
+function endCall(){clearInterval(callT);callLines.forEach(clearTimeout);$('#focus').classList.remove('on');win.classList.remove('focusing');$('#callIdle').hidden=false;$('#callLive').hidden=true;$('#hl').classList.remove('hl');
+ $('#ringTime').textContent='25:00';$('#ringFg').style.strokeDashoffset=0;setNomi('repos');toast('Appel terminé · le résumé est dans Aujourd\u2019hui')}
+$('#callEnd').onclick=endCall;
+
+/* ---------- Reflet qui suit le pointeur ---------- */
+win.addEventListener('pointermove',e=>{const el=e.target.closest('.btn,.glass');if(!el)return;const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)/S.scale+'px');el.style.setProperty('--my',(e.clientY-r.top)/S.scale+'px')});
+
+/* ---------- Journée en accéléré ---------- */
+let playRaf=null;
+function play(){const b=$('#play');if(playRaf){cancelAnimationFrame(playRaf);playRaf=null;b.setAttribute('aria-pressed','false');b.textContent='Jouer la journée';return}
+ if(S.hour>=19){S.done.clear();S.moved=false;S.proposed=false;hideGalet(true);setNomi('repos');setHour(7.5,{silent:true})}
+ if(S.view!=='today')setView('today');b.setAttribute('aria-pressed','true');b.textContent='Pause';let last=performance.now();
+ const step=now=>{const dt=(now-last)/1000;last=now;const pause=S.nomi==='propose'||S.nomi==='reflechit';if(!pause)setHour(Math.min(19,S.hour+dt*0.55));
+  if(S.hour>=19){playRaf=null;b.setAttribute('aria-pressed','false');b.textContent='Jouer la journée';return}playRaf=requestAnimationFrame(step)};playRaf=requestAnimationFrame(step)}
+$('#play').onclick=play;
+
+/* ---------- Langue : français ou arabe (droite à gauche) ---------- */
+const L=(fr,ar)=>S.lang==='ar'?ar:fr;
+const AR={c1:['فرز البريد الإلكتروني','صندوق الوارد'],c2:['كتابة مذكرة الملخص','العميل أتيليه لومن'],m1:['اجتماع الفريق','مكالمة مرئية'],c3:['مراجعة ملف Red Dot','Red Dot 2027'],b1:['الغداء'],c4:['التحضير لورشة العمل','ورشة التصميم'],m2:['ورشة التصميم','قاعة الضوء'],c5:['تصحيح النماذج','نومي'],b2:['استراحة'],c6:['خطة الأسبوع','التنظيم']};
+const AR_DRAFT={c1:'فرز نومي 23 رسالة، منها 3 تحتاج إلى رد اليوم.',c2:'أعدّ نومي خطة من 3 أجزاء انطلاقًا من ملاحظاتك.',c3:'وجد نومي فقرتين طويلتين في قسم الأثر.',c4:'جمع نومي النماذج والأسئلة المفتوحة في مستند واحد.',c5:'رتّب نومي ملاحظات الورشة الست من الأسرع إلى الأطول.',c6:'يقترح نومي البدء بمواعيد الخميس الثلاثة.'};
+const tt=s=>S.lang==='ar'&&AR[s.id]?AR[s.id][0]:s.title,pj=s=>S.lang==='ar'&&AR[s.id]?AR[s.id][1]||'':s.proj||'';
+const nomiTxt=v=>({repos:L('Nomi est au repos','نومي في وضع الراحة'),reflechit:L('Nomi réfléchit','نومي يفكّر'),propose:L('Nomi vous propose quelque chose','لدى نومي اقتراح'),verifie:L('Calcul vérifié deux fois','تم التحقق من الحساب مرتين'),erreur:L('Nomi a besoin de vous','نومي يحتاج إليك')})[v];
+const STATIC=[['.nav[data-view=today] span','اليوم'],['.nav[data-view=board] span','اللوحة'],['.nav[data-view=nomi] span','نومي'],['.nav[data-view=focus] span','التركيز على الشاشة'],['.nav[data-view=routines] span','الروتينات'],['.nav[data-view=transcription] span','النسخ الصوتي'],['.nav[data-view=settings] span','الإعدادات'],
+ ['#h-later','التالي'],['#h-fil','خيط اليوم'],['.today-head .date','الاثنين 30 نوفمبر'],['.legend span:nth-child(1)','مهمة'],['.legend span:nth-child(2)','اجتماع'],['.legend span:nth-child(3)','استراحة'],['.legend span:nth-child(4)','بعد نهاية يومك'],['#h-board','اللوحة'],['.local','على هذا الحاسوب · دون اتصال'],['#h-set','الإعدادات'],['#filNote','مرّر المؤشر فوق أي لحظة لرؤية التفاصيل.']];
+function setLast(el,t){const n=[...el.childNodes].reverse().find(x=>x.nodeType===3&&x.textContent.trim());if(n)n.textContent=t;else el.append(t)}
+function setLang(v){S.lang=v;win.dir=v==='ar'?'rtl':'ltr';win.lang=v;press('lang',v);$$('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===v));
+ for(const [sel,ar] of STATIC)$$(sel).forEach(el=>{if(el.dataset.fr===undefined)el.dataset.fr=[...el.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim();setLast(el,v==='ar'?ar:el.dataset.fr)});
+ $$('.nav').forEach(b=>{const s=b.querySelector('span');if(s){b.dataset.tip=s.textContent;b.setAttribute('aria-label',s.textContent)}});
+ $('#cmd').placeholder=L('Demander à Nomi, ou ajouter une tâche : « appeler Léa demain après le déjeuner »','اطلب من نومي، أو أضف مهمة: «الاتصال بليا غدًا بعد الغداء»');
+ $('#presenceText').textContent=nomiTxt(S.nomi);hideGalet(true);renderToday();if(S.nomi==='propose'&&S.view==='today'&&!S.moved)showGalet();setTimeout(moveLight,30)}
+
+function heroSeg(){return segs().find(s=>s.t==='task'&&!isDone(s)&&s.e>S.hour)}
+function renderToday(){const h=S.hour,all=segs(),tasks=all.filter(s=>s.t==='task');
+ $('#greet').textContent=L((h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir')+', Ian',(h<12?'صباح الخير':'مساء الخير')+'، إيان');
+ const left=tasks.filter(s=>!isDone(s)&&s.e>h).reduce((a,s)=>a+s.e-Math.max(s.s,h),0),last=all.length?Math.max(...all.map(s=>s.e)):DAY_END,over=last-DAY_END;
+ $('#state').innerHTML=!all.length?L('Rien de prévu aujourd’hui : votre journée est libre.','لا شيء مخطط له اليوم: يومك متاح.'):left>0?L(`Il reste ${dur(left)} de travail prévu. `,`بقي ${dur(left)} من العمل المخطط. `)+(over>0.01?`<span class="warn">${L('La journée dépasse de '+dur(over)+'.','اليوم يتجاوز وقتك بـ '+dur(over)+'.')}</span>`:L(`Tout tient avant ${fmt(DAY_END)}.`,`كل شيء ينتهي قبل ${fmt(DAY_END)}.`)):L('Tout ce qui était prévu est fait.','أُنجز كل ما كان مخططًا له.');
+ const doneT=tasks.filter(isDone),focus=doneT.reduce((a,s)=>a+s.e-s.s,0),meet=all.find(s=>s.t==='meet'&&s.s>h);
+ $('#figures').innerHTML=!all.length?'':`<div><b>${doneT.length} / ${tasks.length}</b>${L('tâches faites','مهام منجزة')}</div>`+(focus?`<div><b>${dur(focus)}</b>${L('de travail concentré','من العمل المركّز')}</div>`:'')+(meet?`<div><b>${fmt(meet.s)}</b>${tt(meet)}</div>`:'')+`<div class="${over>0.01?'warn':''}"><b>${fmt(last)}</b>${L('fin probable','النهاية المتوقعة')}</div>`;
+ const hs=heroSeg();renderHero(hs);const after=hs?all.filter(s=>s.s>=hs.e&&s.t!=='break').slice(0,4):[];
+ $('#later').innerHTML=after.length?after.map(s=>`<li class="${s.t}"><span class="mono">${fmt(s.s)}</span>${tt(s)}</li>`).join(''):`<li class="muted">${L('Rien d’autre de prévu.','لا شيء آخر مخطط له.')}</li>`;
+ renderTrack(all,hs,over)}
+function renderHero(s){const id=(s?s.id:'none')+S.mode+S.lang,when=s&&(s.s>S.hour?L('À ','عند ')+fmt(s.s):L('Maintenant','الآن'));
+ const html=s?`<div class="eyebrow"><i></i><span>${when}</span></div><h2>${tt(s)}</h2>
+  <div class="meta"><span><b>${dur(s.e-s.s)}</b> ${L('prévues','مخططة')}</span><span>${L('jusqu’à','حتى')} <b>${fmt(s.e)}</b></span><span>${pj(s)}</span></div>
+  <div class="draft"><span class="orb" aria-hidden="true"></span><span>${S.lang==='ar'?AR_DRAFT[s.id]:DRAFTS[s.id]} <a href="#" style="color:var(--ink)">${L('Voir','عرض')}</a></span></div>
+  <div class="actions"><button class="btn primary" data-act="focus"><svg class="flip" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>${L('Commencer le Focus','ابدأ التركيز')}</button><button class="btn" data-act="done">${L('Terminer','إنهاء')}</button><button class="btn ghost" data-act="later">${L('Plus tard','لاحقًا')}</button></div>`
+ :S.mode==='empty'?`<div class="eyebrow"><i></i>${L('Journée libre','يوم متاح')}</div><h2>${L('Rien de prévu pour l’instant.','لا شيء مخطط له حتى الآن.')}</h2><p class="sub">${L('Tapez une tâche dans la barre du bas, ou laissez Nomi en proposer trois depuis votre Tableau.','اكتب مهمة في الشريط السفلي، أو دع نومي يقترح ثلاث مهام من لوحتك.')}</p><div class="actions" style="margin-top:18px"><button class="btn primary" data-act="suggest">${L('Proposer 3 tâches','اقترح 3 مهام')}</button></div>`
+ :`<div class="eyebrow" style="color:var(--mousse)"><i style="background:var(--mousse);box-shadow:0 0 0 4px var(--mousse-soft)"></i>${L('Journée bouclée','انتهى اليوم')}</div><h2>${L('Rien d’autre aujourd’hui.','لا شيء آخر اليوم.')}</h2><p class="sub">${L('Nomi a préparé le résumé de la journée et le début de demain.','أعدّ نومي ملخص اليوم وبداية الغد.')}</p><div class="actions" style="margin-top:18px"><button class="btn">${L('Voir le résumé','عرض الملخص')}</button><button class="btn ghost">${L('Préparer demain','حضّر للغد')}</button></div>`;
+ const box=$('#heroIn');if(S.heroId===id){const e=box.querySelector('.eyebrow span');if(e&&when)e.textContent=when;return}
+ const first=S.heroId===null;S.heroId=id;if(first){box.innerHTML=html;return}
+ box.classList.add('out');setTimeout(()=>{box.innerHTML=html;box.classList.remove('out');box.classList.add('pre');void box.offsetWidth;box.classList.remove('pre')},200)}
+
+function renderTrack(all,hs,over){const tr=$('#track'),at=h=>`inset-inline-start:${pct(Math.min(T1,Math.max(T0,h)))}`;
+ const hours=[];for(let h=T0;h<=T1;h++)hours.push(`<span style="${at(h)}">${S.lang==='ar'?h+':00':h+' h'}</span>`);
+ tr.innerHTML=`<div class="hours" aria-hidden="true">${hours.join('')}</div><div class="rail-line"></div><div class="past" style="width:${pct(Math.min(T1,Math.max(T0,S.hour)))}"></div>`+
+  (over>0.01?`<div class="over" style="${at(DAY_END)};inset-inline-end:0"></div>`:'')+`<div class="endline" style="${at(DAY_END)}"><span>${L('fin de journée','نهاية اليوم')}</span></div>`+
+  (all.length?'':`<div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-3);font-size:12px">${L('Rien de prévu. Le fil se remplit quand vous ajoutez une tâche.','لا شيء مخطط له. يمتلئ الخيط عندما تضيف مهمة.')}</div>`)+
+  all.map(s=>{const cls=[s.t,isDone(s)?'done':'',hs&&hs.id===s.id?'current':'',s.e-s.s<=.25?'tiny':s.e-s.s<=.5?'narrow':''].join(' ');
+   return `<div class="seg ${cls}" data-id="${s.id}" role="listitem" tabindex="0" title="${tt(s)}, ${fmt(s.s)} – ${fmt(s.e)}" aria-label="${tt(s)}, ${fmt(s.s)} – ${fmt(s.e)}${isDone(s)?L(', fait','، منجزة'):''}" style="inset-inline-start:calc(${pct(s.s)} + 1px);width:calc(${pct(T0+s.e-s.s)} - 2px)"><b>${tt(s)}</b><small>${fmt(s.s)}</small></div>`}).join('')+
+  `<div class="now" style="${at(S.hour)}"><span>${fmt(S.hour)}</span></div>`}
+function showGalet(){if($('#galet'))return;const g=document.createElement('div');g.id='galet';g.className='galet glass';g.setAttribute('role','dialog');g.setAttribute('aria-label',L('Proposition de Nomi','اقتراح من نومي'));
+ g.innerHTML=`<header><span class="orb" aria-hidden="true"></span>${L('Nomi propose','نومي يقترح')}</header>${L('Votre journée dépasse de 30 min. Je peux déplacer « Plan de la semaine » à demain 9 h, votre créneau le plus calme.','يومك يتجاوز وقتك بـ 30 دقيقة. يمكنني نقل «خطة الأسبوع» إلى الغد الساعة 9:00، وهو أهدأ أوقاتك.')}<div class="why">${L('Rien ne change sans votre accord.','لن يتغير شيء دون موافقتك.')}</div><div class="actions"><button class="btn primary" data-g="yes">${L('Déplacer','انقل')}</button><button class="btn" data-g="no">${L('Garder','أبقِ')}</button></div>`;
+ g.style.insetInlineEnd='20px';g.style.bottom='calc(100% - 26px)';$('#fil').appendChild(g);say(L('Nomi propose de déplacer « Plan de la semaine » à demain 9 h.','يقترح نومي نقل «خطة الأسبوع» إلى الغد.'));
+ g.querySelector('[data-g=yes]').onclick=acceptGalet;g.querySelector('[data-g=no]').onclick=()=>{hideGalet();setNomi('repos')};setTimeout(()=>g.querySelector('[data-g=yes]').focus({preventScroll:true}),400)}
+function acceptGalet(){hideGalet();const el=$('.seg[data-id=c6]');if(el)el.classList.add('leaving');setNomi('verifie');const note=L('« Plan de la semaine » est déplacé à demain 9 h.','نُقلت «خطة الأسبوع» إلى الغد الساعة 9:00.');
+ setTimeout(()=>{S.moved=true;renderToday();$('#filNote').textContent=note},360);
+ toast(note,()=>{S.moved=false;renderToday();$('#filNote').textContent=L('Survolez un moment pour le détail.','مرّر المؤشر فوق أي لحظة لرؤية التفاصيل.')})}
+$('#hero').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;
+ if(a.dataset.act==='suggest'){setNomi('reflechit');setTimeout(()=>{setMode('normal');setNomi('repos');toast(L('Nomi a placé 3 tâches de votre Tableau. Vérifiez-les dans le fil du jour.','وضع نومي 3 مهام من لوحتك في خيط اليوم.'),()=>setMode('empty'))},1300);return}
+ const s=heroSeg();if(!s)return;if(a.dataset.act==='focus')setView('focus');
+ if(a.dataset.act==='later')toast(L(`Nomi vous reproposera « ${tt(s)} » après la pause.`,`سيعيد نومي اقتراح «${tt(s)}» بعد الاستراحة.`));
+ if(a.dataset.act==='done'){S.done.add(s.id);const c=$('#check');c.classList.add('on');setTimeout(()=>{c.classList.remove('on');renderToday()},650);toast(L(`« ${tt(s)} » terminée`,`أُنجزت «${tt(s)}»`),()=>{S.done.delete(s.id);renderToday()})}});
+
+/* ---------- États : normal, vide, erreur ---------- */
+function setMode(v){S.mode=v;win.dataset.mode=v;press('mode',v);hideGalet(true);buildBoard();renderToday();if(v==='error'&&S.view==='nomi')setNomi('erreur');else if(S.nomi==='erreur')setNomi('repos')}
+
+/* ---------- Routines ---------- */
+const REX=['Chaque lundi à 9 h, ouvrir l\'agenda puis résumer les courriels de la semaine','Quand j\'ouvre Teams, couper les notifications et lancer un Focus de 25 min','Chaque vendredi à 17 h, faire le bilan de la semaine puis préparer lundi'];let rex=0;
+function parseRoutine(){const t=$('#rtext').value,low=t.toLowerCase(),c=[];
+ const d=low.match(/(chaque|tous les)\s+(jour|jours|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|matin|soir)s?/);if(d)c.push(['when',L('Quand','عندما'),d[0]]);
+ const o=low.match(/quand\s+([^,]+)/);if(o)c.push(['when',L('Quand','عندما'),o[1]]);
+ const h=low.match(/(\d{1,2})\s?h\s?(\d{2})?/);if(h)c.push(['when',L('À','عند'),h[0]]);
+ const rest=t.split(',').slice(1).join(',');rest.split(/\s+puis\s+|\s+et\s+|,/).map(x=>x.trim()).filter(Boolean).forEach((x,i)=>c.push(['',`${i+1} ·`,x]));
+ $('#rchips').innerHTML=c.length?c.map(([k,a,b],i)=>`<span class="chip ${k}" style="animation-delay:${i*30}ms"><em>${a}</em>${b}</span>`).join(''):`<span class="muted" style="font-size:12px">${L('Nomi n\u2019a pas encore trouvé de déclencheur. Commencez par « chaque… » ou « quand… ».','')}</span>`}
+$('#rtext').addEventListener('input',parseRoutine);$('#rexample').onclick=()=>{rex=(rex+1)%REX.length;$('#rtext').value=REX[rex];parseRoutine()};
+$('#rcreate').onclick=()=>{const t=$('#rtext').value.trim();if(!t)return;const el=document.createElement('div');el.className='card routine';el.style.animation='galetIn 520ms var(--sp-default)';
+ el.innerHTML=`<div class="grow"><b>${t.split(',')[0]}</b><span class="muted">${t.split(',').slice(1).join(',').trim()}</span></div><button class="switch" role="switch" aria-checked="true" aria-label="Activer"></button>`;
+ if(S.mode==='empty')setMode('normal');$('#rlist').prepend(el);toast(L('Routine créée. Nomi vous demandera avant chaque première exécution.','أُنشئ الروتين.'),()=>el.remove())};
+document.addEventListener('click',e=>{const sw=e.target.closest('.switch');if(!sw||sw.id)return;const on=sw.getAttribute('aria-checked')!=='true';sw.setAttribute('aria-checked',on);const r=sw.closest('.routine');if(r)r.classList.toggle('off',!on)});
+
+/* ---------- Transcription ---------- */
+$('#wave').innerHTML='<i></i>'.repeat(56);let recT=null,recN=0;
+const MORE=[['00:27','Ian','Je m\u2019en occupe. Et on fait le point vendredi ?'],['00:33','Léa','Oui, vendredi 10 h.']];
+$('#recbtn').onclick=()=>{const b=$('#recbtn'),on=!recT;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Arrêter l\u2019enregistrement':'Commencer l\u2019enregistrement');
+ $('#recState').textContent=on?'Enregistrement · transcription en direct':'Prêt à transcrire · Point équipe du lundi';if(S.mode==='empty'&&on)setMode('normal');
+ if(on){recT=setInterval(()=>{$$('#wave i').forEach(i=>i.style.height=(6+Math.random()*40*Math.random())+'px');if(++recN%14===0&&MORE.length){const [t,w,x]=MORE.shift();$('#lines').insertAdjacentHTML('beforeend',`<div class="line"><span class="mono">${t}</span><b>${w}</b><span>${x}</span></div>`)}},120);setNomi('reflechit')}
+ else{clearInterval(recT);recT=null;$$('#wave i').forEach(i=>i.style.height='6px');setNomi('repos')}};
+$('#tsum').onclick=()=>toast('Résumé : la note Lumen part jeudi, la salle de l\u2019atelier reste à réserver, point vendredi 10 h.');
+$('#ttasks').onclick=()=>{if($('#tgalet'))return;const g=document.createElement('div');g.id='tgalet';g.className='galet glass';g.style.insetInlineEnd='20px';g.setAttribute('role','dialog');
+ g.innerHTML=`<header><span class="orb" aria-hidden="true"></span>2 engagements repérés</header><label style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" checked data-task="Envoyer la note Lumen" data-when="jeudi avant 12 h"> Envoyer la note Lumen · jeudi avant 12 h</label><label style="display:flex;gap:8px"><input type="checkbox" checked data-task="Réserver la salle de l\u2019atelier"> Réserver la salle de l\u2019atelier</label><div class="why">Ils n\u2019arrivent dans le Tableau que si vous les ajoutez.</div><div class="actions"><button class="btn primary" data-g="yes">Ajouter au Tableau</button><button class="btn" data-g="no">Ignorer</button></div>`;
+ const rc=$('.rec');g.style.top=(rc.offsetTop+rc.offsetHeight+10)+'px';$('#view-transcription').appendChild(g);setNomi('propose');const close=()=>{g.classList.add('away');setTimeout(()=>g.remove(),380)};
+ g.querySelector('[data-g=yes]').onclick=()=>{const picked=[...g.querySelectorAll('[data-task]:checked')].map(x=>[x.dataset.task,x.dataset.when]);close();if(!picked.length){setNomi('repos');return}const added=picked.map(([title,when])=>addTask(title,'—',when||'à planifier'));setNomi('verifie');toast(`${picked.length} tâche${picked.length>1?'s':''} ajoutée${picked.length>1?'s':''} au Tableau`,()=>added.forEach(removeTask))};g.querySelector('[data-g=no]').onclick=()=>{close();setNomi('repos')}};
+
+/* ---------- Réglages ---------- */
+function setReduced(on){win.classList.toggle('reduced',on);$('#reduce').setAttribute('aria-pressed',on);$('#sReduce').setAttribute('aria-checked',on)}
+function setHc(on){win.classList.toggle('hc',on);$('#hcBtn').setAttribute('aria-pressed',on);$('#sHc').setAttribute('aria-checked',on)}
+$('#reduce').onclick=()=>setReduced(!win.classList.contains('reduced'));$('#sReduce').onclick=()=>setReduced(!win.classList.contains('reduced'));
+$('#hcBtn').onclick=()=>setHc(!win.classList.contains('hc'));$('#sHc').onclick=()=>setHc(!win.classList.contains('hc'));
+$('#sText').oninput=e=>{win.style.setProperty('--tz',e.target.value/100);$('#sTextOut').textContent=e.target.value+' %'};
+$$('[data-lang]').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+function askDelete(){const r=$('#delRow'),keep=r.innerHTML;r.innerHTML=`<div class="grow"><b>Supprimer définitivement ?</b><span class="muted">Cette action ne peut pas être annulée. Les modèles restent sur l\u2019ordinateur.</span></div><button class="btn danger" id="delYes">Supprimer</button><button class="btn" id="delNo">Garder mes données</button>`;
+ $('#delNo').focus();$('#delNo').onclick=()=>{r.innerHTML=keep;$('#delBtn').onclick=askDelete;$('#delBtn').focus()};$('#delYes').onclick=()=>{setMode('empty');toast('Données supprimées. Les modèles sont conservés.');r.innerHTML='<div class="grow"><b>Données supprimées</b><span class="muted">Nomi repart de zéro.</span></div>'}};
+
+/* ---------- Accueil ---------- */
+$('#delBtn').onclick=askDelete;
+let wStep=0,wDl=null;
+const WSTEPS=[
+ ()=>`<span class="sun" aria-hidden="true"></span><h1 id="wTitle">${L('Bienvenue. Nomi travaille ici, sur cet ordinateur.','مرحبًا. يعمل نومي هنا، على هذا الحاسوب.')}</h1><p class="sub">${L('Une IA qui éclaire ce qui compte, ne parle que si c\u2019est utile, et ne fait jamais rien à votre place.','ذكاء اصطناعي يضيء ما يهم، ولا يتكلم إلا عند الحاجة، ولا يفعل شيئًا مكانك أبدًا.')}</p>
+  <div class="card wcard"><div class="wrow"><span class="ok">✓</span><span class="grow">${L('Processeur et 32 Go de mémoire : prêt pour Qwen3 8B et Gemma 4','المعالج و32 غيغابايت من الذاكرة: جاهز لـ Qwen3 8B وGemma 4')}</span></div><div class="wrow"><span class="ok">✓</span><span class="grow">${L('Hors ligne : rien ne quitte cet ordinateur','دون اتصال: لا شيء يغادر هذا الحاسوب')}</span></div></div>`,
+ ()=>`<h1 id="wTitle">${L('Dans quelle langue ?','بأي لغة؟')}</h1><p class="sub">${L('Vous pourrez changer plus tard dans les Réglages.','يمكنك التغيير لاحقًا من الإعدادات.')}</p><div class="langs">${[['fr','Français','France'],['en','English','United States'],['es-419','Español','Latinoamérica'],['de','Deutsch','Deutschland'],['ja','日本語','日本'],['ar','العربية','من اليمين إلى اليسار']].map(([k,n,r])=>`<button data-wl="${k}" aria-pressed="${(S.lang===k)||(k==='fr'&&S.lang!=='ar'&&false)}">${n}<small>${r}</small></button>`).join('')}</div>`,
+ ()=>`<h1 id="wTitle">${L('Téléchargement des ressources nécessaires','تنزيل الموارد اللازمة')}</h1><p class="sub">${L('Une seule fois. Vous pouvez continuer pendant ce temps.','مرة واحدة فقط. يمكنك المتابعة في أثناء ذلك.')}</p>
+  <div class="card wcard">${['Qwen3 8B','Gemma 4','Whisper'].map((m,i)=>`<div class="wrow"><span class="grow">${m}</span><span class="mono" id="wp${i}">0 %</span></div><div class="prog"><i id="wb${i}"></i></div>`).join('')}</div>`,
+ ()=>`<span class="sun" aria-hidden="true" style="width:64px;height:64px"></span><h1 id="wTitle">${L('Votre première tâche','مهمتك الأولى')}</h1><p class="sub">${L('Écrivez-la comme vous la diriez. Nomi trouve la date et la durée.','اكتبها كما تقولها. يجد نومي التاريخ والمدة.')}</p>
+  <div class="command glass" style="position:static;transform:none;width:100%"><span class="orb"></span><input value="${L('Relire le dossier Red Dot demain matin, 1 h','مراجعة ملف Red Dot صباح الغد، ساعة واحدة')}" aria-label="${L('Première tâche','المهمة الأولى')}"></div>
+  <div class="chips"><span class="chip when"><em>${L('Quand','متى')}</em>${L('demain matin','صباح الغد')}</span><span class="chip"><em>${L('Durée','المدة')}</em>${L('1 h','ساعة')}</span></div>`];
+function renderWelcome(){const last=wStep===WSTEPS.length-1;$('#wbox').innerHTML=WSTEPS[wStep]()+`<div class="dots" aria-label="${L('Étape','الخطوة')} ${wStep+1} / ${WSTEPS.length}">${WSTEPS.map((_,i)=>`<i class="${i===wStep?'on':''}"></i>`).join('')}</div>
+ <div class="actions">${wStep?`<button class="btn ghost" id="wBack">${L('Retour','رجوع')}</button>`:''}<button class="btn primary" id="wNext">${last?L('Commencer','ابدأ'):L('Continuer','متابعة')}</button></div>`;
+ $('#wNext').onclick=()=>{if(last){const fi=$('#wbox input'),chip=sel=>{const el=$('#wbox '+sel);return el?el.lastChild.textContent:undefined};if(fi&&fi.value.trim())addTask(fi.value.trim(),chip('.chip:not(.when)'),chip('.chip.when'));closeWelcome();toast(L('Tâche ajoutée pour demain matin','أُضيفت المهمة لصباح الغد'));return}wStep++;renderWelcome()};if($('#wBack'))$('#wBack').onclick=()=>{wStep--;renderWelcome()};
+ $$('[data-wl]').forEach(b=>b.onclick=()=>{setLang(b.dataset.wl==='ar'?'ar':'fr');renderWelcome()});
+ clearInterval(wDl);if(wStep===2){const p=[0,0,0];wDl=setInterval(()=>{[2.1,3.4,6].forEach((v,i)=>{p[i]=Math.min(100,p[i]+v);const el=$('#wb'+i);if(el){el.style.width=p[i]+'%';$('#wp'+i).textContent=Math.round(p[i])+' %'}});if(p.every(x=>x>=100))clearInterval(wDl)},120)}
+ setTimeout(()=>$('#wNext')&&$('#wNext').focus(),50)}
+function openWelcome(){wStep=0;$('#welcome').hidden=false;[...win.children].forEach(c=>{if(c.id!=='welcome')c.inert=true});press('view','welcome');renderWelcome()}
+function closeWelcome(){$('#welcome').hidden=true;[...win.children].forEach(c=>c.inert=false);clearInterval(wDl);setView('today')}
+
+function addTask(title,dur='—',when='à planifier'){if(S.mode==='empty')setMode('normal');const c=[title,dur,when,'Nomi'];CARDS.todo.unshift(c);const list=$('#lanes [data-lane=todo] [role=list]');if(list){list.insertAdjacentHTML('afterbegin',card(c,'todo'));countLanes()}else buildBoard();return{c,el:list&&list.firstElementChild}}
+function removeTask(t){CARDS.todo=CARDS.todo.filter(x=>x!==t.c);if(t.el)t.el.remove();countLanes()}
+/* ---------- Commandes ---------- */
+$$('.tools [data-grp] button').forEach(b=>b.onclick=()=>{const g=b.closest('[data-grp]').dataset.grp,v=b.dataset.v;
+ if(g==='view')setView(v);if(g==='theme')setTheme(v);if(g==='size')setSize(v);if(g==='lang')setLang(v);if(g==='mode')setMode(v);if(g==='nomi'){if(v==='repos')hideGalet();setNomi(v)}});
+$$('.nav').forEach(b=>{b.onclick=()=>setView(b.dataset.view);const s=b.querySelector('span');if(s)b.setAttribute('aria-label',s.textContent)});
+$('#hour').oninput=e=>setHour(+e.target.value);
+$('#cmd').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.value.trim()){const v=e.target.value.trim(),t=addTask(v);toast(`Tâche ajoutée : « ${v} »`,()=>removeTask(t));e.target.value=''}});
+addEventListener('keydown',e=>{if(e.ctrlKey&&/^[1-6]$/.test(e.key)){e.preventDefault();setView(['today','board','nomi','focus','routines','transcription'][e.key-1])}
+ if(e.ctrlKey&&e.key.toLowerCase()==='k'){e.preventDefault();$('#cmd').focus()}
+ if(e.key==='Escape'&&!$('#welcome').hidden){closeWelcome();return}if(e.key==='Escape'&&$('#galet')){hideGalet();setNomi('repos')}});
+addEventListener('resize',fit);
+buildBoard();parseRoutine();setHour(11.5,{silent:true});setSize('wide');
+if(matchMedia('(prefers-color-scheme: dark)').matches)setTheme('dark');
+document.fonts&&document.fonts.ready.then(moveLight);
+</script>
+</body>
+</html>
