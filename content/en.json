@@ -203,6 +203,7 @@
     "createTaskHelp": "Adds the task to the To do column",
     "current": "Current",
     "dayPlan": "Today’s plan",
+    "dayThread": "The day's thread",
     "delete": "Delete",
     "dismiss": "Dismiss",
     "due": "Due",

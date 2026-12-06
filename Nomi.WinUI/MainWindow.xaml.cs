@@ -98,7 +98,7 @@ public sealed partial class MainWindow : Window
             SplashLogo.Source = new BitmapImage(new Uri(logo));
             TitleLogo.Source = new BitmapImage(new Uri(logo));
         }
-        Root.ActualThemeChanged += (_, _) => { ApplyChrome(); Refresh(); lisiereState = ""; UpdateLisiere(); };
+        Root.ActualThemeChanged += (_, _) => { ApplyChrome(); Refresh(); lisiereState = ""; UpdateLisiere(); UpdateDaylight(); };
         Closed += (_, _) =>
         {
             CancelGeneration();
@@ -133,7 +133,8 @@ public sealed partial class MainWindow : Window
         Refresh();
         SplashTagline.Text = T("tagline");
         StartPresence(background);
-        Root.Loaded += (_, _) => { DismissSplash(); StartAmbient(); StartBackground(); };
+        Root.Loaded += (_, _) => { DismissSplash(); StartAmbient(); StartBackground(); UpdateDaylight(); };
+        Root.SizeChanged += (_, _) => UpdateDaylight();
     }
 
     private void SyncBoard()
