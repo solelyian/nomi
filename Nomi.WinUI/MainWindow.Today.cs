@@ -90,6 +90,8 @@ public sealed partial class MainWindow
             events.Add((finished.AddSeconds(-task.Spent(now)), finished, task.Title, "done"));
         }
         var cursor = now > start ? now : start;
+        var hero = board.Active ?? plan.FirstOrDefault();
+        DateTimeOffset? current = null;
         foreach (var task in plan)
         {
             var minutes = Math.Max(10, TaskBoard.Remaining(task, now) * ratio);
@@ -101,6 +103,7 @@ public sealed partial class MainWindow
                     if (cursor < busy.To && cursor.AddMinutes(minutes) > busy.From) { cursor = busy.To; moved = true; }
             }
             if (cursor >= end) break;
+            if (task == hero) current = cursor;
             events.Add((cursor, cursor.AddMinutes(minutes) < end ? cursor.AddMinutes(minutes) : end, task.Title, "task"));
             cursor = cursor.AddMinutes(minutes);
         }
@@ -125,7 +128,6 @@ public sealed partial class MainWindow
 
         var track = new Grid { Height = 98, Margin = new Thickness(0, 4, 0, 0) };
         var figures = NumberMode == NumberModes.Figures || figuresPeek;
-        var current = events.Where(item => item.Kind == "task" && item.To > now).OrderBy(item => item.From).Select(item => (DateTimeOffset?)item.From).FirstOrDefault();
         void Lay(double width)
         {
             track.Children.Clear();
