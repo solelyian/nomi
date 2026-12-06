@@ -231,7 +231,7 @@ public sealed partial class MainWindow
     private Brush EventBrush(string kind) => Palette(kind switch
     {
         "meet" => "NomiSandSoft",
-        "pause" => "NomiGlassSoft",
+        "pause" => "NomiSurface2",
         _ => "NomiAccentSoft"
     });
 }

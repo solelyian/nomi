@@ -95,9 +95,13 @@ public sealed partial class MainWindow
         CheckReminders();
         _ = RefreshAgenda(false);
         _ = CheckForUpdates(false);
-        var signature = string.Join('|', board.Suggestions(now).Select(item => item.Id));
+        var ids = board.Suggestions(now).Select(item => item.Id).ToArray();
+        var signature = string.Join('|', ids);
         if (signature == suggestionSignature) return;
+        var fresh = ids.Except(suggestionSignature.Split('|')).Any();
         suggestionSignature = signature;
+        nomiProposing = ids.Length > 0 && view != "today" && (nomiProposing || fresh);
+        UpdateLisiere();
         if (FocusInside(CompanionBody)) return;
         BuildCompanion();
         if (view == "today" && !FocusInside(TodayBody)) BuildToday();
@@ -169,22 +173,11 @@ public sealed partial class MainWindow
 
     private Border Glass(UIElement child, double padding = 18, bool raised = false)
     {
-        var sheen = new Region();
-        sheen.Children.Add(new Border
-        {
-            Background = Palette("NomiSheen"),
-            CornerRadius = new CornerRadius(Tokens.RadiusCard, Tokens.RadiusCard, 0, 0),
-            Height = 46,
-            VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Thickness(-padding, -padding, -padding, 0),
-            IsHitTestVisible = false
-        });
-        sheen.Children.Add(child);
         var card = new Border
         {
             Style = (Style)Application.Current.Resources["NomiCard"],
             Padding = new Thickness(padding),
-            Child = sheen
+            Child = child
         };
         if (raised)
         {
@@ -260,8 +253,8 @@ public sealed partial class MainWindow
             MinWidth = 260,
             CornerRadius = new CornerRadius(Tokens.RadiusField),
             BorderThickness = new Thickness(1),
-            BorderBrush = Palette("NomiGlassEdge"),
-            Background = Palette("NomiGlassStrong")
+            BorderBrush = Palette("NomiLine"),
+            Background = Palette("NomiSurface")
         };
         AutomationProperties.SetName(box, T("quickAdd"));
         AutomationProperties.SetAutomationId(box, automation);
@@ -584,7 +577,7 @@ public sealed partial class MainWindow
         {
             Style = (Style)Application.Current.Resources["NomiTaskCard"],
             Child = body,
-            BorderBrush = running ? Palette("NomiAccent") : Palette("NomiGlassEdge")
+            BorderBrush = running ? Palette("NomiAccent") : Palette("NomiLine")
         };
         var item = new ListViewItem { Content = card, Tag = task.Id };
         AutomationProperties.SetAutomationId(item, $"Task_{task.Id}");
@@ -1010,7 +1003,7 @@ public sealed partial class MainWindow
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         head.Children.Add(new FontIcon { Glyph = "\uE945", FontSize = 13, Foreground = Palette("NomiAccent") });
         head.Children.Add(Eyebrow(T("todaySuggest")));
-        var local = new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(Tokens.RadiusField), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0), Child = Text(T("todayOnThisPc"), 11, "NomiOk") };
+        var local = new Border { Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusField), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0), Child = Text(T("todayOnThisPc"), 11, "NomiOk") };
         head.Children.Add(local);
         stack.Children.Add(head);
         var suggestions = board.Suggestions(now);
@@ -1030,7 +1023,7 @@ public sealed partial class MainWindow
             var toggle = Chip(T(showLater ? "laterHide" : "laterShow"), "NomiGhost", null, "SuggestionsLater");
             toggle.Click += (_, _) => { showLater = !showLater; Refresh(); };
             later.Children.Add(toggle);
-            stack.Children.Add(new Border { Background = Palette("NomiGlassSoft"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Child = later });
+            stack.Children.Add(new Border { Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Child = later });
         }
         var first = true;
         foreach (var suggestion in held ? [] : suggestions.Take(4))

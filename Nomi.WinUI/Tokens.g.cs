@@ -25,6 +25,18 @@ public static class Tokens
     public const int RevealStaggerMs = 45;
     public const int RevealMs = 550;
 
+    public const double LisiereThickness = 2;
+    public const double LisiereGlow = 18;
+    public const int LisiereBreatheMs = 2600;
+    public const int LisiereHoldMs = 1800;
+    public const float LisiereThinking = 0.9f;
+    public const float LisiereProposing = 1f;
+    public const float LisiereVerified = 1f;
+    public const float LisiereError = 0.9f;
+    public const float LightRadius = 180f;
+    public const float LightLight = 0.5f;
+    public const float LightDark = 0.12f;
+
     public const double RadiusPanel = 20;
     public const double RadiusCard = 16;
     public const double RadiusControl = 12;

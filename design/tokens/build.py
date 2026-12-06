@@ -152,6 +152,9 @@ def build_css(t):
     p, r = t["press"], t["reveal"]
     springs.append(f"--press-small:{p['scaleSmall']};--press-large:{p['scaleLarge']};--press-large-from:{p['largeFrom']}px")
     springs.append(f"--reveal-offset:{r['offset']}px;--reveal-stagger:{r['staggerMs']}ms;--reveal-ms:{r['durationMs']}ms")
+    e, g = t["lisiere"], t["light"]
+    springs.append(f"--edge-w:{e['thickness']}px;--edge-glow:{e['glow']}px;--edge-breathe:{e['breatheMs']}ms;--edge-hold:{e['holdMs']}ms")
+    springs.append(f"--light-r:{g['radius']}px;--light-a:{g['light']};--light-a-dark:{g['dark']}")
     springs.append(";".join(f"--radius-{k.lower()}:{v}px" for k, v in radii(t)))
     out.append(":root{" + ";".join(springs) + "}")
     return "\n".join(out) + "\n"
@@ -174,6 +177,12 @@ def build_cs(t):
     lines += ["", f"    public const float PressSmall = {p['scaleSmall']}f;", f"    public const float PressLarge = {p['scaleLarge']}f;",
               f"    public const double PressLargeFrom = {p['largeFrom']};", f"    public const float RevealOffset = {r['offset']}f;",
               f"    public const int RevealStaggerMs = {r['staggerMs']};", f"    public const int RevealMs = {r['durationMs']};", ""]
+    e, g = t["lisiere"], t["light"]
+    lines += [f"    public const double LisiereThickness = {e['thickness']};", f"    public const double LisiereGlow = {e['glow']};",
+              f"    public const int LisiereBreatheMs = {e['breatheMs']};", f"    public const int LisiereHoldMs = {e['holdMs']};",
+              f"    public const float LisiereThinking = {e['thinking']}f;", f"    public const float LisiereProposing = {e['proposing']}f;",
+              f"    public const float LisiereVerified = {e['verified']}f;", f"    public const float LisiereError = {e['error']}f;",
+              f"    public const float LightRadius = {g['radius']}f;", f"    public const float LightLight = {g['light']}f;", f"    public const float LightDark = {g['dark']}f;", ""]
     lines += [f"    public const double Radius{k} = {v};" for k, v in radii(t)] + ["}"]
     return "\n".join(lines) + "\n"
 

@@ -551,8 +551,8 @@ public sealed partial class MainWindow
             MinHeight = 140,
             CornerRadius = new CornerRadius(Tokens.RadiusControl),
             BorderThickness = new Thickness(1),
-            BorderBrush = Palette("NomiGlassEdge"),
-            Background = Palette("NomiGlassStrong")
+            BorderBrush = Palette("NomiLine"),
+            Background = Palette("NomiSurface")
         };
         AutomationProperties.SetName(box, T("oobe-tasksTitle"));
         AutomationProperties.SetHelpText(box, T("oobeTasksHelp"));

@@ -43,6 +43,8 @@ public sealed partial class MainWindow
         var entry = new ChatEntry { Role = "nomi", Time = Now, Level = route.Level, Reason = route.Reason, Steps = route.Steps, Documents = asked.Documents, Model = inference.Model };
         using var controller = new CancellationTokenSource();
         nomiRun = controller;
+        nomiFailed = false;
+        UpdateLisiere();
         liveEntry = entry;
         liveStep = 0;
         thread.Items.Add(entry);
@@ -194,6 +196,9 @@ public sealed partial class MainWindow
             thread.Items.Remove(entry);
             liveEntry = null;
             nomiRun = null;
+            nomiFailed = entry.Failed;
+            if (entry.Certificate is { } proof && System.Text.Json.JsonSerializer.Deserialize<CalcCertificate>(proof)?.Status == "verified" && !entry.Failed && !entry.Stopped) FlashVerified();
+            else UpdateLisiere();
             threads.Add(thread, entry);
             if (view == "nomi") BuildNomi();
         }

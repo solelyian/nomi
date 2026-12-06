@@ -231,6 +231,7 @@ public sealed partial class MainWindow
     private void CallActivity(string state)
     {
         callActivity = state;
+        UpdateLisiere();
         if (callActivityText is not null) callActivityText.Text = ActivityLabel();
         UpdateMini();
     }

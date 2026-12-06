@@ -236,15 +236,22 @@
             </TransitionCollection>
 
             <Style x:Key="NomiCard" TargetType="Border">
-                <Setter Property="Background" Value="{ThemeResource NomiGlass}" />
+                <Setter Property="Background" Value="{ThemeResource NomiSurface}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource NomiLine}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{StaticResource NomiRadiusPanel}" />
+            </Style>
+
+            <Style x:Key="NomiGlassCard" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource NomiGlassStrong}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource NomiGlassEdge}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="{StaticResource NomiRadiusPanel}" />
             </Style>
 
             <Style x:Key="NomiInner" TargetType="Border">
-                <Setter Property="Background" Value="{ThemeResource NomiGlassSoft}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource NomiGlassEdge}" />
+                <Setter Property="Background" Value="{ThemeResource NomiSurface2}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource NomiLine}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="{StaticResource NomiRadiusCard}" />
                 <Setter Property="Padding" Value="14,12" />
@@ -260,16 +267,16 @@
             </Style>
 
             <Style x:Key="NomiLane" TargetType="Border">
-                <Setter Property="Background" Value="{ThemeResource NomiGlassSoft}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource NomiGlassEdge}" />
+                <Setter Property="Background" Value="{ThemeResource NomiSurface2}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource NomiLine}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="{StaticResource NomiRadiusPanel}" />
                 <Setter Property="Padding" Value="10" />
             </Style>
 
             <Style x:Key="NomiTaskCard" TargetType="Border">
-                <Setter Property="Background" Value="{ThemeResource NomiGlassStrong}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource NomiGlassEdge}" />
+                <Setter Property="Background" Value="{ThemeResource NomiSurface}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource NomiLine}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="{StaticResource NomiRadiusCard}" />
                 <Setter Property="Padding" Value="12,11" />
