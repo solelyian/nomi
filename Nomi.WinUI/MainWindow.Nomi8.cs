@@ -85,7 +85,7 @@ public sealed partial class MainWindow
                     if (schemaOutcome is not null)
                     {
                         entry.Verified = true;
-                        var outputs = schemaOutcome.Values.OrderBy(pair => pair.Key)
+                        var outputs = schemaOutcome.Values
                             .Select(pair => $"{pair.Key} = {pair.Value.DisplayFrench()}").ToArray();
                         entry.Calculation = [$"schema = {schemaOutcome.Schema}", .. outputs];
                         entry.Certificate = System.Text.Json.JsonSerializer.Serialize(Calc.CertifySchema(schemaOutcome));

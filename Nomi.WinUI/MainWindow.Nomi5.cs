@@ -142,7 +142,7 @@ public sealed partial class MainWindow
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
         var last = entry.Calculation[^1];
         var cut = last.LastIndexOf('=');
-        var figure = cut >= 0 ? last[(cut + 1)..].Trim() : "";
+        var figure = cut >= 0 && entry.Calculation[0] != "schema = repartition" ? last[(cut + 1)..].Trim() : "";
         if (figure.Length > 0)
         {
             var big = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };

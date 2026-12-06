@@ -7,6 +7,7 @@ public sealed class SchemaException(string code) : Exception(code)
 }
 
 /// <summary>Résultat d'un schéma appliqué : valeurs exactes et détail de validation.</summary>
+// Values keep the schema's order and end with the asked figure, except for a split, whose parts are equals.
 public sealed record SchemaOutcome(string Schema, IReadOnlyDictionary<string, Rational> Values, bool InvariantsHeld, bool InverseVerified);
 
 /// <summary>
@@ -101,7 +102,7 @@ public static class Schemas
             // exactement — le recoupement inverse signale un défaut d'implémentation,
             // jamais une approximation.
             if (ht * facteur != montant) throw new SchemaException("inverse:ht × (1+taux) ≠ ttc");
-            return new SchemaOutcome("tva", new Dictionary<string, Rational> { ["ht"] = ht, ["ttc"] = montant }, true, true);
+            return new SchemaOutcome("tva", new Dictionary<string, Rational> { ["ttc"] = montant, ["ht"] = ht }, true, true);
         }
         throw new SchemaException("invalid-slot:sens ∈ {0,1}");
     }
