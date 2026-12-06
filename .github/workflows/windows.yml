@@ -204,8 +204,26 @@ jobs:
             $hash, $name = $_ -split '  ', 2
             if ((Get-FileHash "artifacts/$name" -Algorithm SHA256).Hash.ToLower() -ne $hash) { throw "Checksum mismatch: $name" }
           }
+      # L'annotation du tag décide du statut pré-release : « pre-release » dans le
+      # message du tag annoté → release marquée pré-release. Mécanisme permanent —
+      # celui qui pousse le tag choisit, aucune modification du workflow requise.
+      - name: Detect prerelease intent from tag annotation
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $isPre = $false
+          try {
+            $ref = gh api "repos/${{ github.repository }}/git/ref/tags/${{ github.ref_name }}" | ConvertFrom-Json
+            if ($ref.object.type -eq 'tag') {
+              $tag = gh api "repos/${{ github.repository }}/git/tags/$($ref.object.sha)" | ConvertFrom-Json
+              $isPre = $tag.message -match '(?i)pre[- ]?release'
+            }
+          } catch { Write-Host "prerelease detection skipped: $_" }
+          "PRERELEASE=$isPre" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          prerelease: ${{ env.PRERELEASE == 'true' }}
           files: |
             artifacts/Nomi-Setup-*.exe
             artifacts/Nomi-win-x64.zip
