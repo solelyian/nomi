@@ -197,7 +197,7 @@ public sealed partial class MainWindow
             liveEntry = null;
             nomiRun = null;
             nomiFailed = entry.Failed;
-            if (entry.Verified == true && !entry.Failed && !entry.Stopped) FlashVerified();
+            if (entry.Certificate is { } proof && System.Text.Json.JsonSerializer.Deserialize<CalcCertificate>(proof)?.Status == "verified" && !entry.Failed && !entry.Stopped) FlashVerified();
             else UpdateLisiere();
             threads.Add(thread, entry);
             if (view == "nomi") BuildNomi();
