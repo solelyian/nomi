@@ -1,133 +1,110 @@
-# Nomi production — système de forfaits freemium et quotas
+# Nomi production — comptes, forfaits freemium et quotas
 
-Document de conception — version 0.1 (soumis à validation avant implémentation).
+Document de conception — version 0.2 (architecture révisée : serveur obligatoire).
 
-## 1. Le problème spécifique de Nomi
+## 1. Architecture décidée
 
-Nomi est **local-first** : l'inférence est sur l'appareil, aucun serveur n'est
-requis pour fonctionner. Conséquences directes sur le freemium :
+- **Connexion internet obligatoire** pour utiliser l'application — malgré
+  l'inférence locale, Nomi exige un compte connecté.
+- **Serveur avec base de données** : comptes utilisateurs, forfait de chacun,
+  consommation des quotas. Le serveur fait autorité — pas de contournement
+  local possible pour les capacités mesurées.
+- **Trois forfaits** : Gratuit / Pro / Ultra. Entreprise et éducation à la
+  sortie stable.
+- **Ultra = tout illimité. Pro = 10× le gratuit.** Le gratuit fixe donc
+  l'unité de base de chaque quota.
 
-1. **Les quotas ne peuvent pas mesurer du coût de calcul** — le coût marginal
-   d'une inférence locale est nul pour nous. Les quotas ne sont donc pas une
-   tarification de ressource mais une **frontière de capacités** entre forfaits.
-2. **Aucune application locale ne peut être incontournable** — un utilisateur
-   motivé peut toujours patcher un binaire. Le modèle honnête est celui de
-   l'**utilisateur honnête** : la licence empêche l'usage non payé par
-   négligence ou partage casual, pas la piraterie déterminée. C'est le modèle
-   de tout le logiciel desktop (JetBrains, Sketch, etc.) — il faut l'assumer
-   dans la conception plutôt que prétendre le contraire.
-3. **La vérification de licence doit être hors ligne** — exiger une connexion
-   trahirait la promesse local-first. Solution classique : **licence signée**
-   vérifiée par clé publique embarquée.
+## 2. Ce que mesurent les quotas — question centrale
 
-## 2. Mécanisme de licence proposé
+L'inférence étant locale, les quotas ne tarifent pas notre coût de calcul :
+ce sont des **frontières d'usage** décidées par forfait. Le serveur les applique
+en recevant la consommation déclarée par l'app — et peut la vérifier pour ce qui
+passe par lui. Proposition d'unités :
 
-- **Licence = fichier JSON signé** (Ed25519) : `{email, tier, issued_at, expires_at?, license_id}`.
-  La clé privée de signature ne quitte jamais nos mains ; la clé publique est
-  embarquée dans l'app. Vérification 100 % locale, hors ligne, déterministe.
-- **Gratuit = absence de licence** — entitlements par défaut, rien à activer.
-- **Pro/Ultra = activation** — l'utilisateur colle une clé de licence
-  (format compact base32 groupé, ex. `NOMI-XXXX-XXXX-XXXX`) ou importe le
-  fichier signé. La clé courte est un identifiant ; le fichier signé peut être
-  délivré par email ou téléchargé — pour la bêta privée, distribution directe.
-- **Pas de serveur de validation en v1** — la révocation est différée : une
-  liste de révocation signée pourra être distribuée plus tard (post-bêta),
-  jamais requise pour fonctionner.
-- **Anti-contournement raisonnable** : vérification de la signature à chaque
-  démarrage et à chaque accès à une fonctionnalité payante ; entitlements jamais
-  stockés en clair modifiable — la licence signée est la seule source de vérité,
-  copiée telle quelle dans le stockage chiffré (DPAPI / Keychain).
-- La même implémentation de vérification des deux côtés (Windows C#, iOS Swift),
-  avec corpus de licences de test partagé — même méthode que le calcul
-  déterministe : un fichier `license-spec/vectors.json` validé par les deux
-  plateformes en CI.
-
-## 3. Répartition des fonctionnalités (proposition à valider)
-
-| Fonctionnalité | Gratuit | Pro | Ultra |
+| Usage mesuré | Gratuit | Pro (10×) | Ultra |
 |---|---|---|---|
-| Conversation + calcul déterministe vérifié | ✅ illimité | ✅ | ✅ |
-| Modèle rapide (petit, type Gemma instruct) | ✅ | ✅ | ✅ |
-| Modèles de réflexion (gros modèles, mode deep) | — | ✅ | ✅ |
-| Historique de conversation | 30 jours | illimité | illimité |
-| Routines actives simultanées | 3 | illimité | illimité |
-| Transcription de cours/réunions | 30 min/mois | illimité | illimité |
-| Fiches de révision générées | 5/mois | illimité | illimité |
-| Analyse de documents | 3 documents/mois | illimité | illimité |
-| Focus / vision (analyse d'écran locale) | — | ✅ | ✅ |
-| Fonctionnalités expérimentales en avant-première | — | — | ✅ |
-| Personnalisation avancée (thèmes, profils multiples) | — | — | ✅ |
-| Support | communauté | prioritaire | prioritaire + direct |
+| Requêtes de conversation IA / jour | 20 | 200 | illimité |
+| Transcription / mois | 30 min | 300 min | illimité |
+| Fiches de révision générées / mois | 5 | 50 | illimité |
+| Documents analysés / mois | 3 | 30 | illimité |
+| Routines actives | 3 | 30 | illimité |
+| Modèles de réflexion (mode deep) | — | ✅ | ✅ |
+| Focus / vision | — | ✅ | ✅ |
+| Expérimentaux en avant-première | — | — | ✅ |
 
-Principes de la répartition :
-- **Le cœur gratuit est réellement utile** — conversation et calcul vérifié
-  illimités : c'est la promesse du produit, pas un appât.
-- **Pro lève les limites** — c'est le forfait « utilisateur quotidien ».
-- **Ultra = anticipation** — accès aux chantiers expérimentaux ; ne retire rien
-  de Pro. Ultra n'a de sens que si les expérimentaux existent vraiment, sinon
-  il est malhonnête de le vendre — à discuter.
-- Les quotas mensuels (transcription, fiches, documents) sont des **compteurs
-  locaux** réinitialisés chaque mois, jamais bloquants en cours de tâche : une
-  transcription commencée se termine, la limite s'applique à la suivante.
+Les chiffres exacts du gratuit sont à valider — ils dimensionnent tout par
+multiplication.
 
-## 4. Application des quotas — règles UX
+## 3. Architecture serveur proposée
 
-- **Jamais de mur brutal** : l'utilisateur voit sa consommation avant la limite
-  (« 22/30 min de transcription ce mois-ci ») dans les réglages.
-- **Le dépassement propose l'upgrade** avec le prix affiché — pas de dark pattern
-  (pas de compte à rebours artificiel, pas de feature retirée après essai
-  surprise).
-- **Les données ne sont jamais prises en otage** : l'historique au-delà de 30
-  jours en gratuit n'est pas supprimé, juste non affiché — il réapparaît en
-  passant Pro. Principe essentiel d'honnêteté.
-- Tout ce qui est gratuit reste gratuit pour toujours pour les fonctionnalités
-  existantes — engagement à écrire dans la page de pricing.
+- **Composant** : API HTTP + base de données — un service simple, pas une
+  infrastructure. Pile proposée : **ASP.NET Core + PostgreSQL** (cohérent avec
+  l'écosystème .NET existant, hébergement simple type conteneur) — à valider.
+- **Authentification** : compte email + mot de passe, session par jeton signé
+  (JWT court + jeton de rafraîchissement). Pas de mot de passe stocké en clair
+  — hachage Argon2id. Magic link possible en v2.
+- **Endpoints principaux** :
+  - `POST /auth/register` / `POST /auth/login` / `POST /auth/refresh`
+  - `GET /entitlements` — forfait et limites du compte, signé horodaté
+  - `POST /usage` — consommation déclarée (compteurs incrémentés côté serveur)
+  - `GET /usage` — état des compteurs pour l'affichage dans l'app
+- **Application des limites côté client** : avant une action mesurée, l'app
+  vérifie le compteur serveur ; le serveur refuse l'incrément au-delà du quota
+  (409) et l'app bloque l'action avec l'écran d'upgrade. Le serveur fait
+  autorité — l'app ne peut pas s'auto-accorder.
+- **Panne du serveur / hors ligne** : l'app exige la connexion — comportement
+  dégradé honnête : mode lecture seule des données locales, aucune action
+  mesurée. Période de grâce à définir si la session est récente (ex. 24 h) —
+  à valider.
+- **Vie privée** : le serveur connaît compte, forfait et volumes d'usage —
+  jamais le contenu (conversations, documents, transcriptions restent locaux).
+  C'est la frontière à documenter noir sur blanc dans la politique de
+  confidentialité : métadonnées d'usage serveur, contenu jamais.
+
+## 4. Règles UX (inchangées, confirmées)
+
+- Jamais de mur brutal : consommation visible avant la limite dans les réglages
+  (« 14/20 requêtes aujourd'hui »).
+- Une tâche commencée se termine — la limite s'applique à la suivante.
+- Dépassement → proposition d'upgrade avec prix affiché, pas de dark pattern.
+- Les données ne sont jamais prises en otage : rien n'est supprimé, tout
+  réapparaît à l'upgrade.
 
 ## 5. Bêta privée
 
-- Tous les bêta-testeurs reçoivent une **licence Ultra gratuite** à durée
-  limitée (ex. fin de la bêta + 3 mois de grâce) — récompense du test.
-- Distribution : Windows par lien direct signé + iOS par TestFlight (exige le
-  compte Developer — décision en suspens côté utilisateur).
-- Canal de retour : formulaire simple + consignation locale optionnelle des
-  diagnostics (jamais d'envoi automatique — cohérent avec local-first).
-- La bêta exige un minimum de télémétrie **opt-in** — ou rien du tout : à décider.
-  Position proposée : aucune télémétrie, retours manuels uniquement, cohérent
-  avec la promesse.
+- Testeurs en licence Ultra gracieuse pendant la bêta (+ 3 mois de grâce après).
+- Le serveur étant requis, il doit être déployé avant la première invitation.
+- Distribution : Windows lien direct, iOS TestFlight (compte Developer requis).
+- Pas de télémétrie de contenu ; la consommation d'usage est par construction
+  connue du serveur (nécessaire aux quotas) — à assumer dans l'onboarding avec
+  transparence.
 
-## 6. Ce que cette phase ne couvre PAS
+## 6. Ce que la phase ne couvre pas
 
-- **Paiement** — Stripe/Lemon Squeezy/etc. : post-bêta, lors de la sortie stable.
-  Pour la bêta, les licences sont générées manuellement par nos soins (outil de
-  signature CLI livré dans le repo, clé privée hors repo).
-- **Forfaits entreprise et éducation** — différés à la sortie stable (décision
-  utilisateur).
-- **Serveur de licences / révocation en ligne** — v2.
+- Paiement (post-bêta, sortie stable) — les upgrades affichent le prix mais le
+  bouton dit « bientôt » ou contact manuel.
+- Forfaits entreprise/éducation — sortie stable.
+- Magic link / SSO — v2.
 
-## 7. Travaux d'implémentation proposés (ordre)
+## 7. Travaux d'implémentation (ordre proposé)
 
-1. `license-spec/` : format, corpus de licences valides/invalides/expirées,
-   oracle de référence — même méthode que calc-spec.
-2. Vérificateur Ed25519 + entitlements sur les deux plateformes, zéro dépendance
-   externe dans le noyau de vérification (Ed25519 : BCL côté Windows n'a pas
-   Ed25519 natif avant .NET récent — évaluer libsodium ou implémentation
-   managée éprouvée ; iOS a CryptoKit en natif).
-3. Application des limites : compteurs locaux (transcription, fiches, documents),
-   gating des fonctionnalités (modèles deep, routines, focus) avec UX
-   d'upgrade honnête.
-4. Écran « licence » dans les réglages : forfait actuel, consommation des
-   quotas, activation d'une clé.
-5. Outil CLI de signature des licences (hors repo pour la clé).
-6. Durcissement production : correction des bugs restants connus, parité des
-   deux plateformes, notes de version.
+1. **Serveur** : schéma DB, auth, entitlements, usage — avec tests d'intégration.
+2. **Client** : écran de connexion/compte (les deux plateformes), cache signé
+   des entitlements, vérification avant actions mesurées.
+3. **Compteurs et gating** : instrumentation des actions mesurées, écrans
+   d'upgrade honnêtes, affichage de consommation dans les réglages.
+4. **Déploiement** : serveur en production (choix d'hébergement à valider),
+   TLS, sauvegardes DB.
+5. **Durcissement production** : parité plateformes, corrections restantes,
+   onboarding compte dans le premier lancement.
 
 ## 8. Questions ouvertes pour validation
 
-1. La répartition du tableau §3 convient-elle ? En particulier : Focus/vision
-   Pro d'entrée, ou Ultra ? Les expérimentaux Ultra existent-ils assez pour
-   justifier le forfait dès la bêta ?
-2. Prix envisagés ? (influence la page d'upgrade même si le paiement est post-bêta)
-3. Télémétrie bêta : rien du tout, ou opt-in minimal (version, crashes) ?
-4. Les limites mensuelles proposées (30 min transcription, 5 fiches, 3 documents)
-   sont-elles les bonnes ?
-5. Compte Apple Developer pour TestFlight — décision maintenue « plus tard » ?
+1. Les unités et chiffres du tableau §2 — en particulier les 20 requêtes/jour
+   du gratuit, qui dimensionnent tout le reste.
+2. Pile serveur : ASP.NET Core + PostgreSQL proposée — ou préférence autre ?
+   Hébergement : as-tu déjà un serveur/VPS/provider ?
+3. Hors ligne / serveur injoignable : lecture seule immédiate, ou grâce de 24 h
+   si la session est récente ?
+4. Auth : email + mot de passe suffit pour la bêta ?
+5. Compte Apple Developer pour TestFlight — toujours différé ?
