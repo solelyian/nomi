@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -74,7 +74,7 @@ public sealed partial class MainWindow
             text.TextWrapping = TextWrapping.Wrap;
             body.Children.Add(text);
         }
-        if (!live && entry.Calculation.Length > 0) body.Children.Add(PosedView(entry));
+        if (!live && entry.Calculation.Length > 0) body.Children.Add(Proven(entry) ? ProofView(entry) : PosedView(entry));
         if (live && entry.Text.Length == 0) body.Children.Add(new ProgressBar { IsIndeterminate = true, MaxWidth = 160, HorizontalAlignment = HorizontalAlignment.Left });
         if (entry.Stopped) body.Children.Add(Text(T("nomiStopped"), 13, "NomiInk3"));
         if (!live && !entry.Failed && entry.Actions.Count > 0) body.Children.Add(ActionCards(entry));
@@ -107,15 +107,17 @@ public sealed partial class MainWindow
 
     private UIElement StepsView(ChatEntry entry, bool live)
     {
-        var steps = new StackPanel { Spacing = 4, Padding = new Thickness(12, 2, 0, 2), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(2, 0, 0, 0) };
+        var steps = new WrapPanel { Spacing = 8 };
         for (var index = 0; index < entry.Steps.Length; index++)
         {
             var done = !live || index < liveStep;
             var current = live && index == liveStep;
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            row.Children.Add(current ? new ProgressRing { Width = 12, Height = 12, IsActive = true } : new FontIcon { Glyph = done ? "\uE73E" : "\uE91F", FontSize = done ? 11 : 6, Foreground = Palette(done ? "NomiAccent" : "NomiInk3") });
-            row.Children.Add(Text(T($"nomiStep_{entry.Steps[index]}"), 14, current ? "NomiInk" : "NomiInk2"));
-            steps.Children.Add(row);
+            row.Children.Add(current ? new ProgressRing { Width = 12, Height = 12, IsActive = true } : new FontIcon { Glyph = done ? "\uE73E" : "\uE91F", FontSize = done ? 11 : 6, Foreground = Palette(done ? "NomiSage" : "NomiInk3") });
+            row.Children.Add(Text(T($"nomiStep_{entry.Steps[index]}"), 13, current ? "NomiInk" : "NomiInk2"));
+            var pebble = new Border { Child = row, Background = Palette("NomiSurface"), BorderBrush = Palette(current ? "NomiLumiere" : "NomiLine"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(99), Padding = new Thickness(8, 5, 11, 5) };
+            steps.Children.Add(pebble);
+            if (current) Reveal(pebble, 10);
         }
         if (live)
         {
@@ -128,5 +130,55 @@ public sealed partial class MainWindow
         };
         AutomationProperties.SetAutomationId(expander, "NomiSteps");
         return expander;
+    }
+
+    private static bool Proven(ChatEntry entry) => entry.Verified == true && !entry.Failed && !entry.Stopped && entry.Certificate is { } proof
+        && System.Text.Json.JsonSerializer.Deserialize<CalcCertificate>(proof)?.Status == "verified";
+
+    // La preuve: a figure checked twice carries a double line; the posed calculation opens under it.
+    private UIElement ProofView(ChatEntry entry)
+    {
+        var stack = new StackPanel { Spacing = 8 };
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
+        var last = entry.Calculation[^1];
+        var cut = last.LastIndexOf('=');
+        var figure = cut >= 0 ? last[(cut + 1)..].Trim() : "";
+        if (figure.Length > 0)
+        {
+            var big = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+            var number = Text(figure, tier.Figure, "NomiInk");
+            number.FontWeight = FontWeights.SemiBold;
+            number.FontFamily = (Microsoft.UI.Xaml.Media.FontFamily)Application.Current.Resources["NomiMono"];
+            number.IsTextSelectionEnabled = true;
+            AutomationProperties.SetHelpText(number, T("proofNote"));
+            big.Children.Add(number);
+            var trait = new Border { Height = 5, BorderBrush = Palette("NomiSage"), BorderThickness = new Thickness(0, 1.5, 0, 1.5) };
+            AutomationProperties.SetAccessibilityView(trait, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+            big.Children.Add(trait);
+            if (motion)
+            {
+                var visual = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(trait);
+                visual.Scale = new System.Numerics.Vector3(0, 1, 1);
+                var draw = ScalarSpring(0, 1, Tokens.SettleSpring);
+                draw.DelayTime = TimeSpan.FromMilliseconds(100);
+                visual.StartAnimation("Scale.X", draw);
+            }
+            head.Children.Add(big);
+        }
+        var posed = PosedView(entry);
+        posed.Visibility = Visibility.Collapsed;
+        var open = Chip(T("proofNote"), "NomiGhost", ((char)0xE73E).ToString(), "NomiProof");
+        open.Foreground = Palette("NomiSage");
+        open.VerticalAlignment = VerticalAlignment.Center;
+        AutomationProperties.SetName(open, T("proofNote"));
+        open.Click += (_, _) =>
+        {
+            posed.Visibility = posed.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+            if (posed.Visibility == Visibility.Visible) Reveal(posed, 8);
+        };
+        head.Children.Add(open);
+        stack.Children.Add(head);
+        stack.Children.Add(posed);
+        return stack;
     }
 }

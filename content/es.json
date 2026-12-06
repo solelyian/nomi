@@ -943,6 +943,7 @@
     "nomiThought": "Razonado · {0} s",
     "nomiStopped": "Respuesta detenida.",
     "nomiPosed": "Cálculo planteado, comprobado por el motor de Nomi",
+    "proofNote": "Verificado dos veces · ver el cálculo",
     "nomiCut": "La respuesta era demasiado larga y se detiene aquí. Pide el resto si lo necesitas.",
     "nomiStoppedShort": "Respuesta detenida antes del final.",
     "nomiPropose": "Nomi sugiere · nada ocurre sin tu clic",

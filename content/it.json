@@ -943,6 +943,7 @@
     "nomiThought": "Ragionato · {0} s",
     "nomiStopped": "Risposta interrotta.",
     "nomiPosed": "Calcolo impostato, verificato dal motore di Nomi",
+    "proofNote": "Verificato due volte · vedi il calcolo",
     "nomiCut": "La risposta era troppo lunga e si ferma qui. Chiedi il resto se ti serve.",
     "nomiStoppedShort": "Risposta interrotta prima della fine.",
     "nomiPropose": "Nomi suggerisce · nulla accade senza il tuo clic",

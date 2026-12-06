@@ -943,6 +943,7 @@
     "nomiThought": "已思考 · {0} 秒",
     "nomiStopped": "已停止回答。",
     "nomiPosed": "列出的算式，已由 Nomi 的计算引擎核对",
+    "proofNote": "已双重验证 · 查看算式",
     "nomiCut": "回答过长，到此为止。如有需要，可以请它继续。",
     "nomiStoppedShort": "回答在结束前已停止。",
     "nomiPropose": "Nomi 建议 · 不点击就不会执行",

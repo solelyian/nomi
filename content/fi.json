@@ -943,6 +943,7 @@
     "nomiThought": "Mietitty · {0} s",
     "nomiStopped": "Vastaus pysäytetty.",
     "nomiPosed": "Muodostettu laskelma, Nomin laskentamoottorin tarkistama",
+    "proofNote": "Tarkistettu kahdesti · näytä laskelma",
     "nomiCut": "Vastaus oli liian pitkä ja päättyy tähän. Pyydä loput tarvittaessa.",
     "nomiStoppedShort": "Vastaus pysäytettiin ennen loppua.",
     "nomiPropose": "Nomi ehdottaa · mitään ei tapahdu ilman napsautustasi",

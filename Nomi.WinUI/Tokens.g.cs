@@ -42,6 +42,9 @@ public static class Tokens
     public static readonly DaylightStop[] Daylight = { new(-0.15, 248, 176, 157, 0.6f), new(0.1, 255, 228, 179, 0.5f), new(0.4, 255, 246, 208, 0.42f), new(0.8, 255, 213, 146, 0.5f), new(1.0, 255, 164, 96, 0.62f), new(1.25, 108, 104, 169, 0.55f) };
     public const float DaylightDark = 0.45f;
 
+    public const double BeamInner = 0.62;
+    public const int BeamFadeMs = 900;
+
     public const double RadiusPanel = 20;
     public const double RadiusCard = 16;
     public const double RadiusControl = 12;
