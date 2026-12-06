@@ -95,10 +95,12 @@ public sealed partial class MainWindow
         CheckReminders();
         _ = RefreshAgenda(false);
         _ = CheckForUpdates(false);
-        var signature = string.Join('|', board.Suggestions(now).Select(item => item.Id));
+        var ids = board.Suggestions(now).Select(item => item.Id).ToArray();
+        var signature = string.Join('|', ids);
         if (signature == suggestionSignature) return;
+        var fresh = ids.Except(suggestionSignature.Split('|')).Any();
         suggestionSignature = signature;
-        nomiProposing = signature.Length > 0 && view != "today";
+        nomiProposing = ids.Length > 0 && view != "today" && (nomiProposing || fresh);
         UpdateLisiere();
         if (FocusInside(CompanionBody)) return;
         BuildCompanion();
