@@ -79,10 +79,19 @@ multiplication.
   connue du serveur (nécessaire aux quotas) — à assumer dans l'onboarding avec
   transparence.
 
-## 6. Ce que la phase ne couvre pas
+## 6. Paiement — Stripe
 
-- Paiement (post-bêta, sortie stable) — les upgrades affichent le prix mais le
-  bouton dit « bientôt » ou contact manuel.
+- **Stripe gère les paiements** — abonnements Pro/Ultra en Checkout hébergé,
+  le serveur reçoit les webhooks (`customer.subscription.created/updated/deleted`)
+  et met à jour le forfait du compte en base. Stripe fait autorité sur l'état
+  de l'abonnement ; le serveur le reflète dans les entitlements.
+- Le portail client Stripe gère changement de carte, résiliation, factures —
+  aucun écran de paiement à construire dans l'app, juste des liens profonds.
+- Clés en mode test pendant la bêta, passage en live à la sortie stable.
+- Prix à définir avant l'ouverture du paiement — non requis pour la bêta.
+
+## 6bis. Ce que la phase ne couvre pas
+
 - Forfaits entreprise/éducation — sortie stable.
 - Magic link / SSO — v2.
 
