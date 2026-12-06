@@ -943,6 +943,7 @@
     "nomiThought": "Nachgedacht · {0} s",
     "nomiStopped": "Antwort angehalten.",
     "nomiPosed": "Aufgestellte Berechnung, von Nomis Rechenwerk geprüft",
+    "proofNote": "Zweimal geprüft · Rechnung ansehen",
     "nomiCut": "Die Antwort war zu lang und endet hier. Fragen Sie bei Bedarf nach dem Rest.",
     "nomiStoppedShort": "Antwort vor dem Ende angehalten.",
     "nomiPropose": "Nomi schlägt vor · nichts passiert ohne Ihren Klick",

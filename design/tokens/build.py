@@ -160,6 +160,7 @@ def build_css(t):
     springs.append(f"--edge-w:{e['thickness']}px;--edge-glow:{e['glow']}px;--edge-breathe:{e['breatheMs']}ms;--edge-hold:{e['holdMs']}ms")
     springs.append(f"--light-r:{g['radius']}px;--light-a:{g['light']};--light-a-dark:{g['dark']}")
     springs.append(f"--daylight-dark:{t['daylight']['dark']}")
+    springs.append(f"--beam-inner:{t['beam']['inner']};--beam-fade:{t['beam']['fadeMs']}ms")
     springs.append(";".join(f"--radius-{k.lower()}:{v}px" for k, v in radii(t)))
     out.append(":root{" + ";".join(springs) + "}")
     return "\n".join(out) + "\n"
@@ -191,6 +192,7 @@ def build_cs(t):
     d = t["daylight"]
     stops = ", ".join(f"new({x['at']}, {', '.join(str(c) for c in oklch_rgb(x['colour']))}, {x['a']}f)" for x in d["stops"])
     lines += [f"    public static readonly DaylightStop[] Daylight = {{ {stops} }};", f"    public const float DaylightDark = {d['dark']}f;", ""]
+    lines += [f"    public const double BeamInner = {t['beam']['inner']};", f"    public const int BeamFadeMs = {t['beam']['fadeMs']};", ""]
     lines += [f"    public const double Radius{k} = {v};" for k, v in radii(t)] + ["}"]
     return "\n".join(lines) + "\n"
 

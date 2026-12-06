@@ -943,6 +943,7 @@
     "nomiThought": "思考 · {0} 秒",
     "nomiStopped": "回答を停止しました。",
     "nomiPosed": "立てた計算式（Nomi の計算エンジンで確認済み）",
+    "proofNote": "二重に検証済み · 計算を見る",
     "nomiCut": "回答が長すぎるため、ここで終わります。必要なら続きを依頼してください。",
     "nomiStoppedShort": "回答は最後まで届く前に停止しました。",
     "nomiPropose": "Nomi の提案 · クリックするまで何も実行されません",

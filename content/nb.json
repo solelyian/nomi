@@ -943,6 +943,7 @@
     "nomiThought": "Tenkte · {0} s",
     "nomiStopped": "Svaret ble stoppet.",
     "nomiPosed": "Oppsatt beregning, kontrollert av Nomis regnemotor",
+    "proofNote": "Kontrollert to ganger · se utregningen",
     "nomiCut": "Svaret ble for langt og stopper her. Be om resten om du trenger det.",
     "nomiStoppedShort": "Svaret ble stoppet før slutten.",
     "nomiPropose": "Nomi foreslår · ingenting skjer uten at du klikker",

@@ -943,6 +943,7 @@
     "nomiThought": "생각함 · {0}초",
     "nomiStopped": "답변을 중지했습니다.",
     "nomiPosed": "세운 계산식, Nomi의 계산 엔진으로 확인함",
+    "proofNote": "두 번 검증됨 · 계산 보기",
     "nomiCut": "답변이 너무 길어 여기서 멈춥니다. 필요하면 나머지를 요청하세요.",
     "nomiStoppedShort": "답변이 끝나기 전에 중지되었습니다.",
     "nomiPropose": "Nomi의 제안 · 클릭하지 않으면 아무 일도 일어나지 않습니다",

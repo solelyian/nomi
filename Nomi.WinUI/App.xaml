@@ -87,6 +87,7 @@
                         <SolidColorBrush x:Key="NomiLumiereSoft" Color="#59F8D376" />
                         <SolidColorBrush x:Key="NomiMeet" Color="#D4DFEB" />
                         <SolidColorBrush x:Key="NomiMeetInk" Color="#30445D" />
+                        <SolidColorBrush x:Key="NomiBeam" Color="#57291F18" />
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="Default">
                         <SolidColorBrush x:Key="NomiCanvas" Color="#15110D" />
@@ -167,6 +168,7 @@
                         <SolidColorBrush x:Key="NomiLumiereSoft" Color="#38F7CB65" />
                         <SolidColorBrush x:Key="NomiMeet" Color="#242F3D" />
                         <SolidColorBrush x:Key="NomiMeetInk" Color="#C0D3EB" />
+                        <SolidColorBrush x:Key="NomiBeam" Color="#94010100" />
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="HighContrast">
                         <SolidColorBrush x:Key="NomiCanvas" Color="{ThemeResource SystemColorWindowColor}" />
@@ -199,6 +201,7 @@
                         <SolidColorBrush x:Key="NomiAccentSoft" Color="{ThemeResource SystemColorWindowColor}" />
                         <SolidColorBrush x:Key="NomiOk" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <SolidColorBrush x:Key="NomiScrim" Color="{ThemeResource SystemColorWindowColor}" />
+                        <SolidColorBrush x:Key="NomiBeam" Color="Transparent" />
                         <SolidColorBrush x:Key="NomiHover" Color="{ThemeResource SystemColorHighlightColor}" />
                         <SolidColorBrush x:Key="NomiPressed" Color="{ThemeResource SystemColorHighlightColor}" />
                         <SolidColorBrush x:Key="NomiToday" Color="{ThemeResource SystemColorHighlightColor}" />

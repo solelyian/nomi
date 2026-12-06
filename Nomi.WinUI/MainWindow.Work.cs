@@ -81,6 +81,7 @@ public sealed partial class MainWindow
     {
         tick++;
         var now = Now;
+        UpdateBeam();
         foreach (var (text, bar, id) in liveTimers.Concat(companionTimers))
         {
             var task = board.Find(id);
@@ -494,7 +495,10 @@ public sealed partial class MainWindow
         more.Click += (_, _) => { addColumn = column; FocusQuickAdd(); };
         Grid.SetRow(more, 2);
         grid.Children.Add(more);
-        return new Border { Style = (Style)Application.Current.Resources["NomiLane"], Child = grid };
+        var lane = new Border { Style = (Style)Application.Current.Resources["NomiLane"], Child = grid };
+        lane.PointerEntered += (_, _) => { if (!HighContrast) lane.Background = Palette("NomiSurface"); };
+        lane.PointerExited += (_, _) => lane.ClearValue(Border.BackgroundProperty);
+        return lane;
     }
 
     private static Style LaneItemStyle()
@@ -1039,6 +1043,7 @@ public sealed partial class MainWindow
             stack.Children.Add(new Border { Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Child = later });
         }
         var first = true;
+        var pebbles = 0;
         foreach (var suggestion in held ? [] : suggestions.Take(4))
         {
             var item = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 10, 0, 10), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(0, first ? 0 : 1, 0, 0) };
@@ -1077,11 +1082,12 @@ public sealed partial class MainWindow
             buttons.Children.Add(apply);
             var dismiss = Chip(T("dismiss"), "NomiGhost");
             AutomationProperties.SetName(dismiss, $"{T("dismiss")} : {SuggestionText(suggestion)}");
-            dismiss.Click += (_, _) => { Learn(suggestion, false); Refresh(); };
+            dismiss.Click += (_, _) => { Learn(suggestion, false); Depart(item, Refresh); };
             buttons.Children.Add(dismiss);
             Grid.SetColumn(buttons, 1);
             item.Children.Add(buttons);
             stack.Children.Add(item);
+            Reveal(item, 14, 120 + 70 * pebbles++);
         }
         stack.Children.Add(Text(T("suggestionsNote"), 12, "NomiInk3"));
         var card = Glass(stack, 18);

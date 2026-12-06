@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -34,6 +34,7 @@ public sealed partial class MainWindow
             FocusPanel.SizeChanged += (_, _) => { if (callGrid is not null) callGrid.Height = CallHeight(); };
         }
         callGrid = grid;
+        grid.SizeChanged += (_, _) => UpdateBeam();
         var stage = new Grid { RowSpacing = 12 };
         stage.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         stage.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -118,8 +119,8 @@ public sealed partial class MainWindow
         return new Border
         {
             Background = Palette("NomiSurface2"),
-            BorderBrush = Palette("NomiGlassEdge"),
-            BorderThickness = new Thickness(1),
+            BorderBrush = Palette(focusState == "watching" && !HighContrast ? "NomiLumiere" : "NomiGlassEdge"),
+            BorderThickness = new Thickness(focusState == "watching" && !HighContrast ? 1.5 : 1),
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
             Padding = new Thickness(8),
             Child = host
