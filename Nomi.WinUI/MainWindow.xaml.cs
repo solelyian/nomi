@@ -1167,6 +1167,7 @@ public sealed partial class MainWindow : Window
             generation = null;
             activeDraft = null;
             elapsedTimer?.Stop();
+            UpdateLisiere();
             if (draft == CurrentDraft && view == "workspace")
             {
                 RenderResult(draft, draft.Output.Length > 0);
