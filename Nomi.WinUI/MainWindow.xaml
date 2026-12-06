@@ -161,7 +161,7 @@
                     </StackPanel>
 
                     <!-- Composer -->
-                    <Border x:Name="Composer" Grid.Row="1" Style="{StaticResource NomiCard}" CornerRadius="{StaticResource NomiRadiusPanel}" Padding="14"
+                    <Border x:Name="Composer" Grid.Row="1" Style="{StaticResource NomiGlassCard}" CornerRadius="{StaticResource NomiRadiusPanel}" Padding="14"
                             Shadow="{StaticResource NomiShadow}" Translation="0,0,10">
                         <StackPanel Spacing="8">
                             <ScrollViewer HorizontalScrollMode="Auto" HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled" VerticalScrollBarVisibility="Disabled">
@@ -274,10 +274,10 @@
                                 </Grid>
                                 <TextBlock x:Name="WorkingText" Style="{StaticResource NomiMuted}" Margin="26,-6,0,0" />
                                 <StackPanel x:Name="Skeleton" Spacing="11" Margin="26,10,0,0" AutomationProperties.AccessibilityView="Raw">
-                                    <Border Height="11" CornerRadius="{StaticResource NomiRadiusTag}" Background="{ThemeResource NomiGlassSoft}" Margin="0,0,40,0" />
-                                    <Border Height="11" CornerRadius="{StaticResource NomiRadiusTag}" Background="{ThemeResource NomiGlassSoft}" Margin="0,0,110,0" />
-                                    <Border Height="11" CornerRadius="{StaticResource NomiRadiusTag}" Background="{ThemeResource NomiGlassSoft}" Margin="0,0,70,0" />
-                                    <Border Height="11" CornerRadius="{StaticResource NomiRadiusTag}" Background="{ThemeResource NomiGlassSoft}" Margin="0,0,220,0" />
+                                    <Border Height="11" CornerRadius="{StaticResource NomiRadiusTag}" Background="{ThemeResource NomiSurface2}" Margin="0,0,40,0" />
+                                    <Border Height="11" CornerRadius="{StaticResource NomiRadiusTag}" Background="{ThemeResource NomiSurface2}" Margin="0,0,110,0" />
+                                    <Border Height="11" CornerRadius="{StaticResource NomiRadiusTag}" Background="{ThemeResource NomiSurface2}" Margin="0,0,70,0" />
+                                    <Border Height="11" CornerRadius="{StaticResource NomiRadiusTag}" Background="{ThemeResource NomiSurface2}" Margin="0,0,220,0" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel x:Name="EmptyState" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
@@ -385,7 +385,7 @@
 
             <Border x:Name="AsideScrim" Grid.Column="1" Grid.ColumnSpan="2" Background="Transparent" Visibility="Collapsed" Canvas.ZIndex="19" Tapped="AsideScrimTapped" />
             <!-- Companion -->
-            <Border x:Name="Aside" Grid.Column="2" Style="{StaticResource NomiCard}" CornerRadius="{StaticResource NomiRadiusPanel}" Padding="14"
+            <Border x:Name="Aside" Grid.Column="2" Style="{StaticResource NomiGlassCard}" CornerRadius="{StaticResource NomiRadiusPanel}" Padding="14"
                     Shadow="{StaticResource NomiShadow}" Translation="0,0,12">
                 <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Hidden">
                     <StackPanel Spacing="12">
@@ -475,7 +475,7 @@
         </Grid>
 
         <!-- Toast -->
-        <Border x:Name="Toast" Grid.RowSpan="2" Style="{StaticResource NomiCard}" Background="{ThemeResource NomiGlassStrong}"
+        <Border x:Name="Toast" Grid.RowSpan="2" Style="{StaticResource NomiGlassCard}"
                 HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26" Padding="16,8,8,8"
                 Shadow="{StaticResource NomiShadow}" Translation="0,0,36" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal" Spacing="12">
@@ -489,7 +489,7 @@
         <!-- Command palette -->
         <Grid x:Name="PaletteOverlay" Grid.RowSpan="2" Background="{ThemeResource NomiScrim}" Visibility="Collapsed"
               Tapped="PaletteScrimTapped">
-            <Border x:Name="PaletteCard" Style="{StaticResource NomiCard}" Background="{ThemeResource NomiGlassStrong}" CornerRadius="{StaticResource NomiRadiusPanel}"
+            <Border x:Name="PaletteCard" Style="{StaticResource NomiGlassCard}" CornerRadius="{StaticResource NomiRadiusPanel}"
                     Width="620" MaxWidth="1200" VerticalAlignment="Top" Margin="0,110,0,0"
                     Shadow="{StaticResource NomiShadow}" Translation="0,0,32"
                     Tapped="PaletteCardTapped">

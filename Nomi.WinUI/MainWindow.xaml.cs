@@ -78,6 +78,7 @@ public sealed partial class MainWindow : Window
         ApplyReading();
         InitializeComponent();
         WireLayout();
+        SetUpMaterials();
         language = profile.Language;
         summary = profile.Response == "summary";
         StepsToggle.IsChecked = !summary;
@@ -97,7 +98,7 @@ public sealed partial class MainWindow : Window
             SplashLogo.Source = new BitmapImage(new Uri(logo));
             TitleLogo.Source = new BitmapImage(new Uri(logo));
         }
-        Root.ActualThemeChanged += (_, _) => { ApplyChrome(); Refresh(); };
+        Root.ActualThemeChanged += (_, _) => { ApplyChrome(); Refresh(); lisiereState = ""; UpdateLisiere(); };
         Closed += (_, _) =>
         {
             CancelGeneration();
@@ -387,6 +388,11 @@ public sealed partial class MainWindow : Window
 
     private void Show(string target)
     {
+        if (target == "today" && nomiProposing)
+        {
+            nomiProposing = false;
+            UpdateLisiere();
+        }
         if (PaletteOverlay.Visibility == Visibility.Visible) PaletteOverlay.Visibility = Visibility.Collapsed;
         view = target is "conversation" ? "nomi" : target;
         Refresh();
@@ -621,6 +627,7 @@ public sealed partial class MainWindow : Window
     private void UpdateControls()
     {
         var busy = generation is not null;
+        UpdateLisiere();
         LaunchButton.IsEnabled = inference.Ready && !busy;
         StopButton.Visibility = busy && activeDraft == CurrentDraft ? Visibility.Visible : Visibility.Collapsed;
         ExampleButton.IsEnabled = !busy;
@@ -659,8 +666,8 @@ public sealed partial class MainWindow : Window
             WorkingText.Text = T("workingText");
             WorkingMeta.Text = Elapsed((DateTime.UtcNow - draft.Started).TotalSeconds);
             ResultHead.Visibility = ResultFoot.Visibility = Visibility.Collapsed;
-            ResultPanel.BorderBrush = Palette("NomiGlassEdge");
-            ResultPanel.Background = Palette("NomiGlass");
+            ResultPanel.BorderBrush = Palette("NomiLine");
+            ResultPanel.Background = Palette("NomiSurface");
             if (!wasWorking) Reveal(WorkingState, 8);
             return;
         }
@@ -672,12 +679,12 @@ public sealed partial class MainWindow : Window
             EmptyTitle.Text = T(firstRun ? "firstRunTitle" : "emptyTitle");
             EmptyText.Text = T(firstRun ? "firstRunText" : "emptyText");
             EmptyAction.Visibility = firstRun && modelPreparation is null ? Visibility.Visible : Visibility.Collapsed;
-            ResultPanel.BorderBrush = Palette("NomiGlassEdge");
-            ResultPanel.Background = Palette("NomiGlassSoft");
+            ResultPanel.BorderBrush = Palette("NomiLine");
+            ResultPanel.Background = Palette("NomiSurface2");
             return;
         }
-        ResultPanel.BorderBrush = Palette("NomiGlassEdge");
-        ResultPanel.Background = Palette("NomiGlass");
+        ResultPanel.BorderBrush = Palette("NomiLine");
+        ResultPanel.Background = Palette("NomiSurface");
         var seconds = draft.Seconds > 0 ? $" · {Elapsed(draft.Seconds)}" : "";
         ResultMeta.Text = $"{Action.Title} · {T(draft.Summary ? "summary" : "steps")}{(draft.Reasoned ? $" · {T("reasoning")}" : "")} · {(inference.AnsweredBy.Length > 0 ? inference.AnsweredBy : inference.Model)}{seconds}";
         ResultBody.Children.Clear();

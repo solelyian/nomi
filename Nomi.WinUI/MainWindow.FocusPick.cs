@@ -66,8 +66,8 @@ public sealed partial class MainWindow
             VerticalContentAlignment = VerticalAlignment.Top,
             Padding = new Thickness(10, 10, 10, 12),
             CornerRadius = new CornerRadius(Tokens.RadiusCard),
-            Background = Palette("NomiGlassStrong"),
-            BorderBrush = Palette(selected ? "NomiAccent" : "NomiGlassEdge"),
+            Background = Palette("NomiSurface"),
+            BorderBrush = Palette(selected ? "NomiAccent" : "NomiLine"),
             BorderThickness = new Thickness(selected ? 2 : 1)
         };
         AutomationProperties.SetName(tile, $"{title.Text}, {sub.Text}{(selected ? $", {T("callSelected")}" : "")}");
