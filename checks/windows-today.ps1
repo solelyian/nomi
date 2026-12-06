@@ -53,10 +53,11 @@ foreach ($state in "empty", "filled") {
         Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value $theme -Type DWord
         $process = Launch $app $logs
         try {
-            foreach ($id in "MetricPlanned", "MetricDone", "MetricDue", "MetricPace", "ActiveTask", "Suggestions", "DayPlan") { [void](WaitFor $process $id 30) }
+            foreach ($id in "ActiveTask", "Suggestions", "DayPlan") { [void](WaitFor $process $id 30) }
             if ($state -eq "filled") {
-                $due = (WaitFor $process "MetricDue" 5).Current.Name
-                if ($due -notmatch "devis Acme") { throw "Next deadline tile does not show the Acme quote: $due" }
+                foreach ($id in "MetricPlanned", "MetricDone") { [void](WaitFor $process $id 10) }
+                $due = (WaitFor $process "MetricDue" 10).Current.Name
+                if ($due -notmatch "devis Acme") { throw "Next deadline figure does not show the Acme quote: $due" }
                 [void](WaitFor $process "TodayDraftWrite" 10)
             }
             Start-Sleep -Seconds 1
@@ -66,7 +67,7 @@ foreach ($state in "empty", "filled") {
                 Start-Sleep -Seconds 1
                 Capture $process "artifacts/ui-today-$state-figures.png"
             }
-            Write-Host "Today ($state) rendered as tiles in the $name theme."
+            Write-Host "Today ($state) rendered in the $name theme."
         }
         finally {
             if (!$process.HasExited) { Stop-Process -Id $process.Id }

@@ -5,6 +5,8 @@ public sealed record Spring(int DurationMs, float[] Curve);
 
 public sealed record Tier(string Name, double MinWidth, double Title, double Heading, double Body, double Small, double Label, double Figure, double Icon, double Pad, double Gap, double Radius, double Rail, double Aside, double Bar, bool RailLabels, bool AsideDocked);
 
+public sealed record DaylightStop(double At, byte R, byte G, byte B, float A);
+
 public static class Tokens
 {
     public static readonly Tier Wide = new("Wide", 1440, 32, 20, 15, 12, 13, 40, 20, 32, 20, 20, 232, 308, 56, true, true);
@@ -36,6 +38,9 @@ public static class Tokens
     public const float LightRadius = 180f;
     public const float LightLight = 0.5f;
     public const float LightDark = 0.12f;
+
+    public static readonly DaylightStop[] Daylight = { new(-0.15, 248, 176, 157, 0.6f), new(0.1, 255, 228, 179, 0.5f), new(0.4, 255, 246, 208, 0.42f), new(0.8, 255, 213, 146, 0.5f), new(1.0, 255, 164, 96, 0.62f), new(1.25, 108, 104, 169, 0.55f) };
+    public const float DaylightDark = 0.45f;
 
     public const double RadiusPanel = 20;
     public const double RadiusCard = 16;

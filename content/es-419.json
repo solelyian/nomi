@@ -203,6 +203,7 @@
     "createTaskHelp": "Añade la tarea a la columna Por hacer",
     "current": "Actual",
     "dayPlan": "Plan del día",
+    "dayThread": "El hilo del día",
     "delete": "Eliminar",
     "dismiss": "Descartar",
     "due": "Vence",

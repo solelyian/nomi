@@ -91,6 +91,8 @@ public sealed partial class MainWindow
         }
         if (focusState != "idle") UpdateFocusPill();
         if (tick % 30 != 0) return;
+        UpdateDaylight();
+        if (view == "today") filRelay?.Invoke();
         CheckRoutines();
         CheckReminders();
         _ = RefreshAgenda(false);
@@ -719,16 +721,27 @@ public sealed partial class MainWindow
             }
         }
 
-        TodayBody.Children.Add(TodayTiles(now, plan, planned * ratio, available, ratio, samples, over));
-        var bento = new Grid { ColumnSpacing = 12 };
-        bento.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        bento.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        bento.Children.Add(ActiveHero(now, ratio));
+        var bento = new Grid { ColumnSpacing = tier.Gap, RowSpacing = tier.Gap };
+        var stacked = tier.Name == "Compact";
+        bento.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.55, GridUnitType.Star) });
+        if (!stacked) bento.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        bento.Children.Add(Spotlight(ActiveHero(now, ratio)));
         var right = SuggestionsCard(now);
-        Grid.SetColumn(right, 1);
+        if (stacked)
+        {
+            bento.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            bento.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(right, 1);
+        }
+        else Grid.SetColumn(right, 1);
         bento.Children.Add(right);
         TodayBody.Children.Add(bento);
-        Reveal(bento, 12, 160);
+        Reveal(bento, 12, 60);
+        if (TodayFigures(now, plan, planned * ratio, ratio, samples, over) is { } figuresRow)
+        {
+            TodayBody.Children.Add(figuresRow);
+            Reveal(figuresRow, 10, 140);
+        }
         var timeline = PlanTimeline(plan, now, ratio);
         TodayBody.Children.Add(timeline);
         Reveal(timeline, 12, 220);
