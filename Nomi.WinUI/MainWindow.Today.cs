@@ -167,8 +167,8 @@ public sealed partial class MainWindow
                     Width = size, Height = 56, CornerRadius = new CornerRadius(Tokens.RadiusField), Padding = new Thickness(8, 7, 7, 0),
                     HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(left, 21, 0, 0),
                     Background = lit ? Palette("NomiSurface") : EventBrush(item.Kind),
-                    BorderBrush = lit ? Palette("NomiLumiere") : Palette("NomiAccent"),
-                    BorderThickness = lit ? new Thickness(1.5) : item.Kind is "task" or "done" ? new Thickness(3, 0, 0, 0) : new Thickness(0),
+                    BorderBrush = lit ? Palette("NomiLumiere") : Palette(item.Kind is "task" or "done" ? "NomiAccent" : "NomiInk"),
+                    BorderThickness = lit ? new Thickness(1.5) : item.Kind is "task" or "done" ? new Thickness(3, 0, 0, 0) : new Thickness(HighContrast ? 1 : 0),
                     Opacity = item.Kind == "done" ? 0.55 : 1, Child = size >= 40 ? content : null
                 };
                 var spoken = $"{item.Title} · {Readable.Span(item.From, item.To, clock, NumberMode, language, day)}";
