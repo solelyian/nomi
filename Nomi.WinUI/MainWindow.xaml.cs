@@ -246,13 +246,13 @@ public sealed partial class MainWindow : Window
 
     private bool Dark => Root.ActualTheme == ElementTheme.Dark;
 
-    private ResourceDictionary? lightTheme, darkTheme;
+    private ResourceDictionary? lightTheme, darkTheme, contrastTheme;
 
     private Brush Palette(string key)
     {
         ResourceDictionary Theme(string name) =>
             (ResourceDictionary)Application.Current.Resources.MergedDictionaries.Last(dictionary => dictionary.ThemeDictionaries.Count > 0).ThemeDictionaries[name];
-        var theme = Dark ? darkTheme ??= Theme("Default") : lightTheme ??= Theme("Light");
+        var theme = HighContrast ? contrastTheme ??= Theme("HighContrast") : Dark ? darkTheme ??= Theme("Default") : lightTheme ??= Theme("Light");
         return (Brush)theme[key];
     }
 

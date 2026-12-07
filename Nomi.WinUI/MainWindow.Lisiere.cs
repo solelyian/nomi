@@ -29,7 +29,8 @@ public sealed partial class MainWindow
     private DispatcherQueueTimer? lisiereHold;
     private Storyboard? breathe;
 
-    private static bool HighContrast => new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
+    private static readonly Windows.UI.ViewManagement.AccessibilitySettings accessibility = new();
+    private static bool HighContrast => accessibility.HighContrast;
 
     private void SetUpMaterials()
     {
