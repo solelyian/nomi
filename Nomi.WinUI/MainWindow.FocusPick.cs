@@ -38,7 +38,7 @@ public sealed partial class MainWindow
             grid.Children.Add(tile);
         }
         stack.Children.Add(grid);
-        if (focusChoices.Count == 0) stack.Children.Add(Text(T("focusNoWindows"), 13, "NomiInk3"));
+        if (focusChoices.Count == 0) stack.Children.Add(Text(T("focusNoWindows"), tier.Label, "NomiInk3"));
         return stack;
     }
 
@@ -48,12 +48,12 @@ public sealed partial class MainWindow
         var selected = focusWindow is { } current && current.Handle == choice.Handle;
         var content = new StackPanel { Spacing = 8 };
         content.Children.Add(TileImage(choice));
-        var title = Text(screen ? T("callWholeScreen") : choice.Title, 14);
+        var title = Text(screen ? T("callWholeScreen") : choice.Title, tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         title.MaxLines = 1;
         title.TextTrimming = TextTrimming.CharacterEllipsis;
         content.Children.Add(title);
-        var sub = Text(screen ? T("callWholeScreenNote") : choice.Process, 12, "NomiInk3");
+        var sub = Text(screen ? T("callWholeScreenNote") : choice.Process, tier.Small, "NomiInk3");
         sub.MaxLines = 1;
         sub.TextTrimming = TextTrimming.CharacterEllipsis;
         content.Children.Add(sub);
@@ -167,13 +167,13 @@ public sealed partial class MainWindow
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var preparing = visionPreparation is not null;
         var info = new StackPanel { Spacing = 2 };
-        var name = Text(T("visionTitle"), 14);
+        var name = Text(T("visionTitle"), tier.Body);
         name.FontWeight = FontWeights.SemiBold;
         info.Children.Add(name);
         var status = visionProgress.Stage == "model-downloading" ? $"{T("engineDownloading")} · {Readable.Fraction(visionProgress.Fraction, language)}"
             : preparing ? T("engineBusy")
             : string.Format(T("visionMissing"), Gigabytes(vision.Bytes));
-        var state = Text($"{vision.Model} · {status}", 12, "NomiInk3");
+        var state = Text($"{vision.Model} · {status}", tier.Small, "NomiInk3");
         AutomationProperties.SetAutomationId(state, "VisionStatus");
         AutomationProperties.SetLiveSetting(state, AutomationLiveSetting.Polite);
         info.Children.Add(state);
@@ -195,8 +195,8 @@ public sealed partial class MainWindow
             stack.Children.Add(bar);
         }
         else if (visionProgress.Stage is not ("vision-idle" or "local-model-ready" or "model-downloading"))
-            stack.Children.Add(Text(Label(visionProgress.Stage), 12, "NomiAccent"));
-        stack.Children.Add(Text(T("visionNote"), 12, "NomiInk3"));
+            stack.Children.Add(Text(Label(visionProgress.Stage), tier.Small, "NomiAccent"));
+        stack.Children.Add(Text(T("visionNote"), tier.Small, "NomiInk3"));
         var card = Glass(stack, 16);
         Mark(card, "VisionCard", T("visionTitle"));
         return card;

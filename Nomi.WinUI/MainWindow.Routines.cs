@@ -89,12 +89,12 @@ public sealed partial class MainWindow
     private StackPanel RoutineReadyContent(Routine routine)
     {
         var stack = new StackPanel { Spacing = 8 };
-        var name = Text(routine.Name, 14);
+        var name = Text(routine.Name, tier.Body);
         name.FontWeight = FontWeights.SemiBold;
         stack.Children.Add(name);
-        stack.Children.Add(Text(RoutineSentence(routine), 12, "NomiInk3"));
-        foreach (var step in routine.Steps.Take(4)) stack.Children.Add(Text($"• {step.Title} — {Minutes(step.Minutes)}", 13, "NomiInk2"));
-        if (routine.Document is { } document) stack.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("routineDocumentReady"), Path.GetFileName(document)), 12, "NomiInk3"));
+        stack.Children.Add(Text(RoutineSentence(routine), tier.Small, "NomiInk3"));
+        foreach (var step in routine.Steps.Take(4)) stack.Children.Add(Text($"• {step.Title} — {Minutes(step.Minutes)}", tier.Label, "NomiInk2"));
+        if (routine.Document is { } document) stack.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("routineDocumentReady"), Path.GetFileName(document)), tier.Small, "NomiInk3"));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         var start = Primary(T("routineStart"), "RoutineStart");
         start.Click += async (_, _) => await StartRoutine(routine);
@@ -106,7 +106,7 @@ public sealed partial class MainWindow
         buttons.Children.Add(later);
         buttons.Children.Add(skip);
         stack.Children.Add(buttons);
-        stack.Children.Add(Text(T("routineReadyNote"), 12, "NomiInk3"));
+        stack.Children.Add(Text(T("routineReadyNote"), tier.Small, "NomiInk3"));
         return stack;
     }
 
@@ -139,8 +139,8 @@ public sealed partial class MainWindow
         RoutinesBody.Children.Clear();
         var titles = new StackPanel { Spacing = 4 };
         titles.Children.Add(Eyebrow(T("routinesEyebrow")));
-        titles.Children.Add(Heading(T("routines"), 28));
-        titles.Children.Add(Text(T("routinesIntro"), 14, "NomiInk2"));
+        titles.Children.Add(Heading(T("routines")));
+        titles.Children.Add(Text(T("routinesIntro"), tier.Body, "NomiInk2"));
         RoutinesBody.Children.Add(titles);
 
         var compose = new StackPanel { Spacing = 10 };
@@ -172,7 +172,7 @@ public sealed partial class MainWindow
         understand.VerticalAlignment = VerticalAlignment.Top;
         row.Children.Add(understand);
         compose.Children.Add(row);
-        compose.Children.Add(Text(T("routinePhraseExamples"), 12, "NomiInk3"));
+        compose.Children.Add(Text(T("routinePhraseExamples"), tier.Small, "NomiInk3"));
         if (routineDraft is { } draft) compose.Children.Add(RoutinePreview(draft));
         var composer = Glass(compose, 18);
         Mark(composer, "RoutineComposer", T("routineNew"));
@@ -183,7 +183,7 @@ public sealed partial class MainWindow
         {
             var idea = new StackPanel { Spacing = 8 };
             idea.Children.Add(Eyebrow(T("routineSuggestTitle")));
-            idea.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("routineSuggestBody"), suggested.Name, DaysText(suggested.Days)), 13));
+            idea.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("routineSuggestBody"), suggested.Name, DaysText(suggested.Days)), tier.Label));
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             var create = Chip(T("routineSuggestCreate"), "NomiChip", null, "RoutineSuggest");
             create.Click += (_, _) => { routineDraft = new(suggested, true, true); routinePhrase = ""; Refresh(); };
@@ -200,7 +200,7 @@ public sealed partial class MainWindow
         RoutinesBody.Children.Add(Eyebrow(T("routinesSaved")));
         if (routines.Items.Count == 0)
         {
-            var empty = Glass(Text(T("routinesEmpty"), 13, "NomiInk2"), 18);
+            var empty = Glass(Text(T("routinesEmpty"), tier.Label, "NomiInk2"), 18);
             Mark(empty, "RoutinesEmpty", T("routinesEmpty"));
             RoutinesBody.Children.Add(empty);
         }
@@ -213,10 +213,10 @@ public sealed partial class MainWindow
     {
         var routine = draft.Routine;
         var stack = new StackPanel { Spacing = 10, Padding = new Thickness(14, 12, 14, 12) };
-        var title = Text(T(draft.Understood ? "routineUnderstood" : "routineNotUnderstood"), 14);
+        var title = Text(T(draft.Understood ? "routineUnderstood" : "routineNotUnderstood"), tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         stack.Children.Add(title);
-        if (!draft.Understood) stack.Children.Add(Text(T(draft.HasName ? "routineNeedMoment" : "routineNeedAction"), 13, "NomiInk2"));
+        if (!draft.Understood) stack.Children.Add(Text(T(draft.HasName ? "routineNeedMoment" : "routineNeedAction"), tier.Label, "NomiInk2"));
         var trigger = new ComboBox
         {
             ItemsSource = Triggers.All.Select(TriggerName).ToArray(),
@@ -254,7 +254,7 @@ public sealed partial class MainWindow
         {
             var steps = new StackPanel { Spacing = 3 };
             for (var index = 0; index < routine.Steps.Count; index++)
-                steps.Children.Add(Text($"{index + 1}. {routine.Steps[index].Title} — {Minutes(routine.Steps[index].Minutes)}", 13, "NomiInk2"));
+                steps.Children.Add(Text($"{index + 1}. {routine.Steps[index].Title} — {Minutes(routine.Steps[index].Minutes)}", tier.Label, "NomiInk2"));
             stack.Children.Add(Field(T("routineSteps"), steps));
         }
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
@@ -291,10 +291,10 @@ public sealed partial class MainWindow
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var titles = new StackPanel { Spacing = 2 };
-        var name = Text(routine.Name, 15);
+        var name = Text(routine.Name, tier.Body);
         name.FontWeight = FontWeights.SemiBold;
         titles.Children.Add(name);
-        titles.Children.Add(Text(RoutineSentence(routine), 13, "NomiInk2"));
+        titles.Children.Add(Text(RoutineSentence(routine), tier.Label, "NomiInk2"));
         head.Children.Add(titles);
         var toggle = new ToggleSwitch { IsOn = routine.Enabled, OnContent = T("on"), OffContent = T("off"), MinWidth = 0 };
         AutomationProperties.SetName(toggle, string.Format(CultureInfo.CurrentCulture, T("routineEnabled"), routine.Name));
@@ -303,11 +303,11 @@ public sealed partial class MainWindow
         Grid.SetColumn(toggle, 1);
         head.Children.Add(toggle);
         stack.Children.Add(head);
-        foreach (var step in routine.Steps.Take(6)) stack.Children.Add(Text($"• {step.Title} — {Minutes(step.Minutes)}", 13, "NomiInk2"));
-        if (routine.Document is { } document) stack.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("routineDocumentReady"), Path.GetFileName(document)), 12, "NomiInk3"));
+        foreach (var step in routine.Steps.Take(6)) stack.Children.Add(Text($"• {step.Title} — {Minutes(step.Minutes)}", tier.Label, "NomiInk2"));
+        if (routine.Document is { } document) stack.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("routineDocumentReady"), Path.GetFileName(document)), tier.Small, "NomiInk3"));
         stack.Children.Add(Text(routine.LastRun is { } last
             ? string.Format(CultureInfo.CurrentCulture, T("routineLast"), last.Date == Now.Date ? At(last) : Languages.Get(language).Day(last))
-            : T("routineNever"), 12, "NomiInk3"));
+            : T("routineNever"), tier.Small, "NomiInk3"));
         stack.Children.Add(RoutineButtons(routine));
         var card = Glass(stack, 18);
         Mark(card, "RoutineCard", routine.Name);

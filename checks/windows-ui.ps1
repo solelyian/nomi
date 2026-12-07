@@ -58,6 +58,18 @@ function Read-NomiFile($path, $app) {
         $entropy, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
     return [System.Text.Encoding]::UTF8.GetString($plain)
 }
+function Write-NomiFile($path, $text, $app) {
+    if (-not ("System.Security.Cryptography.ProtectedData" -as [type])) {
+        try { Add-Type -AssemblyName System.Security } catch { }
+    }
+    if (-not ("System.Security.Cryptography.ProtectedData" -as [type])) {
+        Add-Type -Path (Join-Path $app "System.Security.Cryptography.ProtectedData.dll")
+    }
+    $entropy = [System.Text.Encoding]::UTF8.GetBytes("Nyne.Nomi.local.v1")
+    $sealed = [System.Security.Cryptography.ProtectedData]::Protect([System.Text.Encoding]::UTF8.GetBytes($text),
+        $entropy, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
+    [System.IO.File]::WriteAllBytes($path, [byte[]]([System.Text.Encoding]::ASCII.GetBytes("NOMI1") + $sealed))
+}
 function Set-NomiOnboarded {
     $file = Join-Path $env:LOCALAPPDATA "Nyne\Nomi\profile.json"
     New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null

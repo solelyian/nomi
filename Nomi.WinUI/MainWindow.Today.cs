@@ -21,7 +21,7 @@ public sealed partial class MainWindow
         void Add(string id, string value, string label, bool mono, bool warn, string spoken)
         {
             var stack = new StackPanel { Spacing = 2 };
-            var number = Text(value, mono ? tier.Figure * 0.8 : tier.Body + 3, warn ? "NomiSand" : "NomiInk");
+            var number = Text(value, tier.Heading * 1.2, warn ? "NomiSand" : "NomiInk");
             number.FontWeight = FontWeights.Bold;
             number.MaxLines = 2;
             number.TextWrapping = TextWrapping.WrapWholeWords;
@@ -29,7 +29,7 @@ public sealed partial class MainWindow
             number.TextTrimming = TextTrimming.CharacterEllipsis;
             if (mono) number.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
             stack.Children.Add(number);
-            var caption = Text(label, 12, warn ? "NomiSand" : "NomiInk3");
+            var caption = Text(label, tier.Label, warn ? "NomiSand" : "NomiInk3");
             caption.MaxWidth = 240;
             caption.TextTrimming = TextTrimming.CharacterEllipsis;
             stack.Children.Add(caption);
@@ -120,7 +120,7 @@ public sealed partial class MainWindow
         foreach (var (kind, label) in new[] { ("task", T("legendTask")), ("meet", T("legendMeeting")), ("pause", T("legendPause")) })
         {
             legend.Children.Add(new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(Tokens.RadiusFine), Background = kind == "task" ? Palette("NomiAccent") : EventBrush(kind), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
-            legend.Children.Add(Text(label, 12, "NomiInk3"));
+            legend.Children.Add(Text(label, tier.Small, "NomiInk3"));
         }
         Grid.SetColumn(legend, 1);
         head.Children.Add(legend);
@@ -147,7 +147,7 @@ public sealed partial class MainWindow
                 var left = X(item.From);
                 var size = Math.Max(6, X(item.To) - left - 3);
                 var lit = item.Kind == "task" && item.From == current;
-                var label = Text(item.Title, 12, item.Kind == "meet" ? "NomiMeetInk" : item.Kind == "done" ? "NomiInk3" : "NomiInk");
+                var label = Text(item.Title, tier.Small, item.Kind == "meet" ? "NomiMeetInk" : item.Kind == "done" ? "NomiInk3" : "NomiInk");
                 label.FontWeight = FontWeights.SemiBold;
                 label.TextTrimming = TextTrimming.CharacterEllipsis;
                 label.TextWrapping = TextWrapping.NoWrap;
@@ -156,7 +156,7 @@ public sealed partial class MainWindow
                 content.Children.Add(label);
                 if (size >= 64)
                 {
-                    var time = Text(At(item.From), 11, "NomiInk3");
+                    var time = Text(At(item.From), tier.Small, "NomiInk3");
                     time.TextTrimming = TextTrimming.CharacterEllipsis;
                     time.TextWrapping = TextWrapping.NoWrap;
                     if (figures) time.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
@@ -184,7 +184,7 @@ public sealed partial class MainWindow
                 var marker = new Border { Width = 2, Height = 70, Background = Palette("NomiAccent"), CornerRadius = new CornerRadius(1), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(x - 1, 12, 0, 0) };
                 AutomationProperties.SetName(marker, $"{T("todayNow")} · {At(clock)}");
                 track.Children.Add(marker);
-                var pillText = Text(figures ? At(clock) : T("todayNow"), 11, "NomiAccentInk");
+                var pillText = Text(figures ? At(clock) : T("todayNow"), tier.Small, "NomiAccentInk");
                 pillText.FontWeight = FontWeights.SemiBold;
                 if (figures) pillText.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
                 var pill = new Border { Background = Palette("NomiAccent"), CornerRadius = new CornerRadius(Tokens.RadiusTag), Padding = new Thickness(7, 0, 7, 1), Child = pillText, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
@@ -197,7 +197,7 @@ public sealed partial class MainWindow
                 : [(start, T("axisMorning")), (lunchFrom, T("axisNoon")), (lunchTo, T("axisAfternoon")), (end, T("axisEnd"))];
             for (var index = 0; index < marks.Length; index++)
             {
-                var tick = Text(marks[index].Text, 11, "NomiInk3");
+                var tick = Text(marks[index].Text, tier.Small, "NomiInk3");
                 if (figures) tick.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
                 var last = index == marks.Length - 1;
                 tick.HorizontalAlignment = last ? HorizontalAlignment.Right : HorizontalAlignment.Left;
@@ -207,7 +207,7 @@ public sealed partial class MainWindow
             }
             if (plan.Count == 0 && meetings.Length == 0)
             {
-                var hint = Text(T("todayPlanEmpty"), 13, "NomiInk3");
+                var hint = Text(T("todayPlanEmpty"), tier.Label, "NomiInk3");
                 hint.HorizontalAlignment = HorizontalAlignment.Right;
                 hint.TextWrapping = TextWrapping.WrapWholeWords;
                 hint.MaxWidth = width * 0.45;
@@ -228,11 +228,11 @@ public sealed partial class MainWindow
         var stack = new StackPanel { Spacing = 4 };
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         head.Children.Add(new FontIcon { Glyph = "", FontSize = 12, Foreground = Palette("NomiAccent") });
-        var title = Text(T("todayDraftBy"), 12, "NomiAccent");
+        var title = Text(T("todayDraftBy"), tier.Small, "NomiAccent");
         title.FontWeight = FontWeights.SemiBold;
         head.Children.Add(title);
         stack.Children.Add(head);
-        var body = Text($"« {Short(draft.Replace('\n', ' '), 160)} »", 13, "NomiInk2");
+        var body = Text($"« {Short(draft.Replace('\n', ' '), 160)} »", tier.Label, "NomiInk2");
         body.TextWrapping = TextWrapping.WrapWholeWords;
         body.MaxLines = 3;
         body.TextTrimming = TextTrimming.CharacterEllipsis;

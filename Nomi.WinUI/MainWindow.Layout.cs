@@ -9,6 +9,8 @@ namespace Nomi;
 public sealed partial class MainWindow
 {
     private static readonly ConditionalWeakTable<DependencyObject, object> baseSizes = new();
+    private static readonly ConditionalWeakTable<DependencyObject, object> tiered = new();
+    private readonly List<TextBlock> railHints = [];
     private Tier tier = Tokens.Wide;
     private bool asideOpen;
     private Button? asideToggle;
@@ -18,6 +20,8 @@ public sealed partial class MainWindow
 
     private void WireLayout()
     {
+        Sidebar.PointerEntered += (_, _) => { foreach (var hint in railHints) hint.Opacity = 0.8; };
+        Sidebar.PointerExited += (_, _) => { foreach (var hint in railHints) hint.Opacity = 0; };
         Root.SizeChanged += (_, args) =>
         {
             var next = Tokens.For(args.NewSize.Width);
@@ -32,12 +36,14 @@ public sealed partial class MainWindow
     private void LayOut()
     {
         SidebarColumn.Width = new GridLength(tier.Rail);
-        Sidebar.Padding = tier.RailLabels ? new Thickness(10, 12, 10, 12) : new Thickness(6, 10, 6, 10);
-        WorkTitle.Visibility = ActionsTitle.Visibility = RailNote.Visibility = tier.RailLabels ? Visibility.Visible : Visibility.Collapsed;
-        Body.Padding = new Thickness(tier.Gap, 4, tier.Gap, tier.Gap);
+        Sidebar.Padding = tier.RailLabels ? new Thickness(10, 14, 10, 12) : new Thickness(6, 14, 6, 10);
+        WorkTitle.Visibility = Visibility.Collapsed;
+        ActionsTitle.Visibility = RailNote.Visibility = tier.RailLabels ? Visibility.Visible : Visibility.Collapsed;
+        Body.Padding = new Thickness(0, 0, tier.Gap, tier.Gap);
         var docked = tier.AsideDocked && AsideWanted;
         AsideColumn.Width = new GridLength(docked ? tier.Aside : 0);
-        MainArea.Margin = new Thickness(tier.Gap, 0, docked ? tier.Gap : 0, 0);
+        MainArea.Margin = new Thickness(tier.Gap, tier.Gap, docked ? tier.Gap : 0, 0);
+        Aside.Margin = new Thickness(0, tier.Gap, 0, 0);
         Grid.SetColumn(Aside, docked ? 2 : 1);
         Aside.Width = docked ? double.NaN : tier.Aside;
         Aside.HorizontalAlignment = docked ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
@@ -79,7 +85,7 @@ public sealed partial class MainWindow
             var child = VisualTreeHelper.GetChild(root, i);
             switch (child)
             {
-                case TextBlock text: text.FontSize = Scaled(text, text.FontSize); break;
+                case TextBlock text when !tiered.TryGetValue(text, out _): text.FontSize = Scaled(text, text.FontSize); break;
                 case FontIcon icon: icon.FontSize = Scaled(icon, icon.FontSize); break;
             }
             ScaleText(child);

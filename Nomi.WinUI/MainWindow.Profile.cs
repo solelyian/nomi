@@ -43,12 +43,12 @@ public sealed partial class MainWindow
 
     private void SettingsSection(string title, string? help = null)
     {
-        var heading = Text(title, 16);
+        var heading = Text(title, tier.Body + 2);
         heading.FontWeight = FontWeights.SemiBold;
         heading.Margin = new Thickness(0, 14, 0, 0);
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
         SettingsBody.Children.Add(heading);
-        if (help is not null) SettingsBody.Children.Add(Text(help, 13, "NomiInk2"));
+        if (help is not null) SettingsBody.Children.Add(Text(help, tier.Label, "NomiInk2"));
     }
 
     private void ChangeProfile(Action change)
@@ -68,7 +68,7 @@ public sealed partial class MainWindow
             value => ChangeProfile(() => profile.Numbers = modes[value]));
         SettingsBody.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("numbersExample"),
             Readable.Clock(profile.Day.At(Now, profile.Day.LunchEnd).AddMinutes(20), profile.Day.At(Now, profile.Day.LunchStart), profile.Numbers, language, profile.Day),
-            Readable.Duration(40, profile.Numbers, language)), 12, "NomiInk3"));
+            Readable.Duration(40, profile.Numbers, language)), tier.Small, "NomiInk3"));
 
         SettingsSection(T("daySection"), T("daySectionHelp"));
         AddTime(T("dayStart"), profile.DayStart, value => profile.DayStart = value);
@@ -104,7 +104,7 @@ public sealed partial class MainWindow
             value => { AutoStart.Set(value == 0); Refresh(); });
         AddSetting(T("captureShortcut"), T("captureShortcutHelp"), [T("on"), T("off")], profile.CaptureHotKey ? 0 : 1,
             value => ChangeProfile(() => profile.CaptureHotKey = value == 0));
-        if (hotKeyTaken) SettingsBody.Children.Add(Text(T("captureShortcutTaken"), 12, "NomiAccent"));
+        if (hotKeyTaken) SettingsBody.Children.Add(Text(T("captureShortcutTaken"), tier.Small, "NomiAccent"));
         AddSetting(T("dueReminders"), T("dueRemindersHelp"), [T("on"), T("off")], profile.DueReminders ? 0 : 1,
             value => ChangeProfile(() => profile.DueReminders = value == 0));
         if (profile.DueReminders)
@@ -121,7 +121,7 @@ public sealed partial class MainWindow
         var grid = new Grid { ColumnSpacing = 16 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var title = Text(label, 14);
+        var title = Text(label, tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         title.VerticalAlignment = VerticalAlignment.Center;
         grid.Children.Add(title);
@@ -165,8 +165,8 @@ public sealed partial class MainWindow
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var text = new StackPanel { Spacing = 2 };
-        text.Children.Add(Text(label, 12, "NomiInk3"));
-        text.Children.Add(Text(value, 14));
+        text.Children.Add(Text(label, tier.Small, "NomiInk3"));
+        text.Children.Add(Text(value, tier.Body));
         grid.Children.Add(text);
         if (action is not null)
         {
@@ -205,8 +205,8 @@ public sealed partial class MainWindow
             }
             stack.Children.Add(MemoryLine(T(KindKey(kind)), value, resume));
         }
-        stack.Children.Add(Text(T("memoryCorrections"), 12, "NomiInk3"));
-        if (profile.Corrections.Count == 0) stack.Children.Add(Text(T("memoryNoCorrections"), 13, "NomiInk2"));
+        stack.Children.Add(Text(T("memoryCorrections"), tier.Small, "NomiInk3"));
+        if (profile.Corrections.Count == 0) stack.Children.Add(Text(T("memoryNoCorrections"), tier.Label, "NomiInk2"));
         foreach (var correction in profile.Corrections.ToArray())
         {
             var remove = Chip(T("remove"), "NomiGhost");
@@ -270,7 +270,7 @@ public sealed partial class MainWindow
         SettingsBody.Children.Add(links);
         BuildUpdates();
         SettingsBody.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("version"),
-            typeof(App).Assembly.GetName().Version?.ToString(3) ?? "—"), 12, "NomiInk3"));
+            typeof(App).Assembly.GetName().Version?.ToString(3) ?? "—"), tier.Small, "NomiInk3"));
     }
 
     private async Task ExportData()

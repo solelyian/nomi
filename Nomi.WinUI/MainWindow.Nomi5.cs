@@ -24,7 +24,7 @@ public sealed partial class MainWindow
         DispatcherQueue.TryEnqueue(() => nomiScroll?.ChangeView(null, nomiScroll.ScrollableHeight, null, true));
         var bottom = new StackPanel { Padding = new Thickness(20, 0, 20, 4) };
         bottom.Children.Add(NomiComposer());
-        var hint = Text(T("nomiHint"), 12, "NomiInk3");
+        var hint = Text(T("nomiHint"), tier.Small, "NomiInk3");
         hint.TextAlignment = TextAlignment.Center;
         hint.Margin = new Thickness(0, 7, 0, 0);
         bottom.Children.Add(hint);
@@ -40,10 +40,10 @@ public sealed partial class MainWindow
         {
             var file = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             file.Children.Add(new FontIcon { Glyph = "\uE8A5", FontSize = 13, Foreground = Palette("NomiInk2") });
-            file.Children.Add(Text(name, 13, "NomiInk2"));
+            file.Children.Add(Text(name, tier.Label, "NomiInk2"));
             stack.Children.Add(new Border { Child = file, Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Padding = new Thickness(10, 7, 10, 7) });
         }
-        var body = Text(entry.Text, 16);
+        var body = Text(entry.Text, tier.Body + 2);
         body.TextWrapping = TextWrapping.Wrap;
         body.IsTextSelectionEnabled = true;
         stack.Children.Add(body);
@@ -68,7 +68,7 @@ public sealed partial class MainWindow
         if (entry.Steps.Length > 0 && !entry.Failed) body.Children.Add(StepsView(entry, live));
         foreach (var paragraph in entry.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var text = RichText(paragraph, 15);
+            var text = RichText(paragraph, tier.Body);
             text.IsTextSelectionEnabled = true;
             text.LineHeight = 24;
             text.TextWrapping = TextWrapping.Wrap;
@@ -76,7 +76,7 @@ public sealed partial class MainWindow
         }
         if (!live && entry.Calculation.Length > 0) body.Children.Add(Proven(entry) ? ProofView(entry) : PosedView(entry));
         if (live && entry.Text.Length == 0) body.Children.Add(new ProgressBar { IsIndeterminate = true, MaxWidth = 160, HorizontalAlignment = HorizontalAlignment.Left });
-        if (entry.Stopped) body.Children.Add(Text(T("nomiStopped"), 13, "NomiInk3"));
+        if (entry.Stopped) body.Children.Add(Text(T("nomiStopped"), tier.Label, "NomiInk3"));
         if (!live && !entry.Failed && entry.Actions.Count > 0) body.Children.Add(ActionCards(entry));
         if (!live) body.Children.Add(MessageTools(entry));
         return Labeled(grid, $"Nomi : {entry.Text}", "NomiAnswer");
@@ -94,10 +94,10 @@ public sealed partial class MainWindow
     private UIElement PosedView(ChatEntry entry)
     {
         var panel = new StackPanel { Spacing = 4, Padding = new Thickness(14, 10, 14, 10), CornerRadius = new CornerRadius(Tokens.RadiusControl), Background = Palette("NomiSurface2"), HorizontalAlignment = HorizontalAlignment.Left };
-        panel.Children.Add(Text(T("nomiPosed"), 13, "NomiInk3"));
+        panel.Children.Add(Text(T("nomiPosed"), tier.Label, "NomiInk3"));
         foreach (var line in entry.Calculation)
         {
-            var row = Text(line, 14, "NomiInk2");
+            var row = Text(line, tier.Body, "NomiInk2");
             row.IsTextSelectionEnabled = true;
             row.TextWrapping = TextWrapping.Wrap;
             panel.Children.Add(row);
@@ -114,7 +114,7 @@ public sealed partial class MainWindow
             var current = live && index == liveStep;
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             row.Children.Add(current ? new ProgressRing { Width = 12, Height = 12, IsActive = true } : new FontIcon { Glyph = done ? "\uE73E" : "\uE91F", FontSize = done ? 11 : 6, Foreground = Palette(done ? "NomiSage" : "NomiInk3") });
-            row.Children.Add(Text(T($"nomiStep_{entry.Steps[index]}"), 13, current ? "NomiInk" : "NomiInk2"));
+            row.Children.Add(Text(T($"nomiStep_{entry.Steps[index]}"), tier.Label, current ? "NomiInk" : "NomiInk2"));
             var pebble = new Border { Child = row, Background = Palette("NomiSurface"), BorderBrush = Palette(current ? "NomiLumiere" : "NomiLine"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(99), Padding = new Thickness(8, 5, 11, 5) };
             steps.Children.Add(pebble);
             if (current) Reveal(pebble, 10);
@@ -125,7 +125,7 @@ public sealed partial class MainWindow
         }
         var expander = new Expander
         {
-            Header = Text(string.Format(CultureInfo.CurrentCulture, T("nomiThought"), entry.Seconds.ToString("0.#", CultureInfo.CurrentCulture)), 13, "NomiInk3"),
+            Header = Text(string.Format(CultureInfo.CurrentCulture, T("nomiThought"), entry.Seconds.ToString("0.#", CultureInfo.CurrentCulture)), tier.Label, "NomiInk3"),
             Content = steps, Padding = new Thickness(4, 4, 4, 4), MinHeight = 0, HorizontalAlignment = HorizontalAlignment.Left, Background = null, BorderThickness = new Thickness(0)
         };
         AutomationProperties.SetAutomationId(expander, "NomiSteps");

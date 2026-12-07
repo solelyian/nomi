@@ -293,9 +293,10 @@ public sealed partial class MainWindow : Window
         documentReading?.Cancel();
     }
 
-    private TextBlock Text(string value, double size = 13, string ink = "NomiInk")
+    private TextBlock Text(string value, double size = 0, string ink = "NomiInk")
     {
-        return new TextBlock
+        if (size <= 0) size = tier.Label;
+        var block = new TextBlock
         {
             Text = value,
             FontSize = size,
@@ -305,6 +306,8 @@ public sealed partial class MainWindow : Window
             LineHeight = profile.Spacing == "airy" ? size * 1.7 : 0,
             CharacterSpacing = profile.Spacing == "airy" ? 24 : 0
         };
+        tiered.AddOrUpdate(block, tier);
+        return block;
     }
 
     private static void Announce(TextBlock block, string value)
@@ -404,6 +407,7 @@ public sealed partial class MainWindow : Window
         NavList.Children.Clear();
         RailActions.Children.Clear();
         RailFooter.Children.Clear();
+        railHints.Clear();
         var views = new[]
         {
             ("today", T("today"), "\uE8BF", "NavToday"),
@@ -416,15 +420,16 @@ public sealed partial class MainWindow : Window
         for (var index = 0; index < views.Length; index++)
         {
             var (id, label, glyph, automation) = views[index];
+            var shortcut = $"{index + 1}";
             var badge = id switch
             {
                 "board" => board.Tasks.Count(task => task.Column != Columns.Done).ToString(CultureInfo.CurrentCulture),
                 "focus" when focusState != "idle" => "●",
                 "routines" when readyRoutine is not null => "●",
                 "transcript" when transcriptRunning => "●",
-                _ => $"{index + 1}"
+                _ => shortcut
             };
-            var button = NavButton(label, glyph, view == id, badge, true);
+            var button = NavButton(label, glyph, view == id, badge, true, badge == shortcut);
             AutomationProperties.SetAutomationId(button, automation);
             AutomationProperties.SetAcceleratorKey(button, $"Ctrl+{index + 1}");
             button.Click += (_, _) => Show(id);
@@ -450,7 +455,7 @@ public sealed partial class MainWindow : Window
         RailFooter.Children.Add(settings);
     }
 
-    private Button NavButton(string label, string glyph, bool selected, string? badge, bool primary)
+    private Button NavButton(string label, string glyph, bool selected, string? badge, bool primary, bool shortcut = false)
     {
         var grid = new Grid { ColumnSpacing = 11 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -482,8 +487,9 @@ public sealed partial class MainWindow : Window
                 FontFamily = (FontFamily)Application.Current.Resources["NomiMono"],
                 Foreground = Palette(badge == "●" ? "NomiAccent" : "NomiInk3"),
                 VerticalAlignment = VerticalAlignment.Center,
-                Opacity = selected ? 1 : 0.85
+                Opacity = shortcut ? 0 : selected ? 1 : 0.85
             };
+            if (shortcut) railHints.Add(hint);
             Grid.SetColumn(hint, 2);
             grid.Children.Add(hint);
         }
@@ -494,9 +500,9 @@ public sealed partial class MainWindow : Window
             MinHeight = primary ? 38 : 32,
             Padding = primary ? new Thickness(11, 8, 11, 8) : new Thickness(11, 5, 11, 5),
             Foreground = Palette(selected ? "NomiInk" : "NomiInk2"),
-            Background = selected ? Palette("NomiGlassStrong") : new SolidColorBrush(Colors.Transparent),
-            BorderBrush = selected ? Palette("NomiGlassEdge") : null,
-            BorderThickness = new Thickness(selected ? 1 : 0)
+            Background = selected && !HighContrast ? Palette("NomiLumiereSoft") : new SolidColorBrush(Colors.Transparent),
+            BorderBrush = selected ? Palette("NomiAccent") : null,
+            BorderThickness = new Thickness(selected ? 2 : 0, 0, 0, 0)
         };
         AutomationProperties.SetName(button, label);
         if (selected) AutomationProperties.SetItemStatus(button, T("current"));
@@ -718,7 +724,7 @@ public sealed partial class MainWindow : Window
                         VerticalAlignment = VerticalAlignment.Center
                     }
                 };
-                var body = RichText(step.Groups[2].Value, 15);
+                var body = RichText(step.Groups[2].Value, tier.Body);
                 Grid.SetColumn(body, 1);
                 row.Children.Add(number);
                 row.Children.Add(body);
@@ -743,7 +749,7 @@ public sealed partial class MainWindow : Window
                     HorizontalAlignment = HorizontalAlignment.Center,
                     Margin = new Thickness(0, 10, 0, 0)
                 });
-                var body = RichText(bullet.Groups[1].Value, 15);
+                var body = RichText(bullet.Groups[1].Value, tier.Body);
                 Grid.SetColumn(body, 1);
                 row.Children.Add(body);
                 ResultBody.Children.Add(row);
@@ -751,7 +757,7 @@ public sealed partial class MainWindow : Window
             }
             if (line.EndsWith(':') && line.Length <= 80 && !IsConclusion(line))
             {
-                var heading = RichText(line.TrimEnd(':').Trim('*', '#', ' '), 15);
+                var heading = RichText(line.TrimEnd(':').Trim('*', '#', ' '), tier.Body);
                 heading.FontWeight = FontWeights.SemiBold;
                 heading.Margin = new Thickness(0, index == 0 ? 0 : 10, 0, 4);
                 ResultBody.Children.Add(heading);
@@ -769,7 +775,7 @@ public sealed partial class MainWindow : Window
                     CharacterSpacing = 80,
                     Foreground = Palette("NomiInk3")
                 });
-                block.Children.Add(RichText(StripConclusion(line), 17));
+                block.Children.Add(RichText(StripConclusion(line), tier.Body + 2));
                 ResultBody.Children.Add(new Border
                 {
                     Child = block,
@@ -782,7 +788,7 @@ public sealed partial class MainWindow : Window
                 });
                 continue;
             }
-            var paragraph = RichText(line, 15);
+            var paragraph = RichText(line, tier.Body);
             paragraph.Margin = new Thickness(0, 0, 0, 10);
             ResultBody.Children.Add(paragraph);
         }
@@ -890,13 +896,13 @@ public sealed partial class MainWindow : Window
                 }
             });
             var details = new StackPanel { Spacing = 2 };
-            var title = Text(document.Name, 13);
+            var title = Text(document.Name, tier.Label);
             title.FontWeight = FontWeights.SemiBold;
             title.TextTrimming = TextTrimming.CharacterEllipsis;
             title.TextWrapping = TextWrapping.NoWrap;
             details.Children.Add(title);
             var count = document.Text.Length.ToString("N0", new CultureInfo(Current.Locale));
-            details.Children.Add(Text(document.Truncated ? $"{count} car. · {T("documentPartialShort")}" : $"{count} car.", 12, "NomiInk3"));
+            details.Children.Add(Text(document.Truncated ? $"{count} car. · {T("documentPartialShort")}" : $"{count} car.", tier.Small, "NomiInk3"));
             var preview = new TextBlock
             {
                 Text = document.Text,
@@ -955,7 +961,7 @@ public sealed partial class MainWindow : Window
         ExampleList.Children.Clear();
         var prompt = new Button
         {
-            Content = Text(Action.Prompt, 13),
+            Content = Text(Action.Prompt, tier.Label),
             Style = (Style)Application.Current.Resources["NomiExample"]
         };
         AutomationProperties.SetName(prompt, $"{T("loadExample")} : {Action.Prompt}");
@@ -965,7 +971,7 @@ public sealed partial class MainWindow : Window
         {
             var card = new Button
             {
-                Content = Text($"{context.Title} — {context.Description}", 13, "NomiInk2"),
+                Content = Text($"{context.Title} — {context.Description}", tier.Label, "NomiInk2"),
                 Style = (Style)Application.Current.Resources["NomiExample"]
             };
             AutomationProperties.SetName(card, $"{T("context")} : {context.Title}");
@@ -1245,11 +1251,11 @@ public sealed partial class MainWindow : Window
     private void BuildSpaces()
     {
         SpacesBody.Children.Clear();
-        var heading = Text(T("spaces"), 22);
+        var heading = Text(T("spaces"), tier.Heading + 2);
         heading.FontWeight = FontWeights.SemiBold;
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         SpacesBody.Children.Add(heading);
-        SpacesBody.Children.Add(Text(T("spacesIntro"), 14, "NomiInk2"));
+        SpacesBody.Children.Add(Text(T("spacesIntro"), tier.Body, "NomiInk2"));
         var grid = new Grid { ColumnSpacing = 12, RowSpacing = 12, Margin = new Thickness(0, 8, 0, 0) };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -1259,10 +1265,10 @@ public sealed partial class MainWindow : Window
             var action = Current.Actions.Single(item => item.Id == context.Action);
             if (index % 2 == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var content = new StackPanel { Spacing = 8 };
-            var title = Text(context.Title, 16);
+            var title = Text(context.Title, tier.Body + 2);
             title.FontWeight = FontWeights.SemiBold;
             content.Children.Add(title);
-            content.Children.Add(Text(context.Description, 13, "NomiInk2"));
+            content.Children.Add(Text(context.Description, tier.Label, "NomiInk2"));
             var footer = new Grid { Margin = new Thickness(0, 8, 0, 0) };
             var chip = new Border
             {
@@ -1270,10 +1276,10 @@ public sealed partial class MainWindow : Window
                 CornerRadius = new CornerRadius(Tokens.RadiusTag),
                 Padding = new Thickness(8, 2, 8, 2),
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Child = Text(action.Title, 12, "NomiAccent")
+                Child = Text(action.Title, tier.Small, "NomiAccent")
             };
             footer.Children.Add(chip);
-            var open = Text($"{T("openSpace")} →", 13, "NomiInk2");
+            var open = Text($"{T("openSpace")} →", tier.Label, "NomiInk2");
             open.HorizontalAlignment = HorizontalAlignment.Right;
             footer.Children.Add(open);
             content.Children.Add(footer);
@@ -1295,17 +1301,17 @@ public sealed partial class MainWindow : Window
             grid.Children.Add(card);
         }
         SpacesBody.Children.Add(grid);
-        SpacesBody.Children.Add(Text(T("spacesHelp"), 12, "NomiInk3"));
+        SpacesBody.Children.Add(Text(T("spacesHelp"), tier.Small, "NomiInk3"));
     }
 
     private void BuildSettings()
     {
         SettingsBody.Children.Clear();
-        var heading = Text(T("preferences"), 22);
+        var heading = Text(T("preferences"), tier.Heading + 2);
         heading.FontWeight = FontWeights.SemiBold;
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         SettingsBody.Children.Add(heading);
-        SettingsBody.Children.Add(Text(T("preferencesIntro"), 14, "NomiInk2"));
+        SettingsBody.Children.Add(Text(T("preferencesIntro"), tier.Body, "NomiInk2"));
         AddSetting(T("language"), T("languageHelp"), Languages.Names, Languages.IndexOf(language), value =>
         {
             CancelGeneration();
@@ -1329,11 +1335,11 @@ public sealed partial class MainWindow : Window
         });
         BuildAdaptationSettings();
         var keys = new StackPanel { Spacing = 8 };
-        var keysTitle = Text(T("shortcutsTitle"), 14);
+        var keysTitle = Text(T("shortcutsTitle"), tier.Body);
         keysTitle.FontWeight = FontWeights.SemiBold;
         AutomationProperties.SetHeadingLevel(keysTitle, AutomationHeadingLevel.Level2);
         keys.Children.Add(keysTitle);
-        keys.Children.Add(Text(T("shortcutsHelp"), 12, "NomiInk3"));
+        keys.Children.Add(Text(T("shortcutsHelp"), tier.Small, "NomiInk3"));
         foreach (var (label, combo) in new[]
         {
             (T("send"), "Ctrl ↵"), (T("shortcutPalette"), "Ctrl K"), (T("shortcutView"), "Ctrl 1–5"), (T("shortcutAction"), "Alt 1–6"),
@@ -1341,7 +1347,7 @@ public sealed partial class MainWindow : Window
         })
         {
             var row = new Grid();
-            row.Children.Add(Text(label, 13, "NomiInk2"));
+            row.Children.Add(Text(label, tier.Label, "NomiInk2"));
             row.Children.Add(new Border
             {
                 Style = (Style)Application.Current.Resources["NomiKbd"],
@@ -1351,8 +1357,8 @@ public sealed partial class MainWindow : Window
             keys.Children.Add(row);
         }
         SettingsBody.Children.Add(new Border { Style = (Style)Application.Current.Resources["NomiCard"], Padding = new Thickness(18, 14, 18, 14), Child = keys });
-        SettingsBody.Children.Add(Text(T("nativePreferences"), 12, "NomiInk3"));
-        SettingsBody.Children.Add(Text(T("nativeLocalNotice"), 12, "NomiInk3"));
+        SettingsBody.Children.Add(Text(T("nativePreferences"), tier.Small, "NomiInk3"));
+        SettingsBody.Children.Add(Text(T("nativeLocalNotice"), tier.Small, "NomiInk3"));
     }
 
     private void AddSetting(string label, string help, string[] options, int selected, Action<int> changed)
@@ -1362,10 +1368,10 @@ public sealed partial class MainWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var text = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
-        var title = Text(label, 14);
+        var title = Text(label, tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         text.Children.Add(title);
-        text.Children.Add(Text(help, 12, "NomiInk3"));
+        text.Children.Add(Text(help, tier.Small, "NomiInk3"));
         grid.Children.Add(text);
         var select = new ComboBox { ItemsSource = options, SelectedIndex = selected, MinWidth = 170, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(select, label);
@@ -1447,14 +1453,14 @@ public sealed partial class MainWindow : Window
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var text = new StackPanel { Spacing = 1 };
-            var title = Text(command.Title, 14);
+            var title = Text(command.Title, tier.Body);
             text.Children.Add(title);
-            var description = Text(command.Description, 12, "NomiInk3");
+            var description = Text(command.Description, tier.Small, "NomiInk3");
             description.TextWrapping = TextWrapping.NoWrap;
             description.TextTrimming = TextTrimming.CharacterEllipsis;
             text.Children.Add(description);
             row.Children.Add(text);
-            var kind = Text(command.Kind, 11, "NomiInk3");
+            var kind = Text(command.Kind, tier.Small, "NomiInk3");
             kind.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(kind, 1);
             row.Children.Add(kind);

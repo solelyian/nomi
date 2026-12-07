@@ -146,7 +146,7 @@ public sealed partial class MainWindow
         var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 0, 0, 24) };
         var logo = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "nomi-512.png");
         if (System.IO.File.Exists(logo)) brand.Children.Add(new Image { Source = new BitmapImage(new Uri(logo)), Width = 28, Height = 28 });
-        var name = Text("Nomi", 18);
+        var name = Text("Nomi", tier.Heading);
         name.FontWeight = FontWeights.SemiBold;
         name.VerticalAlignment = VerticalAlignment.Center;
         brand.Children.Add(name);
@@ -165,7 +165,7 @@ public sealed partial class MainWindow
                 Width = 16,
                 Foreground = Palette(i <= index ? "NomiAccent" : "NomiInk3")
             });
-            var label = Text(StepTitle(step), 14, i == index ? "NomiInk" : i < index ? "NomiInk2" : "NomiInk3");
+            var label = Text(StepTitle(step), tier.Body, i == index ? "NomiInk" : i < index ? "NomiInk2" : "NomiInk3");
             if (i == index) label.FontWeight = FontWeights.SemiBold;
             row.Children.Add(label);
             if (i < index)
@@ -188,10 +188,10 @@ public sealed partial class MainWindow
         onboardingBody.MaxWidth = onboardingStep == "model" ? 1000 : 640;
         var eyebrow = Eyebrow(StepTitle(onboardingStep));
         onboardingBody.Children.Add(eyebrow);
-        var heading = Heading(T($"oobe-{onboardingStep}Title"), 28);
+        var heading = Heading(T($"oobe-{onboardingStep}Title"));
         AutomationProperties.SetAutomationId(heading, $"OnboardingStep_{onboardingStep}");
         onboardingBody.Children.Add(heading);
-        onboardingBody.Children.Add(Text(T($"oobe-{onboardingStep}Intro"), 15, "NomiInk2"));
+        onboardingBody.Children.Add(Text(T($"oobe-{onboardingStep}Intro"), tier.Body, "NomiInk2"));
         switch (onboardingStep)
         {
             case Onboarding.Welcome: BuildWelcomeStep(); break;
@@ -286,10 +286,10 @@ public sealed partial class MainWindow
     private void OnboardingChoice(string id, string label, string help, string[] options, int selected, Action<int> changed)
     {
         var header = new StackPanel { Spacing = 2 };
-        var title = Text(label, 15);
+        var title = Text(label, tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         header.Children.Add(title);
-        if (help.Length > 0) header.Children.Add(Text(help, 13, "NomiInk3"));
+        if (help.Length > 0) header.Children.Add(Text(help, tier.Label, "NomiInk3"));
         var choice = new RadioButtons { Header = header, MaxColumns = Math.Min(options.Length, 3), SelectedIndex = selected };
         foreach (var option in options) choice.Items.Add(option);
         AutomationProperties.SetName(choice, label);
@@ -310,10 +310,10 @@ public sealed partial class MainWindow
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var text = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
-        var title = Text(label, 14);
+        var title = Text(label, tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         text.Children.Add(title);
-        text.Children.Add(Text(help, 12, "NomiInk3"));
+        text.Children.Add(Text(help, tier.Small, "NomiInk3"));
         grid.Children.Add(text);
         var toggle = new ToggleSwitch { IsOn = value, OnContent = T("on"), OffContent = T("off"), VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(toggle, label);
@@ -328,7 +328,7 @@ public sealed partial class MainWindow
 
     private void BuildWelcomeStep()
     {
-        var tagline = Text(T("oobeTagline"), 18, "NomiAccent");
+        var tagline = Text(T("oobeTagline"), tier.Heading, "NomiAccent");
         tagline.FontWeight = FontWeights.SemiBold;
         onboardingBody!.Children.Insert(2, tagline);
         OnboardingChoice("OnboardingLanguage", T("language"), T("oobeLanguageHelp"), Languages.Names, Languages.IndexOf(language), value =>
@@ -336,7 +336,7 @@ public sealed partial class MainWindow
             CancelGeneration();
             language = Languages.All[value].Code;
         });
-        onboardingBody.Children.Add(Text(T("oobeWelcomeNote"), 13, "NomiInk3"));
+        onboardingBody.Children.Add(Text(T("oobeWelcomeNote"), tier.Label, "NomiInk3"));
     }
 
     private void BuildReadingStep()
@@ -354,11 +354,11 @@ public sealed partial class MainWindow
         OnboardingChoice("OnboardingMotion", T("motionSetting"), T("motionHelp"), [T("motionSystem"), T("motionReduced")], profile.Motion == "reduced" ? 1 : 0,
             value => profile.Motion = value == 1 ? "reduced" : "system");
         var sample = new StackPanel { Spacing = 6 };
-        var title = Text(T("welcomeTask"), 15);
+        var title = Text(T("welcomeTask"), tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         sample.Children.Add(title);
-        sample.Children.Add(Text(T("oobeReadingSample"), 14));
-        sample.Children.Add(Text(T("oobeReadingSampleNote"), 13, "NomiInk3"));
+        sample.Children.Add(Text(T("oobeReadingSample"), tier.Body));
+        sample.Children.Add(Text(T("oobeReadingSampleNote"), tier.Label, "NomiInk3"));
         onboardingBody!.Children.Add(Glass(sample, 18));
     }
 
@@ -368,14 +368,14 @@ public sealed partial class MainWindow
         OnboardingChoice("OnboardingNumbers", T("welcomeTitle"), "", [.. modes.Select(NumberModeName)], Array.IndexOf(modes, profile.Numbers),
             value => profile.Numbers = modes[value]);
         var sample = new StackPanel { Spacing = 6 };
-        var task = Text(T("welcomeTask"), 15);
+        var task = Text(T("welcomeTask"), tier.Body);
         task.FontWeight = FontWeights.SemiBold;
         sample.Children.Add(task);
-        var preview = Text(WelcomePreview(profile.Numbers), 14);
+        var preview = Text(WelcomePreview(profile.Numbers), tier.Body);
         AutomationProperties.SetLiveSetting(preview, AutomationLiveSetting.Polite);
         sample.Children.Add(preview);
         onboardingBody!.Children.Add(Glass(sample, 18));
-        onboardingBody.Children.Add(Text(T("welcomeNote"), 13, "NomiInk3"));
+        onboardingBody.Children.Add(Text(T("welcomeNote"), tier.Label, "NomiInk3"));
     }
 
     private void BuildDayStep()
@@ -414,7 +414,7 @@ public sealed partial class MainWindow
         Picker("lunchEnd", day.LunchEnd, 1, 1, value => day with { LunchEnd = value });
         onboardingBody!.Children.Add(grid);
 
-        var label = Text(T("oobeWorkingDays"), 15);
+        var label = Text(T("oobeWorkingDays"), tier.Body);
         label.FontWeight = FontWeights.SemiBold;
         label.Margin = new Thickness(0, 8, 0, 0);
         onboardingBody.Children.Add(label);
@@ -445,7 +445,7 @@ public sealed partial class MainWindow
             days.Children.Add(toggle);
         }
         onboardingBody.Children.Add(days);
-        onboardingBody.Children.Add(Text(T("oobeDayNote"), 13, "NomiInk3"));
+        onboardingBody.Children.Add(Text(T("oobeDayNote"), tier.Label, "NomiInk3"));
     }
 
     private void BuildPaceStep()
@@ -477,10 +477,10 @@ public sealed partial class MainWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 18, Foreground = Palette("NomiAccent"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) });
             var text = new StackPanel { Spacing = 2 };
-            var title = Text(T(key), 15);
+            var title = Text(T(key), tier.Body);
             title.FontWeight = FontWeights.SemiBold;
             text.Children.Add(title);
-            text.Children.Add(Text(T($"{key}Help"), 13, "NomiInk2"));
+            text.Children.Add(Text(T($"{key}Help"), tier.Label, "NomiInk2"));
             Grid.SetColumn(text, 1);
             row.Children.Add(text);
             list.Children.Add(row);
@@ -495,7 +495,7 @@ public sealed partial class MainWindow
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             row.Children.Add(new FontIcon { Glyph = "\uE73E", FontSize = 13, Foreground = Palette("NomiAccent") });
-            row.Children.Add(Text(T(key), 14, "NomiInk2"));
+            row.Children.Add(Text(T(key), tier.Body, "NomiInk2"));
             points.Children.Add(row);
         }
         onboardingBody!.Children.Add(points);
@@ -560,7 +560,7 @@ public sealed partial class MainWindow
         var finish = new KeyboardAccelerator { Key = VirtualKey.Enter, Modifiers = VirtualKeyModifiers.Control };
         finish.Invoked += (_, args) => { args.Handled = true; onboardingTasks = box.Text; CompleteOnboarding(); };
         box.KeyboardAccelerators.Add(finish);
-        var count = Text("", 13, "NomiInk3");
+        var count = Text("", tier.Label, "NomiInk3");
         AutomationProperties.SetLiveSetting(count, AutomationLiveSetting.Polite);
         void Count()
         {
@@ -571,7 +571,7 @@ public sealed partial class MainWindow
         Count();
         onboardingBody!.Children.Add(box);
         onboardingBody.Children.Add(count);
-        onboardingBody.Children.Add(Text(T("oobeTasksHelp"), 13, "NomiInk3"));
+        onboardingBody.Children.Add(Text(T("oobeTasksHelp"), tier.Label, "NomiInk3"));
     }
 
     private void ShowTour()

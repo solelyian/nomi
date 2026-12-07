@@ -13,7 +13,7 @@ public sealed partial class MainWindow
     {
         var stack = new StackPanel { Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
         AutomationProperties.SetName(stack, T("nomiPropose"));
-        var head = Text(T("nomiPropose").ToUpper(CultureInfo.CurrentCulture), 11, "NomiInk3");
+        var head = Text(T("nomiPropose").ToUpper(CultureInfo.CurrentCulture), tier.Small, "NomiInk3");
         head.FontWeight = FontWeights.SemiBold;
         head.CharacterSpacing = 60;
         stack.Children.Add(head);
@@ -34,7 +34,7 @@ public sealed partial class MainWindow
                 Glyph = action.Done ? "\uE73E" : action.Kind switch { ChatActions.Postpone => "\uE916", ChatActions.Split => "\uE8C6", ChatActions.Focus => "\uE7B3", _ => "\uE710" },
                 FontSize = 15, Foreground = Palette(action.Done ? "NomiAccent" : "NomiInk2"), VerticalAlignment = VerticalAlignment.Center
             });
-            var title = Text(label, 14);
+            var title = Text(label, tier.Body);
             title.FontWeight = FontWeights.SemiBold;
             title.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(title, 1);
@@ -87,7 +87,7 @@ public sealed partial class MainWindow
         {
             var who = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
             who.Children.Add(new FontIcon { Glyph = "\uE950", FontSize = 11, Foreground = Palette("NomiInk3") });
-            who.Children.Add(Text($"{entry.Model} · {T("nomiOnThisPc")}", 12, "NomiInk3"));
+            who.Children.Add(Text($"{entry.Model} · {T("nomiOnThisPc")}", tier.Small, "NomiInk3"));
             Grid.SetColumn(who, 3);
             row.Children.Add(who);
         }
@@ -112,9 +112,9 @@ public sealed partial class MainWindow
         for (var index = 0; index < rows.Length; index++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var key = Text(T(rows[index].Item1), 13, "NomiInk3");
+            var key = Text(T(rows[index].Item1), tier.Label, "NomiInk3");
             Grid.SetRow(key, index);
-            var value = Text(rows[index].Item2, 13);
+            var value = Text(rows[index].Item2, tier.Label);
             Grid.SetRow(value, index);
             Grid.SetColumn(value, 1);
             grid.Children.Add(key);
@@ -123,7 +123,7 @@ public sealed partial class MainWindow
         var stack = new StackPanel { Spacing = 10 };
         AutomationProperties.SetName(stack, T("nomiDetails"));
         stack.Children.Add(grid);
-        stack.Children.Add(Text(T("nomiDetPrivate"), 12, "NomiInk3"));
+        stack.Children.Add(Text(T("nomiDetPrivate"), tier.Small, "NomiInk3"));
         return Labeled(stack, T("nomiDetails"), "NomiDetailsPanel");
     }
 }

@@ -13,8 +13,8 @@ public sealed partial class MainWindow
     {
         var stack = new StackPanel { Spacing = 16, MaxWidth = 780, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0) };
         var titles = new StackPanel { Spacing = 6 };
-        titles.Children.Add(Heading(T("callEnded"), 28));
-        titles.Children.Add(Text(T("callEndedNote"), 14, "NomiInk2"));
+        titles.Children.Add(Heading(T("callEnded")));
+        titles.Children.Add(Text(T("callEndedNote"), tier.Body, "NomiInk2"));
         stack.Children.Add(titles);
 
         var stats = new Grid { ColumnSpacing = 12 };
@@ -29,10 +29,10 @@ public sealed partial class MainWindow
         {
             stats.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             var cell = new StackPanel { Spacing = 2 };
-            var number = Text(values[index].Value, 24);
+            var number = Text(values[index].Value, tier.Heading + 4);
             number.FontWeight = FontWeights.SemiBold;
             cell.Children.Add(number);
-            cell.Children.Add(Text(values[index].Label, 13, "NomiInk3"));
+            cell.Children.Add(Text(values[index].Label, tier.Label, "NomiInk3"));
             var card = Glass(cell, 16);
             Mark(card, $"CallStat_{index}", $"{values[index].Label} : {values[index].Value}");
             Grid.SetColumn(card, index);
@@ -42,7 +42,7 @@ public sealed partial class MainWindow
 
         var noticed = new StackPanel { Spacing = 12 };
         noticed.Children.Add(CardTitle(T("callNoticed")));
-        if (ended.Points.Count == 0) noticed.Children.Add(Text(T("callNothing"), 14, "NomiInk3"));
+        if (ended.Points.Count == 0) noticed.Children.Add(Text(T("callNothing"), tier.Body, "NomiInk3"));
         foreach (var point in ended.Points)
         {
             var note = $"{point.At.ToString("HH:mm:ss", CultureInfo.CurrentCulture)} · {point.Window}";
@@ -56,7 +56,7 @@ public sealed partial class MainWindow
         var actions = new StackPanel { Spacing = 12 };
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         head.Children.Add(CardTitle(T("callActions")));
-        head.Children.Add(Text($"· {T("callNothingApplied")}", 13, "NomiInk3"));
+        head.Children.Add(Text($"· {T("callNothingApplied")}", tier.Label, "NomiInk3"));
         actions.Children.Add(head);
         var open = ended.Points.Where(point => !point.Fixed).ToArray();
         foreach (var point in open)
@@ -89,7 +89,7 @@ public sealed partial class MainWindow
             };
             actions.Children.Add(EndRow(string.Format(T("callMarkDoneTask"), linked.Title), null, done));
         }
-        if (open.Length == 0 && linked is not { Column: not Columns.Done }) actions.Children.Add(Text(T("callNoAction"), 14, "NomiInk3"));
+        if (open.Length == 0 && linked is not { Column: not Columns.Done }) actions.Children.Add(Text(T("callNoAction"), tier.Body, "NomiInk3"));
         var actionsCard = Glass(actions, 18);
         Mark(actionsCard, "CallActions", T("callActions"));
         stack.Children.Add(actionsCard);
@@ -113,7 +113,7 @@ public sealed partial class MainWindow
 
     private TextBlock CardTitle(string value)
     {
-        var title = Text(value, 15);
+        var title = Text(value, tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         AutomationProperties.SetHeadingLevel(title, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
         return title;
@@ -125,8 +125,8 @@ public sealed partial class MainWindow
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var texts = new StackPanel { Spacing = 2 };
-        texts.Children.Add(Text(text, 14));
-        if (note is not null) texts.Children.Add(Text(note, 12, "NomiInk3"));
+        texts.Children.Add(Text(text, tier.Body));
+        if (note is not null) texts.Children.Add(Text(note, tier.Small, "NomiInk3"));
         row.Children.Add(texts);
         side.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(side, 1);

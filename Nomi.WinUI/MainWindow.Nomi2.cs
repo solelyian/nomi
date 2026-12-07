@@ -15,7 +15,7 @@ public sealed partial class MainWindow
         var items = threads.Search(historyQuery).ToList();
         if (items.Count == 0)
         {
-            list.Children.Add(Text(threads.Threads.Count == 0 ? T("nomiNoConversations") : T("nomiNoMatch"), 13, "NomiInk3"));
+            list.Children.Add(Text(threads.Threads.Count == 0 ? T("nomiNoConversations") : T("nomiNoMatch"), tier.Label, "NomiInk3"));
             return;
         }
         string? group = null;
@@ -25,7 +25,7 @@ public sealed partial class MainWindow
             if (when != group)
             {
                 group = when;
-                var head = Text(when.ToUpper(CultureInfo.CurrentCulture), 11, "NomiInk3");
+                var head = Text(when.ToUpper(CultureInfo.CurrentCulture), tier.Small, "NomiInk3");
                 head.FontWeight = FontWeights.SemiBold;
                 head.CharacterSpacing = 60;
                 head.Margin = new Thickness(10, 12, 0, 4);
