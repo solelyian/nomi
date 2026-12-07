@@ -68,14 +68,14 @@ public sealed partial class MainWindow
             breathe.Begin();
         }
         live.Children.Add(dot);
-        var state = Text(T(focusState == "paused" ? "focusPaused" : "callLive"), 14);
+        var state = Text(T(focusState == "paused" ? "focusPaused" : "callLive"), tier.Body);
         state.FontWeight = FontWeights.SemiBold;
         live.Children.Add(state);
-        callClock = Text(Clock(call!.Duration(Now).TotalSeconds), 14, "NomiInk2");
+        callClock = Text(Clock(call!.Duration(Now).TotalSeconds), tier.Body, "NomiInk2");
         callClock.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
         live.Children.Add(callClock);
         row.Children.Add(live);
-        var sharing = Text(string.Format(T("callSharing"), call.Window), 13, "NomiInk3");
+        var sharing = Text(string.Format(T("callSharing"), call.Window), tier.Label, "NomiInk3");
         sharing.MaxLines = 1;
         sharing.TextTrimming = TextTrimming.CharacterEllipsis;
         sharing.VerticalAlignment = VerticalAlignment.Center;
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
     {
         var stack = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         stack.Children.Add(new FontIcon { Glyph = glyph, FontSize = 22, Foreground = Palette("NomiInk3") });
-        var label = Text(text, 13, "NomiInk3");
+        var label = Text(text, tier.Label, "NomiInk3");
         label.TextAlignment = TextAlignment.Center;
         stack.Children.Add(label);
         return stack;
@@ -147,20 +147,20 @@ public sealed partial class MainWindow
         row.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         var activity = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         activity.Children.Add(new FontIcon { Glyph = callMic ? "\uE720" : "\uE7B3", FontSize = 13, Foreground = Palette("NomiAccent") });
-        callActivityText = Text(ActivityLabel(), 13, "NomiInk2");
+        callActivityText = Text(ActivityLabel(), tier.Label, "NomiInk2");
         AutomationProperties.SetAutomationId(callActivityText, "CallActivity");
         AutomationProperties.SetLiveSetting(callActivityText, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         activity.Children.Add(callActivityText);
         row.Children.Add(activity);
-        var rate = Text(T("callRate"), 13, "NomiInk3");
+        var rate = Text(T("callRate"), tier.Label, "NomiInk3");
         rate.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(rate, 1);
         row.Children.Add(rate);
-        callSeen = Text(SeenLabel(), 13, "NomiInk3");
+        callSeen = Text(SeenLabel(), tier.Label, "NomiInk3");
         callSeen.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(callSeen, 2);
         row.Children.Add(callSeen);
-        callMessage = Text(focusMessage, 13, "NomiAccent");
+        callMessage = Text(focusMessage, tier.Label, "NomiAccent");
         callMessage.Visibility = focusMessage.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetAutomationId(callMessage, "FocusMessage");
         AutomationProperties.SetLiveSetting(callMessage, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);

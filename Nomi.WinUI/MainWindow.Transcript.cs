@@ -29,8 +29,8 @@ public sealed partial class MainWindow
         TranscriptBody.Children.Clear();
         var titles = new StackPanel { Spacing = 4 };
         titles.Children.Add(Eyebrow(T("transcriptEyebrow")));
-        titles.Children.Add(Heading(T("transcript"), 28));
-        titles.Children.Add(Text(T("transcriptIntro"), 14, "NomiInk2"));
+        titles.Children.Add(Heading(T("transcript")));
+        titles.Children.Add(Text(T("transcriptIntro"), tier.Body, "NomiInk2"));
         TranscriptBody.Children.Add(titles);
 
         var control = new StackPanel { Spacing = 10 };
@@ -38,10 +38,10 @@ public sealed partial class MainWindow
         if (transcriptRunning)
         {
             state.Children.Add(new FontIcon { Glyph = "", FontSize = 13, Foreground = Palette("NomiAccent"), VerticalAlignment = VerticalAlignment.Center });
-            var status = Text(T(transcriptBusy ? "transcriptTranscribing" : "transcriptListening"), 13);
+            var status = Text(T(transcriptBusy ? "transcriptTranscribing" : "transcriptListening"), tier.Label);
             status.VerticalAlignment = VerticalAlignment.Center;
             state.Children.Add(status);
-            transcriptClock = Text(transcriptStarted is { } at ? Clock((Now - at).TotalSeconds) : "", 13, "NomiInk2");
+            transcriptClock = Text(transcriptStarted is { } at ? Clock((Now - at).TotalSeconds) : "", tier.Label, "NomiInk2");
             transcriptClock.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
             transcriptClock.VerticalAlignment = VerticalAlignment.Center;
             state.Children.Add(transcriptClock);
@@ -49,15 +49,15 @@ public sealed partial class MainWindow
         else
         {
             state.Children.Add(new FontIcon { Glyph = "", FontSize = 13, Foreground = Palette("NomiInk3"), VerticalAlignment = VerticalAlignment.Center });
-            var status = Text(transcriptLines.Count > 0 ? T("transcriptStopped") : T("transcriptIdle"), 13, "NomiInk2");
+            var status = Text(transcriptLines.Count > 0 ? T("transcriptStopped") : T("transcriptIdle"), tier.Label, "NomiInk2");
             status.VerticalAlignment = VerticalAlignment.Center;
             state.Children.Add(status);
         }
         control.Children.Add(state);
-        if (!Microphone.Available) control.Children.Add(Text(T("micUnavailable"), 13, "NomiAccent"));
+        if (!Microphone.Available) control.Children.Add(Text(T("micUnavailable"), tier.Label, "NomiAccent"));
         else if (!speech.HasModel)
         {
-            control.Children.Add(Text(T("transcriptNeedModel"), 13, "NomiInk2"));
+            control.Children.Add(Text(T("transcriptNeedModel"), tier.Label, "NomiInk2"));
             var download = Primary(T("transcriptDownload"), "TranscriptDownload");
             download.Click += async (_, _) => await TranscriptDownload();
             control.Children.Add(download);
@@ -68,7 +68,7 @@ public sealed partial class MainWindow
             toggle.Click += async (_, _) => await TranscriptToggle();
             control.Children.Add(toggle);
         }
-        if (transcriptMessage.Length > 0) control.Children.Add(Text(transcriptMessage, 13, "NomiAccent"));
+        if (transcriptMessage.Length > 0) control.Children.Add(Text(transcriptMessage, tier.Label, "NomiAccent"));
         control.Children.Add(Pill(T("callLocal"), "NomiSageSoft", "NomiOk"));
         var card = Glass(control, 18);
         Mark(card, "TranscriptControl", T("transcript"));
@@ -79,21 +79,21 @@ public sealed partial class MainWindow
         head.Children.Add(Eyebrow(T("transcriptLines")));
         if (transcriptLines.Count > 0)
         {
-            var count = Text(string.Format(CultureInfo.CurrentCulture, T("transcriptSegments"), transcriptLines.Count), 12, "NomiInk3");
+            var count = Text(string.Format(CultureInfo.CurrentCulture, T("transcriptSegments"), transcriptLines.Count), tier.Small, "NomiInk3");
             count.VerticalAlignment = VerticalAlignment.Center;
             head.Children.Add(count);
         }
         lines.Children.Add(head);
-        if (transcriptLines.Count == 0) lines.Children.Add(Text(T("transcriptEmpty"), 13, "NomiInk3"));
+        if (transcriptLines.Count == 0) lines.Children.Add(Text(T("transcriptEmpty"), tier.Label, "NomiInk3"));
         foreach (var line in transcriptLines)
         {
             var row = new Grid { ColumnSpacing = 10 };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var at = Text(line.At.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture), 13, "NomiInk3");
+            var at = Text(line.At.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture), tier.Label, "NomiInk3");
             at.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
             row.Children.Add(at);
-            var body = Text(line.Text, 14);
+            var body = Text(line.Text, tier.Body);
             Grid.SetColumn(body, 1);
             row.Children.Add(body);
             lines.Children.Add(row);

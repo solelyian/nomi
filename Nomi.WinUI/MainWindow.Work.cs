@@ -190,18 +190,19 @@ public sealed partial class MainWindow
         return card;
     }
 
-    private TextBlock Heading(string value, double size = 26)
+    private TextBlock Heading(string value, double size = 0)
     {
+        if (size <= 0) size = tier.Title;
         var heading = Text(value, size);
         heading.FontWeight = FontWeights.SemiBold;
         heading.CharacterSpacing = -10;
-        AutomationProperties.SetHeadingLevel(heading, size >= 22 ? AutomationHeadingLevel.Level1 : AutomationHeadingLevel.Level2);
+        AutomationProperties.SetHeadingLevel(heading, size >= tier.Title ? AutomationHeadingLevel.Level1 : AutomationHeadingLevel.Level2);
         return heading;
     }
 
     private TextBlock Eyebrow(string value)
     {
-        var text = Text(value.ToUpper(CultureInfo.CurrentCulture), 11, "NomiInk3");
+        var text = Text(value.ToUpper(CultureInfo.CurrentCulture), tier.Small, "NomiInk3");
         text.CharacterSpacing = 60;
         text.FontWeight = FontWeights.SemiBold;
         return text;
@@ -318,8 +319,8 @@ public sealed partial class MainWindow
         BoardHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var scope = Current.Contexts.FirstOrDefault(item => item.Id == boardSpace);
         var titles = new StackPanel { Spacing = 4 };
-        titles.Children.Add(Text(scope is null ? T("boardScopeAll") : string.Format(CultureInfo.CurrentCulture, T("boardScope"), scope.Title), 13, "NomiInk3"));
-        titles.Children.Add(Heading(T("board"), 28));
+        titles.Children.Add(Text(scope is null ? T("boardScopeAll") : string.Format(CultureInfo.CurrentCulture, T("boardScope"), scope.Title), tier.Label, "NomiInk3"));
+        titles.Children.Add(Heading(T("board")));
         BoardHeader.Children.Add(titles);
         AutomationProperties.SetHelpText(BoardColumns, T("boardIntro"));
         ToolTipService.SetToolTip(BoardColumns, T("boardIntro"));
@@ -390,7 +391,7 @@ public sealed partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center,
             Fill = Palette(column switch { Columns.Doing => "NomiAccent", Columns.Review => "NomiSand", Columns.Done => "NomiSage", _ => "NomiInk3" })
         });
-        var name = Text(ColumnName(column), 13);
+        var name = Text(ColumnName(column), tier.Label);
         name.FontWeight = FontWeights.SemiBold;
         name.TextWrapping = TextWrapping.NoWrap;
         name.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -398,7 +399,7 @@ public sealed partial class MainWindow
         Grid.SetColumn(name, 1);
         head.Children.Add(name);
         var minutes = tasks.Where(task => column != Columns.Done).Sum(task => TaskBoard.Remaining(task, Now));
-        var count = Text($"{tasks.Length}", 12, "NomiInk3");
+        var count = Text($"{tasks.Length}", tier.Small, "NomiInk3");
         count.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
         count.HorizontalAlignment = HorizontalAlignment.Right;
         count.VerticalAlignment = VerticalAlignment.Center;
@@ -408,7 +409,7 @@ public sealed partial class MainWindow
         header.Children.Add(head);
         if (column != Columns.Done && minutes > 0)
         {
-            var load = Text($"≈ {Minutes(minutes)}", 12, "NomiInk3");
+            var load = Text($"≈ {Minutes(minutes)}", tier.Small, "NomiInk3");
             load.Margin = new Thickness(20, 0, 4, 0);
             load.TextWrapping = TextWrapping.NoWrap;
             load.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -439,7 +440,7 @@ public sealed partial class MainWindow
                 Columns.Review => T("laneReviewEmpty"),
                 Columns.Done => T("laneDoneEmpty"),
                 _ => T("laneTodoEmpty")
-            }, 12, "NomiInk3");
+            }, tier.Small, "NomiInk3");
             empty.Margin = new Thickness(6, 8, 6, 0);
             empty.IsHitTestVisible = false;
             Grid.SetRow(empty, 1);
@@ -536,7 +537,7 @@ public sealed partial class MainWindow
         var top = new Grid { ColumnSpacing = 8 };
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var title = Text(task.Title, 14);
+        var title = Text(task.Title, tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         title.MaxLines = 3;
         title.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -570,14 +571,14 @@ public sealed partial class MainWindow
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
             if (running) row.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = Palette("NomiAccent"), VerticalAlignment = VerticalAlignment.Center });
-            var clock = Text(Clock(spent), 12, running ? "NomiAccent" : "NomiInk3");
+            var clock = Text(Clock(spent), tier.Small, running ? "NomiAccent" : "NomiInk3");
             clock.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
             row.Children.Add(clock);
-            if (parts.Count > 0) row.Children.Add(Text($"· {parts[0]}", 12, "NomiInk3"));
+            if (parts.Count > 0) row.Children.Add(Text($"· {parts[0]}", tier.Small, "NomiInk3"));
             body.Children.Add(row);
             if (running) liveTimers.Add((clock, null, task.Id));
         }
-        else if (parts.Count > 0) body.Children.Add(Text(parts[0], 12, "NomiInk3"));
+        else if (parts.Count > 0) body.Children.Add(Text(parts[0], tier.Small, "NomiInk3"));
 
         var card = new Border
         {
@@ -673,9 +674,9 @@ public sealed partial class MainWindow
         var planned = plan.Sum(task => TaskBoard.Remaining(task, now));
         var (ratio, samples) = board.Pace();
         var available = profile.Day.Available(now);
-        titles.Children.Add(Heading(T(now.Hour < 12 ? "greetMorning" : now.Hour < 18 ? "greetAfternoon" : "greetEvening"), 28));
+        titles.Children.Add(Heading(T(now.Hour < 12 ? "greetMorning" : now.Hour < 18 ? "greetAfternoon" : "greetEvening")));
         var over = planned * ratio > available;
-        var balance = Text(string.Format(CultureInfo.CurrentCulture, T("dayBalance"), Minutes(planned * ratio), Minutes(Math.Max(0, available - planned * ratio))), 13, over ? "NomiAccent" : "NomiInk2");
+        var balance = Text(string.Format(CultureInfo.CurrentCulture, T("dayBalance"), Minutes(planned * ratio), Minutes(Math.Max(0, available - planned * ratio))), tier.Label, over ? "NomiAccent" : "NomiInk2");
         titles.Children.Add(DayProgress(now, available, balance.Text));
         header.Children.Add(titles);
         if (profile.Numbers != NumberModes.Figures)
@@ -788,7 +789,7 @@ public sealed partial class MainWindow
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.Children.Add(Text(T("dayLabel"), 12, "NomiInk3"));
+        row.Children.Add(Text(T("dayLabel"), tier.Small, "NomiInk3"));
         var bar = new ProgressBar { Maximum = 1, Value = share, Height = 5, MinHeight = 5, CornerRadius = new CornerRadius(Tokens.RadiusFine), VerticalAlignment = VerticalAlignment.Center, Foreground = Palette("NomiToday"), Background = Palette("NomiLine") };
         var label = string.Format(CultureInfo.CurrentCulture, T("dayElapsed"), Math.Round(share * 100));
         if (NumberMode == NumberModes.Figures) label += " · " + string.Format(CultureInfo.CurrentCulture, T("dayFree"), Minutes(available), At(profile.Day.At(now, profile.Day.End)));
@@ -796,7 +797,7 @@ public sealed partial class MainWindow
         AutomationProperties.SetHelpText(bar, balance);
         Grid.SetColumn(bar, 1);
         row.Children.Add(bar);
-        var text = Text(label, 12, "NomiInk2");
+        var text = Text(label, tier.Small, "NomiInk2");
         text.TextTrimming = TextTrimming.CharacterEllipsis;
         Grid.SetColumn(text, 2);
         row.Children.Add(text);
@@ -814,10 +815,10 @@ public sealed partial class MainWindow
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             if (upcoming is not null)
             {
-                var name = Text(upcoming.Title, 20);
+                var name = Text(upcoming.Title, tier.Heading * 1.35);
                 name.FontWeight = FontWeights.SemiBold;
                 stack.Children.Add(name);
-                stack.Children.Add(Text($"{T("estimated")} {Minutes(upcoming.Estimate)}{(upcoming.Due is { } due ? $" · {T("dueAt")} {At(due)}" : "")}", 13, "NomiInk2"));
+                stack.Children.Add(Text($"{T("estimated")} {Minutes(upcoming.Estimate)}{(upcoming.Due is { } due ? $" · {T("dueAt")} {At(due)}" : "")}", tier.Label, "NomiInk2"));
                 var focus = Primary(T("startFocus"), "TodayStartFocus");
                 focus.Click += (_, _) => { board.Start(upcoming, Now); focusTaskId = upcoming.Id; Show("focus"); };
                 actions.Children.Add(focus);
@@ -843,10 +844,10 @@ public sealed partial class MainWindow
             }
             else
             {
-                var ask = Text(T("todayStartTitle"), 20);
+                var ask = Text(T("todayStartTitle"), tier.Heading * 1.35);
                 ask.FontWeight = FontWeights.SemiBold;
                 stack.Children.Add(ask);
-                var lead = Text(T("todayStartLead"), 14, "NomiInk2");
+                var lead = Text(T("todayStartLead"), tier.Body, "NomiInk2");
                 lead.TextWrapping = TextWrapping.WrapWholeWords;
                 stack.Children.Add(lead);
                 var add = Primary(T("todayAddTask"), "TodayAddTask");
@@ -861,7 +862,7 @@ public sealed partial class MainWindow
             Mark(idle, "ActiveTask", T("activeTask"));
             return idle;
         }
-        var title = Text(task.Title, 20);
+        var title = Text(task.Title, tier.Heading * 1.35);
         title.FontWeight = FontWeights.SemiBold;
         var titleRow = new Grid { ColumnSpacing = 8 };
         titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -871,7 +872,7 @@ public sealed partial class MainWindow
         var row = new Grid { ColumnSpacing = 18 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var clock = Text(Clock(task.Spent(now)), 15, task.RunningSince is null ? "NomiInk2" : "NomiInk");
+        var clock = Text(Clock(task.Spent(now)), tier.Body, task.RunningSince is null ? "NomiInk2" : "NomiInk");
         clock.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
         clock.FontWeight = FontWeights.SemiBold;
         clock.HorizontalAlignment = HorizontalAlignment.Center;
@@ -885,8 +886,8 @@ public sealed partial class MainWindow
         row.Children.Add(dial);
         var remaining = TaskBoard.Remaining(task, now) * ratio;
         var facts = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        facts.Children.Add(Text($"{T("estimated")} {Minutes(task.Estimate)} · {T("remaining")} {Minutes(remaining)}", 13, "NomiInk2"));
-        facts.Children.Add(Text($"{T("likelyEnd")} {At(now.AddMinutes(remaining))}", 13, "NomiInk2"));
+        facts.Children.Add(Text($"{T("estimated")} {Minutes(task.Estimate)} · {T("remaining")} {Minutes(remaining)}", tier.Label, "NomiInk2"));
+        facts.Children.Add(Text($"{T("likelyEnd")} {At(now.AddMinutes(remaining))}", tier.Label, "NomiInk2"));
         Grid.SetColumn(facts, 1);
         row.Children.Add(facts);
         stack.Children.Add(row);
@@ -896,7 +897,7 @@ public sealed partial class MainWindow
         stack.Children.Add(bar);
         liveTimers.Add((clock, bar, task.Id));
         var next = task.Steps.FirstOrDefault(step => !step.Done);
-        if (next is not null) stack.Children.Add(Text($"{T("nextStep")} : {next.Title}", 13, "NomiInk2"));
+        if (next is not null) stack.Children.Add(Text($"{T("nextStep")} : {next.Title}", tier.Label, "NomiInk2"));
         var buttons = new WrapPanel { Spacing = 8 };
         var done = Primary(T("markDone"), "ActiveDone");
         done.Click += (_, _) => { Move(task, Columns.Done); Refresh(); };
@@ -934,7 +935,7 @@ public sealed partial class MainWindow
         stack.Children.Add(head);
         if (plan.Count == 0)
         {
-            stack.Children.Add(Text(T("planEmpty"), 13, "NomiInk3"));
+            stack.Children.Add(Text(T("planEmpty"), tier.Label, "NomiInk3"));
             var empty = Glass(stack, 18);
             Mark(empty, "DayPlan", T("dayPlan"));
             return empty;
@@ -947,16 +948,16 @@ public sealed partial class MainWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var slot = Text(Readable.Span(cursor, cursor.AddMinutes(minutes), now, NumberMode, language, profile.Day), 12, task.RunningSince is null ? "NomiInk3" : "NomiAccent");
+            var slot = Text(Readable.Span(cursor, cursor.AddMinutes(minutes), now, NumberMode, language, profile.Day), tier.Small, task.RunningSince is null ? "NomiInk3" : "NomiAccent");
             slot.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
             slot.VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(slot);
             var info = new StackPanel { Spacing = 1 };
-            var name = Text(task.Title, 14);
+            var name = Text(task.Title, tier.Body);
             name.MaxLines = 2;
             name.TextTrimming = TextTrimming.CharacterEllipsis;
             info.Children.Add(name);
-            info.Children.Add(Text($"{ColumnName(task.Column)} · {Minutes(minutes)}{(task.Due is { } due ? $" · {T("dueAt")} {At(due)}" : "")}", 12, "NomiInk3"));
+            info.Children.Add(Text($"{ColumnName(task.Column)} · {Minutes(minutes)}{(task.Due is { } due ? $" · {T("dueAt")} {At(due)}" : "")}", tier.Small, "NomiInk3"));
             Grid.SetColumn(info, 1);
             row.Children.Add(info);
             var action = Chip(task.RunningSince is null ? T("start") : T("pauseTimer"), "NomiGhost", task.RunningSince is null ? "\uE768" : "\uE769");
@@ -1020,23 +1021,23 @@ public sealed partial class MainWindow
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         head.Children.Add(new FontIcon { Glyph = "\uE945", FontSize = 13, Foreground = Palette("NomiAccent") });
         head.Children.Add(Eyebrow(T("todaySuggest")));
-        var local = new Border { Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusField), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0), Child = Text(T("todayOnThisPc"), 11, "NomiOk") };
+        var local = new Border { Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusField), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0), Child = Text(T("todayOnThisPc"), tier.Small, "NomiOk") };
         head.Children.Add(local);
         stack.Children.Add(head);
         var suggestions = board.Suggestions(now);
         suggestionSignature = string.Join('|', suggestions.Select(item => item.Id));
         if (suggestions.Count == 0)
         {
-            stack.Children.Add(Text(T("noSuggestions"), 13, "NomiInk3"));
+            stack.Children.Add(Text(T("noSuggestions"), tier.Label, "NomiInk3"));
         }
         var held = Busy && !showLater && suggestions.Count > 0;
         if (Busy && suggestions.Count > 0)
         {
             var later = new StackPanel { Spacing = 8, Padding = new Thickness(12, 10, 12, 10) };
-            var title = Text(T("laterTitle"), 13);
+            var title = Text(T("laterTitle"), tier.Label);
             title.FontWeight = FontWeights.SemiBold;
             later.Children.Add(title);
-            later.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("laterBody"), suggestions.Count), 13, "NomiInk2"));
+            later.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("laterBody"), suggestions.Count), tier.Label, "NomiInk2"));
             var toggle = Chip(T(showLater ? "laterHide" : "laterShow"), "NomiGhost", null, "SuggestionsLater");
             toggle.Click += (_, _) => { showLater = !showLater; Refresh(); };
             later.Children.Add(toggle);
@@ -1044,17 +1045,14 @@ public sealed partial class MainWindow
         }
         var first = true;
         var pebbles = 0;
-        foreach (var suggestion in held ? [] : suggestions.Take(4))
+        foreach (var suggestion in held ? [] : suggestions.Take(2))
         {
-            var item = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 10, 0, 10), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(0, first ? 0 : 1, 0, 0) };
+            var item = new StackPanel { Spacing = 8, Padding = new Thickness(0, 10, 0, 10), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(0, first ? 0 : 1, 0, 0) };
             first = false;
-            item.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            item.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var said = Text(SuggestionText(suggestion), 14);
+            var said = Text(SuggestionText(suggestion), tier.Body);
             said.TextWrapping = TextWrapping.WrapWholeWords;
-            said.VerticalAlignment = VerticalAlignment.Center;
             item.Children.Add(said);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
             var apply = ReferenceEquals(suggestion, suggestions.First()) ? Primary(SuggestionAction(suggestion), $"Suggestion_{suggestion.Kind}") : Chip(SuggestionAction(suggestion), "NomiChip", null, $"Suggestion_{suggestion.Kind}");
             AutomationProperties.SetName(apply, $"{SuggestionAction(suggestion)} : {SuggestionText(suggestion)}");
             apply.Click += async (_, _) =>
@@ -1084,12 +1082,11 @@ public sealed partial class MainWindow
             AutomationProperties.SetName(dismiss, $"{T("dismiss")} : {SuggestionText(suggestion)}");
             dismiss.Click += (_, _) => { Learn(suggestion, false); Depart(item, Refresh); };
             buttons.Children.Add(dismiss);
-            Grid.SetColumn(buttons, 1);
             item.Children.Add(buttons);
             stack.Children.Add(item);
             Reveal(item, 14, 120 + 70 * pebbles++);
         }
-        stack.Children.Add(Text(T("suggestionsNote"), 12, "NomiInk3"));
+        stack.Children.Add(Text(T("suggestionsNote"), tier.Small, "NomiInk3"));
         var card = Glass(stack, 18);
         Mark(card, "Suggestions", T("suggestions"));
         return card;
@@ -1126,34 +1123,34 @@ public sealed partial class MainWindow
         var time = new StackPanel { Spacing = 10 };
         if (task is null)
         {
-            time.Children.Add(Text(T("noActiveHelp"), 13, "NomiInk2"));
+            time.Children.Add(Text(T("noActiveHelp"), tier.Label, "NomiInk2"));
             var open = Chip(T("openBoard"), "NomiChip", null, "CompanionBoard");
             open.Click += (_, _) => Show("board");
             time.Children.Add(open);
         }
         else
         {
-            var title = Text(task.Title, 14);
+            var title = Text(task.Title, tier.Body);
             title.FontWeight = FontWeights.SemiBold;
             title.MaxLines = 2;
             title.TextTrimming = TextTrimming.CharacterEllipsis;
             time.Children.Add(title);
             var remaining = TaskBoard.Remaining(task, now) * board.Pace().Ratio;
             var facts = new Grid { ColumnSpacing = 8 };
-            var clock = Text(Clock(task.Spent(now)), 20, task.RunningSince is null ? "NomiInk2" : "NomiInk");
+            var clock = Text(Clock(task.Spent(now)), tier.Heading, task.RunningSince is null ? "NomiInk2" : "NomiInk");
             clock.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
             AutomationProperties.SetAutomationId(clock, "CompanionElapsed");
             var cells = new (string Label, UIElement Value)[]
             {
                 (T("elapsed"), clock),
-                (T("estimated"), Text(Minutes(task.Estimate), 20)),
-                (T("likelyEnd"), Text(At(now.AddMinutes(remaining)), 20))
+                (T("estimated"), Text(Minutes(task.Estimate), tier.Heading)),
+                (T("likelyEnd"), Text(At(now.AddMinutes(remaining)), tier.Heading))
             };
             for (var index = 0; index < cells.Length; index++)
             {
                 facts.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var cell = new StackPanel { Spacing = 2 };
-                cell.Children.Add(Text(cells[index].Label, 11, "NomiInk3"));
+                cell.Children.Add(Text(cells[index].Label, tier.Small, "NomiInk3"));
                 if (cells[index].Value is TextBlock value && value != clock)
                 {
                     if (NumberMode == NumberModes.Figures)
@@ -1205,17 +1202,17 @@ public sealed partial class MainWindow
                 var row = new Grid { ColumnSpacing = 10, Padding = new Thickness(0, 4, 0, 4) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                var number = Text($"{index + 1}", 12, "NomiInk3");
+                var number = Text($"{index + 1}", tier.Small, "NomiInk3");
                 number.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
                 row.Children.Add(number);
-                var name = Text(item.Title, 13, "NomiInk2");
+                var name = Text(item.Title, tier.Label, "NomiInk2");
                 name.MaxLines = 2;
                 name.TextTrimming = TextTrimming.CharacterEllipsis;
                 Grid.SetColumn(name, 1);
                 row.Children.Add(name);
                 steps.Children.Add(row);
             }
-            if (upcoming.Length == 0) steps.Children.Add(Text(T("planEmpty"), 13, "NomiInk3"));
+            if (upcoming.Length == 0) steps.Children.Add(Text(T("planEmpty"), tier.Label, "NomiInk3"));
         }
         CompanionBody.Children.Add(Inner(T("nextSteps"), steps, "CompanionSteps"));
         if (task is { Column: Columns.Doing } started && draftTaskId != started.Id && (inference.Ready || inference.HasModel))
@@ -1228,13 +1225,13 @@ public sealed partial class MainWindow
         var context = new StackPanel { Spacing = 6 };
         if (insight is not null)
         {
-            var name = Text(insight.Task, 13);
+            var name = Text(insight.Task, tier.Label);
             name.FontWeight = FontWeights.SemiBold;
             context.Children.Add(name);
-            if (insight.Place.Length > 0) context.Children.Add(Text(insight.Place, 12, "NomiInk3"));
-            if (insight.Check.Length > 0) context.Children.Add(Text($"{T("toVerify")} : {insight.Check}", 13, "NomiAccent"));
+            if (insight.Place.Length > 0) context.Children.Add(Text(insight.Place, tier.Small, "NomiInk3"));
+            if (insight.Check.Length > 0) context.Children.Add(Text($"{T("toVerify")} : {insight.Check}", tier.Label, "NomiAccent"));
         }
-        else context.Children.Add(Text(T("contextEmpty"), 13, "NomiInk3"));
+        else context.Children.Add(Text(T("contextEmpty"), tier.Label, "NomiInk3"));
         CompanionBody.Children.Add(Inner(T("understood"), context, "CompanionContext"));
     }
 
@@ -1363,7 +1360,7 @@ public sealed partial class MainWindow
         var tracking = new Grid { ColumnSpacing = 10 };
         tracking.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         tracking.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var clock = Text(Clock(task.Spent(Now)), 22, task.RunningSince is null ? "NomiInk2" : "NomiAccent");
+        var clock = Text(Clock(task.Spent(Now)), tier.Heading + 2, task.RunningSince is null ? "NomiInk2" : "NomiAccent");
         clock.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
         tracking.Children.Add(clock);
         liveTimers.Add((clock, null, task.Id));
@@ -1385,7 +1382,7 @@ public sealed partial class MainWindow
             row.Children.Add(check);
             if (step.Minutes > 0)
             {
-                var minutes = Text($"{step.Minutes} min", 12, "NomiInk3");
+                var minutes = Text($"{step.Minutes} min", tier.Small, "NomiInk3");
                 minutes.VerticalAlignment = VerticalAlignment.Center;
                 Grid.SetColumn(minutes, 1);
                 row.Children.Add(minutes);
@@ -1416,7 +1413,7 @@ public sealed partial class MainWindow
             var proposal = new StackPanel { Spacing = 4, Padding = new Thickness(12, 10, 12, 10) };
             proposal.Children.Add(Eyebrow(T("proposedSteps")));
             foreach (var step in proposedSteps)
-                proposal.Children.Add(Text(step.Minutes > 0 ? $"· {step.Title} — {step.Minutes} min" : $"· {step.Title}", 13, "NomiInk2"));
+                proposal.Children.Add(Text(step.Minutes > 0 ? $"· {step.Title} — {step.Minutes} min" : $"· {step.Title}", tier.Label, "NomiInk2"));
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 6, 0, 0) };
             var keep = Primary(T("addSteps"), "SheetKeepSteps");
             keep.Click += (_, _) =>
@@ -1441,7 +1438,7 @@ public sealed partial class MainWindow
             ai.IsEnabled = splitting is null;
             ai.Click += async (_, _) => await SplitTask(task.Id);
             split.Children.Add(ai);
-            if (!inference.Ready && !inference.HasModel) split.Children.Add(Text(T("splitNeedsModel"), 12, "NomiInk3"));
+            if (!inference.Ready && !inference.HasModel) split.Children.Add(Text(T("splitNeedsModel"), tier.Small, "NomiInk3"));
         }
         SheetBody.Children.Add(split);
         SheetBody.Children.Add(DraftSection(task));

@@ -49,14 +49,14 @@ public sealed partial class MainWindow
     {
         if (onboardingHardware is not { } panel) return;
         panel.Children.Clear();
-        var title = Text(T("oobeHwTitle"), 15);
+        var title = Text(T("oobeHwTitle"), tier.Body);
         title.FontWeight = FontWeights.SemiBold;
         panel.Children.Add(title);
         if (hardware is not { } report)
         {
             var waiting = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
             waiting.Children.Add(new ProgressRing { IsActive = true, Width = 16, Height = 16 });
-            var checking = Text(T("oobeHwChecking"), 14, "NomiInk2");
+            var checking = Text(T("oobeHwChecking"), tier.Body, "NomiInk2");
             AutomationProperties.SetAutomationId(checking, "OnboardingHardwareChecking");
             waiting.Children.Add(checking);
             panel.Children.Add(waiting);
@@ -79,8 +79,8 @@ public sealed partial class MainWindow
         for (var i = 0; i < rows.Length; i++)
         {
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var label = Text(rows[i].Label, 13, "NomiInk3");
-            var value = Text(rows[i].Value, 14);
+            var label = Text(rows[i].Label, tier.Label, "NomiInk3");
+            var value = Text(rows[i].Value, tier.Body);
             value.TextWrapping = TextWrapping.Wrap;
             AutomationProperties.SetAutomationId(value, $"OnboardingHardware_{rows[i].Id}");
             AutomationProperties.SetName(value, $"{rows[i].Label} : {rows[i].Value}");
@@ -113,7 +113,7 @@ public sealed partial class MainWindow
             FontSize = 14,
             Foreground = Palette(verdict is "npu" or "cpu" ? "NomiOk" : "NomiAccent")
         });
-        var text = Text(message, 14);
+        var text = Text(message, tier.Body);
         text.TextWrapping = TextWrapping.Wrap;
         text.MaxWidth = 460;
         text.HorizontalAlignment = HorizontalAlignment.Left;

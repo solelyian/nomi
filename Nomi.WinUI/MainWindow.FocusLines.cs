@@ -37,7 +37,7 @@ public sealed partial class MainWindow
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         top.Children.Add(CardTitle(T("callCaptions")));
-        var model = Text(vision.Model, 12, "NomiInk3");
+        var model = Text(vision.Model, tier.Small, "NomiInk3");
         model.VerticalAlignment = VerticalAlignment.Center;
         Grid.SetColumn(model, 1);
         top.Children.Add(model);
@@ -92,7 +92,7 @@ public sealed partial class MainWindow
         Grid.SetColumn(send, 2);
         row.Children.Add(send);
         stack.Children.Add(row);
-        stack.Children.Add(Text(T("callHint"), 12, "NomiInk3"));
+        stack.Children.Add(Text(T("callHint"), tier.Small, "NomiInk3"));
         return stack;
     }
 
@@ -124,12 +124,12 @@ public sealed partial class MainWindow
         AutomationProperties.SetAccessibilityView(avatar, AccessibilityView.Raw);
         row.Children.Add(avatar);
         var body = new StackPanel { Spacing = 4 };
-        body.Children.Add(Text(LineMeta(line), 12, "NomiInk3"));
-        var text = Text(line.Text.Length > 0 ? line.Text : T("callLookingAt"), 14);
+        body.Children.Add(Text(LineMeta(line), tier.Small, "NomiInk3"));
+        var text = Text(line.Text.Length > 0 ? line.Text : T("callLookingAt"), tier.Body);
         text.IsTextSelectionEnabled = true;
         body.Children.Add(text);
         lineViews[line] = text;
-        if (line.Verified) body.Children.Add(Text($"✓ {T("callVerified")}", 12, "NomiSage"));
+        if (line.Verified) body.Children.Add(Text($"✓ {T("callVerified")}", tier.Small, "NomiSage"));
         if (line.Point is { Fixed: false } point && line.Source == "self") body.Children.Add(PointActions(point));
         Grid.SetColumn(body, 1);
         row.Children.Add(body);

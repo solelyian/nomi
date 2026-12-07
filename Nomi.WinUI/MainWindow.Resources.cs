@@ -200,16 +200,16 @@ public sealed partial class MainWindow
                 Margin = new Thickness(0, 4, 0, 0)
             });
             var names = new StackPanel { Spacing = 2 };
-            var name = Text(item.Name, 15);
+            var name = Text(item.Name, tier.Body);
             name.FontWeight = FontWeights.SemiBold;
             names.Children.Add(name);
-            names.Children.Add(Text(T(item.Id switch { "vision" => "resVisionRole", "speech" => "resSpeechRole", _ => "resReasoningRole" }), 13, "NomiInk3"));
+            names.Children.Add(Text(T(item.Id switch { "vision" => "resVisionRole", "speech" => "resSpeechRole", _ => "resReasoningRole" }), tier.Label, "NomiInk3"));
             Grid.SetColumn(names, 1);
             row.Children.Add(names);
             var where = item.Present ? T("resOnComputer")
                 : item.Busy ? T("resGetting")
                 : string.Format(T("resToGet"), Gigabytes(item.Bytes));
-            var side = Text(where, 13, "NomiInk2");
+            var side = Text(where, tier.Label, "NomiInk2");
             side.VerticalAlignment = VerticalAlignment.Center;
             Grid.SetColumn(side, 2);
             row.Children.Add(side);
@@ -225,7 +225,7 @@ public sealed partial class MainWindow
             card.Children.Add(ResourcesBar(target, items));
             actions.Children.Add(ResourcesPause(target));
             card.Children.Add(actions);
-            card.Children.Add(Text(T(later is null ? "nomiDownloading" : "oobeModelBackground"), 13, "NomiInk3"));
+            card.Children.Add(Text(T(later is null ? "nomiDownloading" : "oobeModelBackground"), tier.Label, "NomiInk3"));
             return card;
         }
         if (state == LocalResources.Ready && (inference.Ready || modelPreparation is not null)) return card;
@@ -270,11 +270,11 @@ public sealed partial class MainWindow
         else
         {
             var line = vision.HasModel
-                ? Text(string.Format(T("resBannerSpeech"), speech.Model, Gigabytes(speech.Bytes)), 13, "NomiInk2")
-                : Text(string.Format(T("resBanner"), vision.Model, Gigabytes(vision.MissingBytes)), 13, "NomiInk2");
+                ? Text(string.Format(T("resBannerSpeech"), speech.Model, Gigabytes(speech.Bytes)), tier.Label, "NomiInk2")
+                : Text(string.Format(T("resBanner"), vision.Model, Gigabytes(vision.MissingBytes)), tier.Label, "NomiInk2");
             AutomationProperties.SetAutomationId(line, "NomiModelStatus");
             text.Children.Add(line);
-            if (LocalResources.Error(items) is { } error) text.Children.Add(Text(Label(error), 13, "NomiAccent"));
+            if (LocalResources.Error(items) is { } error) text.Children.Add(Text(Label(error), tier.Label, "NomiAccent"));
             var download = Chip(ResourcesAction(items), "NomiPrimary", null, "NomiDownload");
             download.Click += (_, _) => _ = PrepareResources();
             nomiResources.First = download;

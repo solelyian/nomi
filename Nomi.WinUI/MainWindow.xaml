@@ -57,7 +57,7 @@
         </Grid>
 
         <!-- Title bar -->
-        <Grid x:Name="TitleBar" Padding="18,0,0,0" ColumnSpacing="10">
+        <Grid x:Name="TitleBar" Padding="18,0,0,0" ColumnSpacing="10" Background="{ThemeResource NomiSide}" BorderBrush="{ThemeResource NomiLine}" BorderThickness="0,0,0,1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -103,7 +103,7 @@
         </Grid>
 
         <!-- Body -->
-        <Grid x:Name="Body" Grid.Row="1" Padding="14,4,14,14">
+        <Grid x:Name="Body" Grid.Row="1" Padding="0,0,14,14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="SidebarColumn" Width="212" />
                 <ColumnDefinition Width="*" />
@@ -111,8 +111,7 @@
             </Grid.ColumnDefinitions>
 
             <!-- Sidebar -->
-            <Border x:Name="Sidebar" Style="{StaticResource NomiCard}" CornerRadius="{StaticResource NomiRadiusPanel}" Padding="10,12"
-                    Shadow="{StaticResource NomiShadow}" Translation="0,0,12">
+            <Border x:Name="Sidebar" Background="{ThemeResource NomiSide}" BorderBrush="{ThemeResource NomiLine}" BorderThickness="0,0,1,0" Padding="10,14">
                 <Grid RowSpacing="3">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />

@@ -101,10 +101,10 @@ public sealed partial class MainWindow
         if (phrase.Minutes is int minutes) Chip(Minutes(minutes), () => Remove(phrase, PhraseKinds.Duration));
         if (phrase.Space is string space)
             Chip("#" + (Current.Contexts.FirstOrDefault(item => item.Id == space)?.Title ?? space), () => Remove(phrase, PhraseKinds.Space));
-        if (phrase.InvalidDate) { spoken.Add(T("phraseInvalidDate")); phrasePreview.Children.Add(Text(T("phraseInvalidDate"), 12, "NomiAccent")); }
+        if (phrase.InvalidDate) { spoken.Add(T("phraseInvalidDate")); phrasePreview.Children.Add(Text(T("phraseInvalidDate"), tier.Small, "NomiAccent")); }
         if (phrase.Recurring)
             Act(T("phraseRoutine"), "PhraseRoutine", () => { routinePhrase = text; ResetPhrase(); box.Text = ""; Show("routines"); });
-        if (phraseReading is not null) { spoken.Add(T("phraseReading")); phrasePreview.Children.Add(Text(T("phraseReading"), 12, "NomiInk3")); }
+        if (phraseReading is not null) { spoken.Add(T("phraseReading")); phrasePreview.Children.Add(Text(T("phraseReading"), tier.Small, "NomiInk3")); }
         else if (phrase.Unclear && !phrase.FromModel) Act(T("phraseAskNomi"), "PhraseAskNomi", () => _ = AskPhrase(box, text));
         if (phrase.FromModel) Act(T("phraseDiscard"), "PhraseDiscard", () => { phraseProposal = null; BuildPhrasePreview(box); });
         var heading = T(phrase.FromModel ? "phraseProposed" : phrase.Understood ? "phraseUnderstood" : "phraseNothing");
