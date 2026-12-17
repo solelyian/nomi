@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 . "$PSScriptRoot\windows-ui.ps1"
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $A = [System.Windows.Automation.AutomationElement]
@@ -23,6 +23,7 @@ function Chips($process) {
 function Invoke($element) {
     $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
+Add-Type -AssemblyName System.Windows.Forms
 $app = Join-Path $env:RUNNER_TEMP "Nomi installed"
 $logs = Join-Path $env:LOCALAPPDATA "Nyne\Nomi\logs"
 $tasks = Join-Path $env:LOCALAPPDATA "Nyne\Nomi\tasks.json"
@@ -30,8 +31,8 @@ if (Test-Path $tasks) { Remove-Item $tasks }
 Set-NomiOnboarded
 $process = Launch $app $logs
 try {
-    Invoke (WaitFor $process "NavBoard" 30)
-    $box = WaitFor $process "BoardQuickAdd" 30
+    Invoke (WaitFor $process "CommandButton" 30)
+    $box = WaitFor $process "PaletteSearch" 30
     $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("appeler Marc demain apr$([char]0xE8)s le d$([char]0xE9)jeuner, 20 min")
     $understood = WaitFor $process "PhraseUnderstood" 10
     if ($understood.Current.Name -notmatch "^Compris") { throw "Unexpected understood line: $($understood.Current.Name)" }
@@ -42,7 +43,9 @@ try {
     Start-Sleep -Milliseconds 800
     if ((Chips $process).Count -ne 1) { throw "The duration chip was not removed." }
     Capture $process "artifacts/ui-phrase-preview.png"
-    Invoke (WaitFor $process "BoardAdd" 10)
+    [void](WaitFor $process "PaletteCreateTask" 10)
+    $box.SetFocus()
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
     Start-Sleep -Seconds 2
     $saved = Read-NomiFile $tasks $app
     $tomorrow = (Get-Date).AddDays(1).ToString("yyyy-MM-dd")

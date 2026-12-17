@@ -17,6 +17,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.ApplicationModel.DataTransfer;
+using Color = Windows.UI.Color;
 using Windows.System;
 using Windows.Storage.Pickers;
 
@@ -86,7 +87,7 @@ public sealed partial class MainWindow : Window
         Root.RequestedTheme = profile.Theme switch { "light" => ElementTheme.Light, "dark" => ElementTheme.Dark, _ => ElementTheme.Default };
         SyncBoard();
         ApplyReading();
-        foreach (var element in new FrameworkElement[] { FocusPill, EnginePill, LanguageSwitch, LanguageButton, ContextTag, ContextChip, FormatSwitch, StepsToggle, SummaryToggle }) Capsule(element);
+        foreach (var element in new FrameworkElement[] { FocusPill, PresencePill, ContextTag, ContextChip, FormatSwitch, StepsToggle, SummaryToggle }) Capsule(element);
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(DragRegion);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 820));
@@ -96,7 +97,6 @@ public sealed partial class MainWindow : Window
         if (System.IO.File.Exists(logo))
         {
             SplashLogo.Source = new BitmapImage(new Uri(logo));
-            TitleLogo.Source = new BitmapImage(new Uri(logo));
         }
         Root.ActualThemeChanged += (_, _) => { ApplyChrome(); Refresh(); lisiereState = ""; UpdateLisiere(); UpdateDaylight(); };
         Closed += (_, _) =>
@@ -133,7 +133,7 @@ public sealed partial class MainWindow : Window
         Refresh();
         SplashTagline.Text = T("tagline");
         StartPresence(background);
-        Root.Loaded += (_, _) => { DismissSplash(); StartAmbient(); StartBackground(); UpdateDaylight(); };
+        Root.Loaded += (_, _) => { DismissSplash(); StartBackground(); UpdateDaylight(); };
         Root.SizeChanged += (_, _) => UpdateDaylight();
     }
 
@@ -293,6 +293,10 @@ public sealed partial class MainWindow : Window
         documentReading?.Cancel();
     }
 
+    private const double NormalLine = 1.3;
+
+    private static double Line(double size, double ratio) => Math.Round(size * ratio, MidpointRounding.AwayFromZero);
+
     private TextBlock Text(string value, double size = 0, string ink = "NomiInk")
     {
         if (size <= 0) size = tier.Label;
@@ -303,7 +307,8 @@ public sealed partial class MainWindow : Window
             FontFamily = readingFont,
             TextWrapping = TextWrapping.Wrap,
             Foreground = Palette(profile.Contrast == "strong" ? ink switch { "NomiInk3" => "NomiInk2", "NomiInk2" => "NomiInk", _ => ink } : ink),
-            LineHeight = profile.Spacing == "airy" ? size * 1.7 : 0,
+            LineHeight = Line(size, profile.Spacing == "airy" ? 1.7 : NormalLine),
+            LineStackingStrategy = LineStackingStrategy.BlockLineHeight,
             CharacterSpacing = profile.Spacing == "airy" ? 24 : 0
         };
         tiered.AddOrUpdate(block, tier);
@@ -322,18 +327,14 @@ public sealed partial class MainWindow : Window
         updating = true;
         Root.Language = Current.Locale;
         Title = $"Nomi — {ViewTitle()}";
-        Tagline.Text = T("tagline");
         Root.FlowDirection = Languages.Get(language).Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         ApplyReading();
-        SyncLanguageMenu();
         AutomationProperties.SetName(CommandButton, T("openCommand"));
         ToolTipService.SetToolTip(CommandButton, T("openCommand"));
         CommandText.Text = T("commandBar");
-        AutomationProperties.SetName(ChatButton, T("chatAsk"));
-        ToolTipService.SetToolTip(ChatButton, $"{T("chatAsk")} (Ctrl+4)");
-        WorkTitle.Text = T("work").ToUpper(CultureInfo.CurrentCulture);
-        RailNoteTitle.Text = T("railNoteTitle");
-        RailNoteText.Text = T("railNoteText");
+        LocalText.Text = T("localOffline");
+        PaintOrbs();
+        UpdatePresence();
         BuildRail();
         var panels = new Dictionary<string, UIElement>
         {
@@ -356,8 +357,7 @@ public sealed partial class MainWindow : Window
         else if (view == "routines") BuildRoutines();
         else if (view == "nomi") BuildNomi();
         else if (view == "transcript") BuildTranscript();
-        CommandBar.Visibility = view == "nomi" ? Visibility.Collapsed : Visibility.Visible;
-        Views.Margin = new Thickness(0, 6, 0, view == "nomi" ? 0 : 76);
+        CommandButton.Visibility = view == "nomi" ? Visibility.Collapsed : Visibility.Visible;
         RefreshWorkspace();
         RefreshAside();
         BuildCompanion();
@@ -405,91 +405,133 @@ public sealed partial class MainWindow : Window
     private void BuildRail()
     {
         NavList.Children.Clear();
-        RailActions.Children.Clear();
         RailFooter.Children.Clear();
         railHints.Clear();
         var views = new[]
         {
-            ("today", T("today"), "\uE8BF", "NavToday"),
-            ("board", T("board"), "\uF0E2", "NavBoard"),
-            ("focus", T("focus"), "\uE7B3", "NavFocus"),
-            ("nomi", "Nomi", "\uE8BD", "NavNomi"),
-            ("routines", T("routines"), "\uE823", "NavRoutines"),
-            ("transcript", T("transcript"), "\uE720", "NavTranscript")
+            ("today", T("today"), "today", "NavToday"),
+            ("board", T("board"), "board", "NavBoard"),
+            ("nomi", "Nomi", "nomi", "NavNomi"),
+            ("focus", T("focus"), "focus", "NavFocus"),
+            ("routines", T("routines"), "routines", "NavRoutines"),
+            ("transcript", T("transcript"), "transcript", "NavTranscript")
         };
+        var lit = -1;
         for (var index = 0; index < views.Length; index++)
         {
-            var (id, label, glyph, automation) = views[index];
-            var shortcut = $"{index + 1}";
-            var badge = id switch
-            {
-                "board" => board.Tasks.Count(task => task.Column != Columns.Done).ToString(CultureInfo.CurrentCulture),
-                "focus" when focusState != "idle" => "●",
-                "routines" when readyRoutine is not null => "●",
-                "transcript" when transcriptRunning => "●",
-                _ => shortcut
-            };
-            var button = NavButton(label, glyph, view == id, badge, true, badge == shortcut);
+            var (id, label, icon, automation) = views[index];
+            if (view == id) lit = index;
+            var button = NavButton(label, icon, view == id, $"Ctrl {index + 1}");
             AutomationProperties.SetAutomationId(button, automation);
             AutomationProperties.SetAcceleratorKey(button, $"Ctrl+{index + 1}");
             button.Click += (_, _) => Show(id);
             NavList.Children.Add(button);
         }
-        ActionsTitle.Text = T("railSpaces").ToUpper(CultureInfo.CurrentCulture);
-        foreach (var context in Current.Contexts)
-        {
-            var open = board.Tasks.Count(task => task.Space == context.Id && task.Column != Columns.Done);
-            var selected = view == "board" && boardSpace == context.Id;
-            var button = NavButton(context.Title, "\uE91F", selected, open > 0 ? open.ToString(CultureInfo.CurrentCulture) : null, false);
-            AutomationProperties.SetAutomationId(button, $"Space_{context.Id}");
-            AutomationProperties.SetHelpText(button, context.Description);
-            var id = context.Id;
-            button.Click += (_, _) => { boardSpace = id; Show("board"); };
-            RailActions.Children.Add(button);
-        }
-        var spaces = NavButton(T("spaces"), "\uE8F1", view == "spaces", null, false);
-        spaces.Click += (_, _) => Show("spaces");
-        RailFooter.Children.Add(spaces);
-        var settings = NavButton(T("preferences"), "\uE713", view == "settings", null, false);
+        var settings = NavButton(T("preferences"), "settings", view == "settings", null);
+        AutomationProperties.SetAutomationId(settings, "NavSettings");
         settings.Click += (_, _) => Show("settings");
         RailFooter.Children.Add(settings);
+        PlaceNavLight(lit);
     }
 
-    private Button NavButton(string label, string glyph, bool selected, string? badge, bool primary, bool shortcut = false)
+    private static readonly Dictionary<string, string> railIcons = new()
     {
-        var grid = new Grid { ColumnSpacing = 11 };
+        ["today"] = "M8,12 A4,4 0 1 0 16,12 A4,4 0 1 0 8,12 Z M12,3 V5 M12,19 V21 M3,12 H5 M19,12 H21 M5.6,5.6 L7,7 M17,17 L18.4,18.4 M5.6,18.4 L7,17 M17,7 L18.4,5.6",
+        ["board"] = "M6,4 H18 A3,3 0 0 1 21,7 V17 A3,3 0 0 1 18,20 H6 A3,3 0 0 1 3,17 V7 A3,3 0 0 1 6,4 Z M9,4 V20 M15,4 V20",
+        ["nomi"] = "M12,3 C12.6,7.2 14.8,9.4 19,10 C14.8,10.6 12.6,12.8 12,17 C11.4,12.8 9.2,10.6 5,10 C9.2,9.4 11.4,7.2 12,3 Z",
+        ["focus"] = "M4,12 A8,8 0 1 0 20,12 A8,8 0 1 0 4,12 Z M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12 Z",
+        ["routines"] = "M4,12 A8,8 0 0 1 18,6.7 M20,12 A8,8 0 0 1 6,17.3 M18,3 V7 H14 M6,21 V17 H10",
+        ["transcript"] = "M12,3 A3,3 0 0 1 15,6 V11 A3,3 0 0 1 9,11 V6 A3,3 0 0 1 12,3 Z M5,11 A7,7 0 0 0 19,11 M12,18 V21",
+        ["settings"] = "M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12 Z M12,2 V5 M12,19 V22 M2,12 H5 M19,12 H22 M4.9,4.9 L7,7 M17,17 L19.1,19.1 M4.9,19.1 L7,17 M17,7 L19.1,4.9"
+    };
+
+    private static FrameworkElement LineIcon(string name, double size, Brush ink)
+    {
+        var path = (Microsoft.UI.Xaml.Shapes.Path)Microsoft.UI.Xaml.Markup.XamlReader.Load(
+            $"<Path xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' Data='{railIcons[name]}' />");
+        path.Stroke = ink;
+        path.StrokeThickness = 1.6;
+        path.StrokeStartLineCap = path.StrokeEndLineCap = PenLineCap.Round;
+        path.StrokeLineJoin = PenLineJoin.Round;
+        var canvas = new Canvas { Width = 24, Height = 24 };
+        canvas.Children.Add(path);
+        var box = new Viewbox { Width = size, Height = size, Child = canvas, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetAccessibilityView(box, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+        return box;
+    }
+
+    private void PlaceNavLight(int index)
+    {
+        NavLight.Visibility = index < 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (index < 0) return;
+        var soft = ((SolidColorBrush)Palette("NomiLumiereSoft")).Color;
+        var labelled = tier.RailLabels;
+        NavLight.CornerRadius = new CornerRadius(10);
+        NavLight.Background = HighContrast ? Palette("NomiLumiereSoft") : new RadialGradientBrush
+        {
+            Center = new Windows.Foundation.Point(labelled ? 0 : 0.5, 0.5),
+            GradientOrigin = new Windows.Foundation.Point(labelled ? 0 : 0.5, 0.5),
+            RadiusX = labelled ? 1.2 : 0.7,
+            RadiusY = labelled ? 1.4 : 0.7,
+            GradientStops =
+            {
+                new GradientStop { Color = soft, Offset = 0 },
+                new GradientStop { Color = Color.FromArgb(0, soft.R, soft.G, soft.B), Offset = labelled ? 0.7 : 0.75 }
+            }
+        };
+        NavLight.BorderBrush = Palette("NomiAccent");
+        NavLight.BorderThickness = new Thickness(2, 0, 0, 0);
+        NavLight.TranslationTransition = motion ? new Vector3Transition { Duration = TimeSpan.FromMilliseconds(Tokens.SettleSpring.DurationMs) } : null;
+        NavLight.Translation = new System.Numerics.Vector3(0, index * 42, 0);
+    }
+
+    private void PaintOrbs()
+    {
+        var lumiere = ((SolidColorBrush)Palette("NomiLumiere")).Color;
+        var braise = ((SolidColorBrush)Palette("NomiAccent")).Color;
+        RadialGradientBrush Orb(params (Color Color, double Offset)[] stops)
+        {
+            var brush = new RadialGradientBrush { Center = new(0.35, 0.33), GradientOrigin = new(0.35, 0.33), RadiusX = 0.75, RadiusY = 0.75 };
+            foreach (var (color, offset) in stops) brush.GradientStops.Add(new GradientStop { Color = color, Offset = offset });
+            return brush;
+        }
+        TitleLogo.Fill = HighContrast ? Palette("NomiAccent") : Orb((lumiere, 0), (braise, 1));
+        CommandOrb.Fill = HighContrast ? Palette("NomiAccent") : Orb((Color.FromArgb(230, 255, 255, 255), 0), (lumiere, 0.35), (braise, 1));
+    }
+
+    private Button NavButton(string label, string icon, bool selected, string? shortcut)
+    {
+        var ink = Palette(selected ? "NomiInk" : "NomiInk3");
+        var grid = new Grid { ColumnSpacing = 12 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.Children.Add(new FontIcon
-        {
-            Glyph = glyph,
-            FontSize = primary ? 16 : glyph == "\uE91F" ? 7 : 14,
-            Foreground = Palette(selected ? "NomiAccent" : primary ? "NomiInk2" : "NomiInk3"),
-            VerticalAlignment = VerticalAlignment.Center
-        });
+        grid.Children.Add(LineIcon(icon, tier.Icon, ink));
         var text = new TextBlock
         {
             Text = label,
-            FontSize = primary ? 14 : 13,
+            FontSize = tier.Body,
+            Foreground = ink,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
             FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal
         };
+        tiered.AddOrUpdate(text, tier);
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
-        if (badge is not null)
+        if (shortcut is not null)
         {
             var hint = new TextBlock
             {
-                Text = badge,
-                FontSize = 10,
+                Text = shortcut,
+                FontSize = 11,
                 FontFamily = (FontFamily)Application.Current.Resources["NomiMono"],
-                Foreground = Palette(badge == "●" ? "NomiAccent" : "NomiInk3"),
+                Foreground = Palette("NomiInk3"),
                 VerticalAlignment = VerticalAlignment.Center,
-                Opacity = shortcut ? 0 : selected ? 1 : 0.85
+                Opacity = 0
             };
-            if (shortcut) railHints.Add(hint);
+            tiered.AddOrUpdate(hint, tier);
+            railHints.Add(hint);
             Grid.SetColumn(hint, 2);
             grid.Children.Add(hint);
         }
@@ -497,12 +539,12 @@ public sealed partial class MainWindow : Window
         {
             Content = grid,
             Style = (Style)Application.Current.Resources["NomiNav"],
-            MinHeight = primary ? 38 : 32,
-            Padding = primary ? new Thickness(11, 8, 11, 8) : new Thickness(11, 5, 11, 5),
-            Foreground = Palette(selected ? "NomiInk" : "NomiInk2"),
-            Background = selected && !HighContrast ? Palette("NomiLumiereSoft") : new SolidColorBrush(Colors.Transparent),
-            BorderBrush = selected ? Palette("NomiAccent") : null,
-            BorderThickness = new Thickness(selected ? 2 : 0, 0, 0, 0)
+            Height = 40,
+            MinHeight = 40,
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(12, 0, 12, 0),
+            Foreground = ink,
+            Background = new SolidColorBrush(Colors.Transparent)
         };
         AutomationProperties.SetName(button, label);
         if (selected) AutomationProperties.SetItemStatus(button, T("current"));
@@ -512,10 +554,10 @@ public sealed partial class MainWindow : Window
             grid.ColumnSpacing = 0;
             grid.HorizontalAlignment = HorizontalAlignment.Center;
             button.HorizontalContentAlignment = HorizontalAlignment.Center;
-            button.Padding = new Thickness(0, 8, 0, 8);
+            button.Padding = new Thickness(0);
             ToolTipService.SetToolTip(button, new ToolTip { Content = label, Placement = Microsoft.UI.Xaml.Controls.Primitives.PlacementMode.Right });
         }
-        Springy(button, 1.02f);
+        Springy(button, 0.96f);
         return button;
     }
 
@@ -991,10 +1033,7 @@ public sealed partial class MainWindow : Window
         else status = T("engineMissing");
         Announce(EngineStatus, status);
         EngineDot.Fill = Palette(inference.Ready ? "NomiOk" : preparing ? "NomiAccent" : "NomiInk3");
-        EnginePillDot.Fill = EngineDot.Fill;
-        EnginePillText.Text = inference.Ready ? $"{T("engineReady")} · {ShortModel()}" : status;
         EngineDetail.Text = EngineLabel();
-        AutomationProperties.SetName(EnginePill, $"{T("engineTitle")} : {status}");
         EngineCard.Visibility = !inference.Ready || view == "workspace" ? Visibility.Visible : Visibility.Collapsed;
         EngineProgress.Visibility = preparing ? Visibility.Visible : Visibility.Collapsed;
         EngineProgress.IsIndeterminate = modelProgress.Stage != "model-downloading";
@@ -1312,7 +1351,7 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         SettingsBody.Children.Add(heading);
         SettingsBody.Children.Add(Text(T("preferencesIntro"), tier.Body, "NomiInk2"));
-        AddSetting(T("language"), T("languageHelp"), Languages.Names, Languages.IndexOf(language), value =>
+        AddSetting(T("language"), T("languageHelp"), Languages.Names, Languages.IndexOf(language), id: "LanguageSetting", changed: value =>
         {
             CancelGeneration();
             language = Languages.All[value].Code;
@@ -1342,7 +1381,7 @@ public sealed partial class MainWindow : Window
         keys.Children.Add(Text(T("shortcutsHelp"), tier.Small, "NomiInk3"));
         foreach (var (label, combo) in new[]
         {
-            (T("send"), "Ctrl ↵"), (T("shortcutPalette"), "Ctrl K"), (T("shortcutView"), "Ctrl 1–5"), (T("shortcutAction"), "Alt 1–6"),
+            (T("send"), "Ctrl ↵"), (T("shortcutPalette"), "Ctrl K"), (T("shortcutView"), "Ctrl 1–6"), (T("shortcutAction"), "Alt 1–6"),
             (T("newTask"), "Ctrl N"), (T("shortcutCapture"), CaptureKeys), (T("reasoning"), "Ctrl R"), (T("stop"), "Esc")
         })
         {
@@ -1361,7 +1400,7 @@ public sealed partial class MainWindow : Window
         SettingsBody.Children.Add(Text(T("nativeLocalNotice"), tier.Small, "NomiInk3"));
     }
 
-    private void AddSetting(string label, string help, string[] options, int selected, Action<int> changed)
+    private void AddSetting(string label, string help, string[] options, int selected, Action<int> changed, string? id = null)
     {
         var card = new Border { Style = (Style)Application.Current.Resources["NomiCard"], Padding = new Thickness(18, 14, 18, 14) };
         var grid = new Grid { ColumnSpacing = 16 };
@@ -1376,6 +1415,7 @@ public sealed partial class MainWindow : Window
         var select = new ComboBox { ItemsSource = options, SelectedIndex = selected, MinWidth = 170, VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(select, label);
         AutomationProperties.SetHelpText(select, help);
+        if (id is not null) AutomationProperties.SetAutomationId(select, id);
         select.SelectionChanged += (_, _) => { if (!updating) changed(select.SelectedIndex); };
         Grid.SetColumn(select, 1);
         grid.Children.Add(select);
@@ -1393,6 +1433,12 @@ public sealed partial class MainWindow : Window
     private void OpenPalette()
     {
         PaletteOverlay.Visibility = Visibility.Visible;
+        if (phrasePreview is null)
+        {
+            PalettePhrase.Children.Add(PhrasePreview());
+            phrasePreview!.Margin = new Thickness(0, 0, 0, 8);
+        }
+        ResetPhrase();
         PaletteSearch.Text = "";
         PaletteFilter(PaletteSearch, null!);
         PaletteSearch.Focus(FocusState.Programmatic);
@@ -1409,10 +1455,21 @@ public sealed partial class MainWindow : Window
     private void PaletteFilter(object sender, TextChangedEventArgs args)
     {
         PaletteResults.Items.Clear();
+        PhraseChanged(PaletteSearch);
         var query = PaletteSearch.Text.Trim();
         var direct = new List<Command>();
+        Command? create = null;
         if (query.Length >= 2)
         {
+            create = new Command($"{T("createTask")} « {query} »", T("createTaskHelp"), T("board"), () =>
+            {
+                var task = board.Add(CurrentPhrase(query), Columns.Todo, view == "board" ? boardSpace : contextId, "palette");
+                ResetPhrase();
+                ShowToast(TaskAddedText(task), T("open"), () => OpenSheet(task.Id));
+                if (view is "board" or "today") Refresh();
+                else BuildCompanion();
+            });
+            direct.Add(create);
             direct.Add(new Command($"{T("askNomi")} « {query} »", Action.Description, T("assistant"), () =>
             {
                 Open(actionId, contextId);
@@ -1420,13 +1477,6 @@ public sealed partial class MainWindow : Window
                 RequestBox.SelectionStart = query.Length;
             }));
             direct.Add(new Command($"{T("chatAsk")} « {query} »", T("chatIntro"), "Nomi", () => OpenNomi(query)));
-            direct.Add(new Command($"{T("createTask")} « {query} »", T("createTaskHelp"), T("board"), () =>
-            {
-                var task = board.Add(ReadPhrase(query), Columns.Todo, contextId, "palette");
-                ShowToast(TaskAddedText(task), T("open"), () => OpenSheet(task.Id));
-                if (view is "board" or "today") Refresh();
-                else BuildCompanion();
-            }));
         }
         var commands = direct.Concat(new[]
             {
@@ -1443,6 +1493,7 @@ public sealed partial class MainWindow : Window
             .Append(new Command(T("spaces"), T("spacesIntro"), T("navigation"), () => { view = "spaces"; Refresh(); }))
             .Append(new Command(T("preferences"), T("preferencesIntro"), T("navigation"), () => { view = "settings"; Refresh(); }))
             .Append(new Command(T("reasoning"), T("reasoningHelp"), T("action"), () => { reasoning = !reasoning; view = "workspace"; Refresh(); }))
+            .Concat(board.Plan(Now).Count > 0 ? [rescueCommand = new Command(T("rescue"), T("rescueHelp"), T("action"), ProposeRescue)] : Array.Empty<Command>())
             .Concat(board.Tasks.Where(task => task.Column != Columns.Done).Take(12).Select(task =>
                 new Command(task.Title, ColumnName(task.Column), T("task"), () => OpenSheet(task.Id))));
         var terms = Normalize(PaletteSearch.Text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -1466,6 +1517,8 @@ public sealed partial class MainWindow : Window
             row.Children.Add(kind);
             var item = new ListViewItem { Content = row, Tag = command, MinHeight = 48 };
             AutomationProperties.SetName(item, $"{command.Title}, {command.Kind}");
+            if (ReferenceEquals(command, create)) AutomationProperties.SetAutomationId(item, "PaletteCreateTask");
+            if (ReferenceEquals(command, rescueCommand)) AutomationProperties.SetAutomationId(item, "PaletteRescue");
             PaletteResults.Items.Add(item);
         }
         PaletteEmpty.Visibility = PaletteResults.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1520,7 +1573,7 @@ public sealed partial class MainWindow : Window
     {
         if (onboarding is not null) return;
         var index = (int)sender.Key - (int)VirtualKey.Number1;
-        string[] views = ["today", "board", "focus", "nomi", "routines", "transcript"];
+        string[] views = ["today", "board", "nomi", "focus", "routines", "transcript"];
         if (index < 0 || index >= views.Length) return;
         args.Handled = true;
         CloseSheet();
@@ -1543,26 +1596,6 @@ public sealed partial class MainWindow : Window
         args.Handled = true;
         if (PaletteOverlay.Visibility == Visibility.Visible) ClosePalette();
         Open(Current.Actions[index].Id, contextId);
-    }
-
-    private void SyncLanguageMenu()
-    {
-        var current = Languages.Get(language);
-        LanguageCode.Text = current.Short;
-        AutomationProperties.SetName(LanguageButton, $"{T("language")} · {current.Name}");
-        ToolTipService.SetToolTip(LanguageButton, current.Name);
-        if (LanguageMenu.Items.Count == 0)
-        {
-            foreach (var item in Languages.All)
-            {
-                var entry = new RadioMenuFlyoutItem { Text = item.Name, Tag = item.Code, GroupName = "Language" };
-                entry.Language = item.Locale;
-                entry.FlowDirection = item.Rtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-                entry.Click += (_, _) => PickLanguage(item.Code);
-                LanguageMenu.Items.Add(entry);
-            }
-        }
-        foreach (var entry in LanguageMenu.Items.OfType<RadioMenuFlyoutItem>()) entry.IsChecked = (string)entry.Tag == current.Code;
     }
 
     private void PickLanguage(string code)
@@ -1721,6 +1754,8 @@ public sealed partial class MainWindow : Window
     }
 
     private sealed record Command(string Title, string Description, string Kind, Action Run);
+
+    private Command? rescueCommand;
 
     private sealed class Draft
     {

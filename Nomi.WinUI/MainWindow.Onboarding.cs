@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         if (onboarding is not null) Root.Children.Remove(onboarding);
         ClosePalette();
         CloseSheet();
-        onboarding = new Grid { Background = Palette("NomiCanvas"), Padding = new Thickness(0, 44, 0, 0) };
+        onboarding = new Grid { Background = Palette("NomiCanvas"), Padding = new Thickness(0, 40, 0, 0) };
         AutomationProperties.SetAutomationId(onboarding, "Onboarding");
         Grid.SetRowSpan(onboarding, 16);
         Grid.SetColumnSpan(onboarding, 16);

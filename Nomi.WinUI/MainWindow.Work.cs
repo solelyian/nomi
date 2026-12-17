@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -27,16 +28,19 @@ public sealed partial class MainWindow
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? toastTimer;
     private Action? toastAction;
     private string? boardSpace;
-    private string addColumn = Columns.Todo;
     private string? sheetTaskId;
-    private TextBox? quickAdd;
-    private string quickAddDraft = "";
     private string suggestionSignature = "";
     private CancellationTokenSource? splitting;
     private IReadOnlyList<WorkStep> proposedSteps = [];
     private int tick;
 
-    private DateTimeOffset Now => DateTimeOffset.Now;
+    private static readonly TimeSpan clockShift =
+        Environment.GetEnvironmentVariable("NOMI_CLOCK") is { Length: > 0 } clock
+        && DateTimeOffset.TryParse(clock, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var at)
+            ? at - DateTimeOffset.Now
+            : TimeSpan.Zero;
+
+    private DateTimeOffset Now => DateTimeOffset.Now + clockShift;
 
     private string ColumnName(string column) => column switch
     {
@@ -119,35 +123,6 @@ public sealed partial class MainWindow
             focused = VisualTreeHelper.GetParent(focused);
         }
         return false;
-    }
-
-    private void StartAmbient()
-    {
-        if (!motion) return;
-        var halos = new (FrameworkElement Halo, double X, double Y, int Seconds)[]
-        {
-            (HaloWarm, 90, 60, 23), (HaloSand, -110, 80, 29), (HaloSage, 70, -90, 31)
-        };
-        foreach (var (halo, x, y, seconds) in halos)
-        {
-            var transform = new CompositeTransform();
-            halo.RenderTransform = transform;
-            halo.RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5);
-            var drift = new Storyboard { RepeatBehavior = RepeatBehavior.Forever, AutoReverse = true };
-            foreach (var (property, to) in new[] { ("TranslateX", x), ("TranslateY", y), ("ScaleX", 1.12), ("ScaleY", 1.08) })
-            {
-                var animation = new DoubleAnimation
-                {
-                    To = to,
-                    Duration = new Duration(TimeSpan.FromSeconds(seconds)),
-                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                };
-                Storyboard.SetTarget(animation, transform);
-                Storyboard.SetTargetProperty(animation, property);
-                drift.Children.Add(animation);
-            }
-            drift.Begin();
-        }
     }
 
     private static void Capsule(FrameworkElement element)
@@ -249,46 +224,7 @@ public sealed partial class MainWindow
         };
     }
 
-    private TextBox QuickAdd(string automation)
-    {
-        var box = new TextBox
-        {
-            PlaceholderText = T("quickAddHint"),
-            MinWidth = 260,
-            CornerRadius = new CornerRadius(Tokens.RadiusField),
-            BorderThickness = new Thickness(1),
-            BorderBrush = Palette("NomiLine"),
-            Background = Palette("NomiSurface")
-        };
-        AutomationProperties.SetName(box, T("quickAdd"));
-        AutomationProperties.SetAutomationId(box, automation);
-        box.KeyDown += (_, args) =>
-        {
-            if (args.Key != VirtualKey.Enter || box.Text.Trim().Length == 0) return;
-            args.Handled = true;
-            AddTask(box.Text, InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down));
-        };
-        box.TextChanged += (_, _) => { quickAddDraft = box.Text; PhraseChanged(box); };
-        AutomationProperties.SetHelpText(box, T("quickAddHelp"));
-        quickAdd = box;
-        box.Text = quickAddDraft;
-        return box;
-    }
-
-    private void FocusQuickAdd() => quickAdd?.Focus(FocusState.Programmatic);
-
-    private void AddTask(string title, bool raw = false)
-    {
-        var column = view == "board" ? addColumn : Columns.Todo;
-        var space = view == "board" ? boardSpace : contextId;
-        var task = raw ? board.Add(title, column, space) : board.Add(CurrentPhrase(title), column, space);
-        ResetPhrase();
-        quickAddDraft = "";
-        addColumn = Columns.Todo;
-        Refresh();
-        FocusQuickAdd();
-        ShowToast(TaskAddedText(task), T("open"), () => OpenSheet(task.Id));
-    }
+    private void FocusQuickAdd() => OpenPalette();
 
     private void Move(WorkTask task, string column, double? order = null)
     {
@@ -313,52 +249,27 @@ public sealed partial class MainWindow
         BoardHeader.Children.Clear();
         BoardHeader.ColumnDefinitions.Clear();
         BoardHeader.RowDefinitions.Clear();
-        BoardHeader.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        BoardHeader.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         BoardHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         BoardHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var scope = Current.Contexts.FirstOrDefault(item => item.Id == boardSpace);
-        var titles = new StackPanel { Spacing = 4 };
-        titles.Children.Add(Text(scope is null ? T("boardScopeAll") : string.Format(CultureInfo.CurrentCulture, T("boardScope"), scope.Title), tier.Label, "NomiInk3"));
+        BoardPanel.RowSpacing = tier.Gap;
+        BoardPanel.Padding = new Thickness(0);
+        BoardColumns.ColumnSpacing = tier.Gap;
+        var titles = new StackPanel();
         titles.Children.Add(Heading(T("board")));
+        var sub = Text(T("boardIntro"), tier.Body, "NomiInk2");
+        sub.Margin = new Thickness(0, 4, 0, 0);
+        sub.TextWrapping = TextWrapping.WrapWholeWords;
+        titles.Children.Add(sub);
         BoardHeader.Children.Add(titles);
         AutomationProperties.SetHelpText(BoardColumns, T("boardIntro"));
-        ToolTipService.SetToolTip(BoardColumns, T("boardIntro"));
-        var filters = new MenuFlyout();
-        foreach (var (id, label) in new[] { ((string?)null, T("boardScopeAll")) }.Concat(Current.Contexts.Select(item => ((string?)item.Id, item.Title))))
-        {
-            var option = new RadioMenuFlyoutItem { Text = label, IsChecked = boardSpace == id, GroupName = "BoardFilter" };
-            AutomationProperties.SetAutomationId(option, $"BoardFilter_{id ?? "all"}");
-            option.Click += (_, _) => { boardSpace = id; BuildBoard(); BuildRail(); };
-            filters.Items.Add(option);
-        }
-        var filter = new DropDownButton
-        {
-            Content = T("filter"),
-            Flyout = filters,
-            Style = (Style)Application.Current.Resources["NomiChip"],
-            CornerRadius = new CornerRadius(Tokens.RadiusControl),
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        AutomationProperties.SetAutomationId(filter, "BoardFilter");
-        AutomationProperties.SetName(filter, T("filter"));
-        var add = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Bottom };
-        add.Children.Add(filter);
-        var box = QuickAdd("BoardQuickAdd");
-        box.MinWidth = 220;
-        box.VerticalAlignment = VerticalAlignment.Center;
-        add.Children.Add(box);
-        var button = Primary(T("addTask"), "BoardAdd");
-        button.Click += (_, _) => { if (box.Text.Trim().Length > 0) AddTask(box.Text); else box.Focus(FocusState.Programmatic); };
-        add.Children.Add(button);
-        Grid.SetColumn(add, 1);
-        BoardHeader.Children.Add(add);
-        var preview = PhrasePreview();
-        preview.HorizontalAlignment = HorizontalAlignment.Right;
-        preview.Margin = new Thickness(0, 8, 0, 0);
-        Grid.SetRow(preview, 1);
-        Grid.SetColumnSpan(preview, 2);
-        BoardHeader.Children.Add(preview);
+        var total = Columns.All.Sum(column => board.Column(column, boardSpace).Count());
+        var count = Text(string.Format(CultureInfo.CurrentCulture, T("boardCount"), total), tier.Label, "NomiInk3");
+        count.FontFamily = Mono;
+        count.VerticalAlignment = VerticalAlignment.Bottom;
+        count.Margin = new Thickness(16, 0, 0, 4);
+        AutomationProperties.SetAutomationId(count, "BoardCount");
+        Grid.SetColumn(count, 1);
+        BoardHeader.Children.Add(count);
 
         BoardColumns.Children.Clear();
         BoardColumns.ColumnDefinitions.Clear();
@@ -376,47 +287,32 @@ public sealed partial class MainWindow
     private Border BuildLane(string column)
     {
         var tasks = board.Column(column, boardSpace).ToArray();
-        var grid = new Grid { RowSpacing = 10 };
+        var lane = new Border { CornerRadius = new CornerRadius(16), Padding = new Thickness(12), MinHeight = 420, VerticalAlignment = VerticalAlignment.Top, BorderThickness = new Thickness(1) };
+        void Cold()
+        {
+            lane.Background = HighContrast ? Palette("NomiSurface2") : Tint("NomiInk", 0.025);
+            lane.BorderBrush = HighContrast ? Palette("NomiLine") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        }
+        void Hot()
+        {
+            if (HighContrast) { lane.BorderBrush = Palette("NomiLumiere"); return; }
+            lane.Background = Tint("NomiLumiere", 0.14);
+            lane.BorderBrush = Tint("NomiLumiere", 0.55);
+        }
+        Cold();
+        var grid = new Grid();
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var head = new Grid { ColumnSpacing = 8, Padding = new Thickness(4, 0, 4, 0) };
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        head.Children.Add(new Ellipse
+        var head = new TextBlock
         {
-            Width = 8,
-            Height = 8,
-            VerticalAlignment = VerticalAlignment.Center,
-            Fill = Palette(column switch { Columns.Doing => "NomiAccent", Columns.Review => "NomiSand", Columns.Done => "NomiSage", _ => "NomiInk3" })
-        });
-        var name = Text(ColumnName(column), tier.Label);
-        name.FontWeight = FontWeights.SemiBold;
-        name.TextWrapping = TextWrapping.NoWrap;
-        name.TextTrimming = TextTrimming.CharacterEllipsis;
-        AutomationProperties.SetHeadingLevel(name, AutomationHeadingLevel.Level2);
-        Grid.SetColumn(name, 1);
-        head.Children.Add(name);
-        var minutes = tasks.Where(task => column != Columns.Done).Sum(task => TaskBoard.Remaining(task, Now));
-        var count = Text($"{tasks.Length}", tier.Small, "NomiInk3");
-        count.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
-        count.HorizontalAlignment = HorizontalAlignment.Right;
-        count.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(count, 2);
-        head.Children.Add(count);
-        var header = new StackPanel { Spacing = 2 };
-        header.Children.Add(head);
-        if (column != Columns.Done && minutes > 0)
-        {
-            var load = Text($"≈ {Minutes(minutes)}", tier.Small, "NomiInk3");
-            load.Margin = new Thickness(20, 0, 4, 0);
-            load.TextWrapping = TextWrapping.NoWrap;
-            load.TextTrimming = TextTrimming.CharacterEllipsis;
-            if (NumberMode == NumberModes.Figures) load.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
-            header.Children.Add(load);
-        }
-        grid.Children.Add(header);
+            FontSize = tier.Label, FontWeight = FontWeights.SemiBold, Foreground = Palette("NomiInk3"), Margin = new Thickness(4, 2, 4, 12),
+            TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        head.Inlines.Add(new Run { Text = ColumnName(column) + " " });
+        head.Inlines.Add(new Run { Text = $"{tasks.Length}", FontFamily = Mono, FontWeight = FontWeights.Medium });
+        AutomationProperties.SetName(head, $"{ColumnName(column)}, {tasks.Length}");
+        AutomationProperties.SetHeadingLevel(head, AutomationHeadingLevel.Level2);
+        grid.Children.Add(head);
 
         var list = new ListView
         {
@@ -426,7 +322,7 @@ public sealed partial class MainWindow
             AllowDrop = true,
             Tag = column,
             Padding = new Thickness(0),
-            MinHeight = 120
+            MinHeight = 80
         };
         AutomationProperties.SetName(list, ColumnName(column));
         AutomationProperties.SetAutomationId(list, $"Lane_{column}");
@@ -440,7 +336,7 @@ public sealed partial class MainWindow
                 Columns.Review => T("laneReviewEmpty"),
                 Columns.Done => T("laneDoneEmpty"),
                 _ => T("laneTodoEmpty")
-            }, tier.Small, "NomiInk3");
+            }, 12, "NomiInk3");
             empty.Margin = new Thickness(6, 8, 6, 0);
             empty.IsHitTestVisible = false;
             Grid.SetRow(empty, 1);
@@ -457,12 +353,12 @@ public sealed partial class MainWindow
         {
             args.AcceptedOperation = DataPackageOperation.Move;
             args.DragUIOverride.Caption = ColumnName(column);
-            list.Background = Palette("NomiDrop");
+            Hot();
         };
-        list.DragLeave += (_, _) => list.Background = null;
+        list.DragLeave += (_, _) => Cold();
         list.Drop += async (_, args) =>
         {
-            list.Background = null;
+            Cold();
             if (!args.DataView.Contains(StandardDataFormats.Text)) return;
             var deferral = args.GetDeferral();
             var id = await args.DataView.GetTextAsync();
@@ -491,15 +387,17 @@ public sealed partial class MainWindow
         };
         Grid.SetRow(list, 1);
         grid.Children.Add(list);
-        var more = Chip(T("addTask"), "NomiGhost", "\uE710", $"LaneAdd_{column}");
-        more.HorizontalAlignment = HorizontalAlignment.Stretch;
-        more.Click += (_, _) => { addColumn = column; FocusQuickAdd(); };
-        Grid.SetRow(more, 2);
-        grid.Children.Add(more);
-        var lane = new Border { Style = (Style)Application.Current.Resources["NomiLane"], Child = grid };
-        lane.PointerEntered += (_, _) => { if (!HighContrast) lane.Background = Palette("NomiSurface"); };
-        lane.PointerExited += (_, _) => lane.ClearValue(Border.BackgroundProperty);
+        lane.Child = grid;
         return lane;
+    }
+
+    private string DueLabel(DateTimeOffset due, DateTimeOffset now)
+    {
+        var wholeDay = due.TimeOfDay == profile.DayEnd || due.TimeOfDay == TimeSpan.Zero;
+        if (due.Date == now.Date) return wholeDay ? T("today").ToLower(CultureInfo.CurrentCulture) : At(due);
+        if (due.Date == now.Date.AddDays(1)) return wholeDay ? T("cardTomorrow") : $"{T("cardTomorrow")} {At(due)}";
+        if (due.Date > now.Date && due.Date < now.Date.AddDays(7)) return due.ToString("dddd", Languages.Get(language).Culture);
+        return Languages.Get(language).MonthDay(due, true);
     }
 
     private static Style LaneItemStyle()
@@ -551,40 +449,40 @@ public sealed partial class MainWindow
             top.Children.Add(badge);
         }
         body.Children.Add(top);
-        var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        if (task.Space is not null) meta.Children.Add(Pill(SpaceName(task.Space)));
-        meta.Children.Add(Pill($"≈ {Minutes(task.Estimate)}"));
-        if (task.Due is { } due)
-            meta.Children.Add(Pill(due < now && task.Column != Columns.Done ? $"{T("late")} · {At(due)}" : due.Date == now.Date ? $"{T("dueAt")} {At(due)}" : Languages.Get(language).MonthDay(due, true),
-                due < now && task.Column != Columns.Done ? "NomiAccentSoft" : "NomiSurface2", due < now && task.Column != Columns.Done ? "NomiAccent" : "NomiInk2"));
+        body.Spacing = 0;
+        title.Margin = new Thickness(0, 0, 0, 6);
+        title.LineHeight = Line(tier.Body, 1.3);
+        var finished = task.Column == Columns.Done;
+        if (finished) title.TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough;
+        var meta = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        var length = Text(task.Estimate > 0 ? Minutes(task.Estimate) : "—", 12, finished ? "NomiInk3" : "NomiInk");
+        length.FontFamily = Mono;
+        length.FontWeight = FontWeights.Medium;
+        if (finished) length.TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough;
+        meta.Children.Add(length);
+        var overdue = !finished && task.Due is { } limit && limit < now;
+        var when = finished ? T("cardDone") : task.Due is { } due ? DueLabel(due, now) : null;
+        if (!finished && task.Column == Columns.Review && when is not null) when = string.Format(CultureInfo.CurrentCulture, T("cardFollowUp"), when);
+        if (when is not null) meta.Children.Add(Text(overdue ? $"{T("late")} · {when}" : when, 12, overdue ? "NomiAccent" : "NomiInk2"));
         body.Children.Add(meta);
-        var spent = task.Spent(now);
-        var parts = new List<string>();
+        if (task.Space is { Length: > 0 } space)
+            body.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(99), Padding = new Thickness(8, 1, 8, 1), Background = Palette("NomiSurface2"),
+                HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
+                Child = Text(Current.Contexts.FirstOrDefault(item => item.Id == space)?.Title ?? space, 11.5, "NomiInk3")
+            });
         if (task.Steps.Count > 0)
         {
-            var steps = new ProgressBar { Maximum = task.Steps.Count, Value = task.StepsDone, Height = 3, MinHeight = 3, CornerRadius = new CornerRadius(2) };
-            AutomationProperties.SetName(steps, T("steps"));
+            var steps = new ProgressBar { Maximum = task.Steps.Count, Value = task.StepsDone, Height = 3, MinHeight = 3, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 8, 0, 0) };
+            AutomationProperties.SetName(steps, $"{T("steps")} {task.StepsDone}/{task.Steps.Count}");
             body.Children.Add(steps);
-            parts.Add($"{task.StepsDone}/{task.Steps.Count} {T("stepsShort")}");
         }
-        if (running || spent >= 60)
-        {
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
-            if (running) row.Children.Add(new Ellipse { Width = 7, Height = 7, Fill = Palette("NomiAccent"), VerticalAlignment = VerticalAlignment.Center });
-            var clock = Text(Clock(spent), tier.Small, running ? "NomiAccent" : "NomiInk3");
-            clock.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
-            row.Children.Add(clock);
-            if (parts.Count > 0) row.Children.Add(Text($"· {parts[0]}", tier.Small, "NomiInk3"));
-            body.Children.Add(row);
-            if (running) liveTimers.Add((clock, null, task.Id));
-        }
-        else if (parts.Count > 0) body.Children.Add(Text(parts[0], tier.Small, "NomiInk3"));
-
         var card = new Border
         {
             Style = (Style)Application.Current.Resources["NomiTaskCard"],
             Child = body,
-            BorderBrush = running ? Palette("NomiAccent") : Palette("NomiLine")
+            BorderBrush = Palette("NomiLine")
         };
         var item = new ListViewItem { Content = card, Tag = task.Id };
         AutomationProperties.SetAutomationId(item, $"Task_{task.Id}");
@@ -659,99 +557,6 @@ public sealed partial class MainWindow
 
     // Today
 
-    private void BuildToday()
-    {
-        TodayBody.Children.Clear();
-        liveTimers.Clear();
-        var now = Now;
-        var header = new Grid { ColumnSpacing = 16 };
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var titles = new StackPanel { Spacing = 4 };
-        titles.Children.Add(Eyebrow(Languages.Get(language).Day(now)));
-        var plan = board.Plan(now);
-        var planned = plan.Sum(task => TaskBoard.Remaining(task, now));
-        var (ratio, samples) = board.Pace();
-        var available = profile.Day.Available(now);
-        titles.Children.Add(Heading(T(now.Hour < 12 ? "greetMorning" : now.Hour < 18 ? "greetAfternoon" : "greetEvening")));
-        var over = planned * ratio > available;
-        var balance = Text(string.Format(CultureInfo.CurrentCulture, T("dayBalance"), Minutes(planned * ratio), Minutes(Math.Max(0, available - planned * ratio))), tier.Label, over ? "NomiAccent" : "NomiInk2");
-        titles.Children.Add(DayProgress(now, available, balance.Text));
-        header.Children.Add(titles);
-        if (profile.Numbers != NumberModes.Figures)
-        {
-            var peek = Chip(T(figuresPeek ? "hideFigures" : "showFigures"), "NomiGhost", "", "FiguresPeek");
-            AutomationProperties.SetHelpText(peek, T("numbersSectionHelp"));
-            peek.Click += (_, _) => { figuresPeek = !figuresPeek; Refresh(); };
-            peek.VerticalAlignment = VerticalAlignment.Bottom;
-            Grid.SetColumn(peek, 1);
-            header.Children.Add(peek);
-        }
-        Button? derail = null;
-        if (plan.Count > 0)
-        {
-            derail = Chip(T("rescue"), "NomiChip", "\uE7BA", "DayRescue");
-            AutomationProperties.SetHelpText(derail, T("rescueHelp"));
-            derail.VerticalAlignment = VerticalAlignment.Bottom;
-            derail.Click += (_, _) =>
-            {
-                rescue = rescue is null ? DayRescue.Propose(board.Plan(Now), Now, profile.Day, board.Pace().Ratio) : null;
-                morphRescue = rescue is not null;
-                Refresh();
-            };
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Bottom };
-            actions.Children.Add(derail);
-            Grid.SetColumn(actions, 2);
-            header.Children.Add(actions);
-        }
-        TodayBody.Children.Add(header);
-        if (rescue is not null)
-        {
-            var card = RescueCard(now, ratio);
-            card.KeyDown += (_, args) =>
-            {
-                if (args.Key != Windows.System.VirtualKey.Escape) return;
-                args.Handled = true;
-                rescue = null;
-                Refresh();
-                Find(TodayBody, "DayRescue")?.Focus(FocusState.Keyboard);
-            };
-            TodayBody.Children.Add(card);
-            if (morphRescue && derail is not null)
-            {
-                var origin = derail;
-                morphRescue = false;
-                DispatcherQueue.TryEnqueue(() => Morph(card, origin));
-            }
-        }
-
-        var bento = new Grid { ColumnSpacing = tier.Gap, RowSpacing = tier.Gap };
-        var stacked = tier.Name == "Compact";
-        bento.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.55, GridUnitType.Star) });
-        if (!stacked) bento.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        bento.Children.Add(Spotlight(ActiveHero(now, ratio)));
-        var right = SuggestionsCard(now);
-        if (stacked)
-        {
-            bento.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            bento.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(right, 1);
-        }
-        else Grid.SetColumn(right, 1);
-        bento.Children.Add(right);
-        TodayBody.Children.Add(bento);
-        Reveal(bento, 12, 60);
-        if (TodayFigures(now, plan, planned * ratio, ratio, samples, over) is { } figuresRow)
-        {
-            TodayBody.Children.Add(figuresRow);
-            Reveal(figuresRow, 10, 140);
-        }
-        var timeline = PlanTimeline(plan, now, ratio);
-        TodayBody.Children.Add(timeline);
-        Reveal(timeline, 12, 220);
-    }
-
     private static void Tile(Grid grid, int columns)
     {
         if (grid.ColumnDefinitions.Count == columns) return;
@@ -768,8 +573,6 @@ public sealed partial class MainWindow
         }
     }
 
-    private bool morphRescue;
-
     private static Control? Find(DependencyObject root, string id)
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
@@ -781,197 +584,7 @@ public sealed partial class MainWindow
         return null;
     }
 
-    private Grid DayProgress(DateTimeOffset now, double available, string balance)
-    {
-        var span = (profile.Day.End - profile.Day.Start).TotalMinutes;
-        var share = span <= 0 ? 0 : Math.Clamp((now.TimeOfDay - profile.Day.Start).TotalMinutes / span, 0, 1);
-        var row = new Grid { ColumnSpacing = 10, Margin = new Thickness(0, 4, 0, 0) };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.Children.Add(Text(T("dayLabel"), tier.Small, "NomiInk3"));
-        var bar = new ProgressBar { Maximum = 1, Value = share, Height = 5, MinHeight = 5, CornerRadius = new CornerRadius(Tokens.RadiusFine), VerticalAlignment = VerticalAlignment.Center, Foreground = Palette("NomiToday"), Background = Palette("NomiLine") };
-        var label = string.Format(CultureInfo.CurrentCulture, T("dayElapsed"), Math.Round(share * 100));
-        if (NumberMode == NumberModes.Figures) label += " · " + string.Format(CultureInfo.CurrentCulture, T("dayFree"), Minutes(available), At(profile.Day.At(now, profile.Day.End)));
-        AutomationProperties.SetName(bar, label);
-        AutomationProperties.SetHelpText(bar, balance);
-        Grid.SetColumn(bar, 1);
-        row.Children.Add(bar);
-        var text = Text(label, tier.Small, "NomiInk2");
-        text.TextTrimming = TextTrimming.CharacterEllipsis;
-        Grid.SetColumn(text, 2);
-        row.Children.Add(text);
-        return row;
-    }
-
-    private Border ActiveHero(DateTimeOffset now, double ratio)
-    {
-        var task = board.Active;
-        var stack = new StackPanel { Spacing = 10 };
-        stack.Children.Add(Eyebrow(T("nowTitle")));
-        if (task is null)
-        {
-            var upcoming = board.Plan(now).FirstOrDefault();
-            var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            if (upcoming is not null)
-            {
-                var name = Text(upcoming.Title, tier.Heading * 1.35);
-                name.FontWeight = FontWeights.SemiBold;
-                stack.Children.Add(name);
-                stack.Children.Add(Text($"{T("estimated")} {Minutes(upcoming.Estimate)}{(upcoming.Due is { } due ? $" · {T("dueAt")} {At(due)}" : "")}", tier.Label, "NomiInk2"));
-                var focus = Primary(T("startFocus"), "TodayStartFocus");
-                focus.Click += (_, _) => { board.Start(upcoming, Now); focusTaskId = upcoming.Id; Show("focus"); };
-                actions.Children.Add(focus);
-                var start = Chip(T("start"), "NomiChip", "\uE768", "TodayStartNext");
-                AutomationProperties.SetName(start, string.Format(CultureInfo.CurrentCulture, T("startNamed"), upcoming.Title));
-                start.Click += (_, _) => { board.Start(upcoming, Now); Refresh(); };
-                actions.Children.Add(start);
-                if (draftTaskId == upcoming.Id && draftText.Length > 0)
-                {
-                    stack.Children.Add(DraftPeek(draftText));
-                    var copy = Chip(T("draftCopy"), "NomiGhost", "", "TodayDraftCopy");
-                    copy.Click += (_, _) => ShowToast(CopyResponse(draftText) == T("copied") ? T("draftCopied") : T("copyError"), null, null);
-                    actions.Children.Add(copy);
-                }
-                else
-                {
-                    var write = Chip(drafting is not null && draftTaskId == upcoming.Id ? T("draftWriting") : T("draftWrite"), "NomiGhost", "", "TodayDraftWrite");
-                    write.IsEnabled = drafting is null;
-                    var id = upcoming.Id;
-                    write.Click += async (_, _) => { await WriteFirstStep(id); Refresh(); };
-                    actions.Children.Add(write);
-                }
-            }
-            else
-            {
-                var ask = Text(T("todayStartTitle"), tier.Heading * 1.35);
-                ask.FontWeight = FontWeights.SemiBold;
-                stack.Children.Add(ask);
-                var lead = Text(T("todayStartLead"), tier.Body, "NomiInk2");
-                lead.TextWrapping = TextWrapping.WrapWholeWords;
-                stack.Children.Add(lead);
-                var add = Primary(T("todayAddTask"), "TodayAddTask");
-                add.Click += (_, _) => RequestBox.Focus(FocusState.Programmatic);
-                actions.Children.Add(add);
-                var boardButton = Chip(T("openBoard"), "NomiChip", null, "TodayOpenBoard");
-                boardButton.Click += (_, _) => Show("board");
-                actions.Children.Add(boardButton);
-            }
-            stack.Children.Add(actions);
-            var idle = Glass(stack, 20, true);
-            Mark(idle, "ActiveTask", T("activeTask"));
-            return idle;
-        }
-        var title = Text(task.Title, tier.Heading * 1.35);
-        title.FontWeight = FontWeights.SemiBold;
-        var titleRow = new Grid { ColumnSpacing = 8 };
-        titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        titleRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        titleRow.Children.Add(title);
-        stack.Children.Add(titleRow);
-        var row = new Grid { ColumnSpacing = 18 };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var clock = Text(Clock(task.Spent(now)), tier.Body, task.RunningSince is null ? "NomiInk2" : "NomiInk");
-        clock.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
-        clock.FontWeight = FontWeights.SemiBold;
-        clock.HorizontalAlignment = HorizontalAlignment.Center;
-        clock.VerticalAlignment = VerticalAlignment.Center;
-        AutomationProperties.SetAutomationId(clock, "ActiveElapsed");
-        var ring = new ProgressRing { IsIndeterminate = false, Maximum = 100, Width = 76, Height = 76, Foreground = Palette("NomiToday"), Background = Palette("NomiLine") };
-        AutomationProperties.SetName(ring, T("progress"));
-        var dial = new Grid { Width = 76, Height = 76 };
-        dial.Children.Add(ring);
-        dial.Children.Add(clock);
-        row.Children.Add(dial);
-        var remaining = TaskBoard.Remaining(task, now) * ratio;
-        var facts = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        facts.Children.Add(Text($"{T("estimated")} {Minutes(task.Estimate)} · {T("remaining")} {Minutes(remaining)}", tier.Label, "NomiInk2"));
-        facts.Children.Add(Text($"{T("likelyEnd")} {At(now.AddMinutes(remaining))}", tier.Label, "NomiInk2"));
-        Grid.SetColumn(facts, 1);
-        row.Children.Add(facts);
-        stack.Children.Add(row);
-        var bar = new ProgressBar { Maximum = 100, Visibility = Visibility.Collapsed };
-        bar.ValueChanged += (_, args) => ring.Value = args.NewValue;
-        bar.Value = task.Estimate > 0 ? Math.Min(100, task.Spent(now) / 60 / task.Estimate * 100) : 0;
-        stack.Children.Add(bar);
-        liveTimers.Add((clock, bar, task.Id));
-        var next = task.Steps.FirstOrDefault(step => !step.Done);
-        if (next is not null) stack.Children.Add(Text($"{T("nextStep")} : {next.Title}", tier.Label, "NomiInk2"));
-        var buttons = new WrapPanel { Spacing = 8 };
-        var done = Primary(T("markDone"), "ActiveDone");
-        done.Click += (_, _) => { Move(task, Columns.Done); Refresh(); };
-        buttons.Children.Add(done);
-        var toggle = Chip(task.RunningSince is null ? T("resume") : T("pauseTimer"), "NomiChip", task.RunningSince is null ? "" : "", "ActiveToggle");
-        toggle.Click += (_, _) => { ToggleTimer(task); Refresh(); };
-        buttons.Children.Add(toggle);
-        var review = Chip(T("toReview"), "NomiChip", "", "ActiveReview");
-        review.Click += (_, _) => { Move(task, Columns.Review); Refresh(); };
-        buttons.Children.Add(review);
-        var focusNow = Chip(T("startFocus"), "NomiGhost", null, "ActiveFocus");
-        focusNow.Click += (_, _) => { focusTaskId = task.Id; Show("focus"); };
-        buttons.Children.Add(focusNow);
-        var open = new Button { Style = (Style)Application.Current.Resources["NomiGhost"], Content = new FontIcon { Glyph = "", FontSize = 13 }, Padding = new Thickness(9, 6, 9, 6) };
-        AutomationProperties.SetName(open, T("open"));
-        ToolTipService.SetToolTip(open, T("open"));
-        Springy(open, 1.03f);
-        open.Click += (_, _) => OpenSheet(task.Id);
-        open.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(open, 1);
-        titleRow.Children.Add(open);
-        stack.Children.Add(buttons);
-        var hero = Glass(stack, 20, true);
-        Mark(hero, "ActiveTask", T("activeTask"));
-        return hero;
-    }
-
     private static string Short(string value, int length) => value.Length > length ? value[..length].TrimEnd() + "…" : value;
-
-    private Border PlanCard(IReadOnlyList<WorkTask> plan, DateTimeOffset now, double ratio)
-    {
-        var stack = new StackPanel { Spacing = 4 };
-        var head = new Grid();
-        head.Children.Add(Eyebrow(T("dayPlan")));
-        stack.Children.Add(head);
-        if (plan.Count == 0)
-        {
-            stack.Children.Add(Text(T("planEmpty"), tier.Label, "NomiInk3"));
-            var empty = Glass(stack, 18);
-            Mark(empty, "DayPlan", T("dayPlan"));
-            return empty;
-        }
-        var cursor = now;
-        foreach (var task in plan.Take(8))
-        {
-            var minutes = TaskBoard.Remaining(task, now) * ratio;
-            var row = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 8, 0, 8), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(0, 0, 0, 1) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var slot = Text(Readable.Span(cursor, cursor.AddMinutes(minutes), now, NumberMode, language, profile.Day), tier.Small, task.RunningSince is null ? "NomiInk3" : "NomiAccent");
-            slot.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
-            slot.VerticalAlignment = VerticalAlignment.Center;
-            row.Children.Add(slot);
-            var info = new StackPanel { Spacing = 1 };
-            var name = Text(task.Title, tier.Body);
-            name.MaxLines = 2;
-            name.TextTrimming = TextTrimming.CharacterEllipsis;
-            info.Children.Add(name);
-            info.Children.Add(Text($"{ColumnName(task.Column)} · {Minutes(minutes)}{(task.Due is { } due ? $" · {T("dueAt")} {At(due)}" : "")}", tier.Small, "NomiInk3"));
-            Grid.SetColumn(info, 1);
-            row.Children.Add(info);
-            var action = Chip(task.RunningSince is null ? T("start") : T("pauseTimer"), "NomiGhost", task.RunningSince is null ? "\uE768" : "\uE769");
-            AutomationProperties.SetName(action, $"{(task.RunningSince is null ? T("start") : T("pauseTimer"))} : {task.Title}");
-            action.Click += (_, _) => { ToggleTimer(task); Refresh(); };
-            Grid.SetColumn(action, 2);
-            row.Children.Add(action);
-            stack.Children.Add(row);
-            cursor = cursor.AddMinutes(minutes);
-        }
-        var card = Glass(stack, 18);
-        Mark(card, "DayPlan", T("dayPlan"));
-        return card;
-    }
 
     private string MinutesOf(string value) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var minutes) ? Minutes(minutes) : value;
@@ -1012,85 +625,6 @@ public sealed partial class MainWindow
         "split" => T("splitWithNomi"),
         _ => T("apply")
     };
-
-    private bool showLater;
-
-    private Border SuggestionsCard(DateTimeOffset now)
-    {
-        var stack = new StackPanel { Spacing = 10 };
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        head.Children.Add(new FontIcon { Glyph = "\uE945", FontSize = 13, Foreground = Palette("NomiAccent") });
-        head.Children.Add(Eyebrow(T("todaySuggest")));
-        var local = new Border { Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusField), Padding = new Thickness(7, 2, 7, 2), Margin = new Thickness(6, 0, 0, 0), Child = Text(T("todayOnThisPc"), tier.Small, "NomiOk") };
-        head.Children.Add(local);
-        stack.Children.Add(head);
-        var suggestions = board.Suggestions(now);
-        suggestionSignature = string.Join('|', suggestions.Select(item => item.Id));
-        if (suggestions.Count == 0)
-        {
-            stack.Children.Add(Text(T("noSuggestions"), tier.Label, "NomiInk3"));
-        }
-        var held = Busy && !showLater && suggestions.Count > 0;
-        if (Busy && suggestions.Count > 0)
-        {
-            var later = new StackPanel { Spacing = 8, Padding = new Thickness(12, 10, 12, 10) };
-            var title = Text(T("laterTitle"), tier.Label);
-            title.FontWeight = FontWeights.SemiBold;
-            later.Children.Add(title);
-            later.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("laterBody"), suggestions.Count), tier.Label, "NomiInk2"));
-            var toggle = Chip(T(showLater ? "laterHide" : "laterShow"), "NomiGhost", null, "SuggestionsLater");
-            toggle.Click += (_, _) => { showLater = !showLater; Refresh(); };
-            later.Children.Add(toggle);
-            stack.Children.Add(new Border { Background = Palette("NomiSurface2"), CornerRadius = new CornerRadius(Tokens.RadiusControl), Child = later });
-        }
-        var first = true;
-        var pebbles = 0;
-        foreach (var suggestion in held ? [] : suggestions.Take(2))
-        {
-            var item = new StackPanel { Spacing = 8, Padding = new Thickness(0, 10, 0, 10), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(0, first ? 0 : 1, 0, 0) };
-            first = false;
-            var said = Text(SuggestionText(suggestion), tier.Body);
-            said.TextWrapping = TextWrapping.WrapWholeWords;
-            item.Children.Add(said);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-            var apply = ReferenceEquals(suggestion, suggestions.First()) ? Primary(SuggestionAction(suggestion), $"Suggestion_{suggestion.Kind}") : Chip(SuggestionAction(suggestion), "NomiChip", null, $"Suggestion_{suggestion.Kind}");
-            AutomationProperties.SetName(apply, $"{SuggestionAction(suggestion)} : {SuggestionText(suggestion)}");
-            apply.Click += async (_, _) =>
-            {
-                Learn(suggestion, true);
-                if (suggestion.Kind == "split")
-                {
-                    OpenSheet(suggestion.TaskId);
-                    await SplitTask(suggestion.TaskId);
-                    return;
-                }
-                var before = System.Text.Json.JsonSerializer.Serialize(board.Tasks);
-                board.Apply(suggestion, Now);
-                ShowToast(T("suggestionApplied"), T("todayUndo"), () =>
-                {
-                    var saved = System.Text.Json.JsonSerializer.Deserialize<List<WorkTask>>(before) ?? [];
-                    board.Tasks.Clear();
-                    board.Tasks.AddRange(saved);
-                    board.Save();
-                    ShowToast(T("todayUndone"), null, null);
-                    Refresh();
-                });
-                Refresh();
-            };
-            buttons.Children.Add(apply);
-            var dismiss = Chip(T("dismiss"), "NomiGhost");
-            AutomationProperties.SetName(dismiss, $"{T("dismiss")} : {SuggestionText(suggestion)}");
-            dismiss.Click += (_, _) => { Learn(suggestion, false); Depart(item, Refresh); };
-            buttons.Children.Add(dismiss);
-            item.Children.Add(buttons);
-            stack.Children.Add(item);
-            Reveal(item, 14, 120 + 70 * pebbles++);
-        }
-        stack.Children.Add(Text(T("suggestionsNote"), tier.Small, "NomiInk3"));
-        var card = Glass(stack, 18);
-        Mark(card, "Suggestions", T("suggestions"));
-        return card;
-    }
 
     // Companion
 

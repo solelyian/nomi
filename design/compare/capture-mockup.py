@@ -16,6 +16,7 @@ async def main():
             await page.set_viewport_size({"width": w + 160, "height": h + 320})
             await page.goto(pathlib.Path(MOCKUP).resolve().as_uri() + "#shot")
             await page.evaluate("document.body.classList.add('reduced')")
+            await page.add_style_tag(content=".view{scrollbar-width:none}")
             if HOUR is not None:
                 await page.evaluate(f"(() => {{ const hour = document.getElementById('hour'); hour.value = {min(max(HOUR, 7), 20)}; hour.dispatchEvent(new Event('input')); }})()")
             await page.evaluate(f"document.querySelector('[data-grp=\"size\"] [data-v=\"{tier}\"]').click()")
@@ -25,7 +26,11 @@ async def main():
                 for view in ["today", "board", "nomi"]:
                     await page.evaluate(f"document.querySelector('[data-grp=\"view\"] [data-v=\"{view}\"]').click()")
                     await page.wait_for_timeout(1200)
+                    await page.evaluate("document.querySelector('[data-grp=\"nomi\"] [data-v=\"repos\"]').click()")
+                    await page.wait_for_timeout(400)
                     await page.locator(".win").screenshot(path=str(OUT / f"{size}-{theme}-{view}.png"))
+                    if view == "nomi":
+                        await page.wait_for_timeout(6000)
         await page.close()
 
 asyncio.run(main())

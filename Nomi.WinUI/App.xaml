@@ -287,8 +287,8 @@
                 <Setter Property="Background" Value="{ThemeResource NomiSurface}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource NomiLine}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="CornerRadius" Value="{StaticResource NomiRadiusCard}" />
-                <Setter Property="Padding" Value="12,11" />
+                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="Padding" Value="12,12,12,10" />
             </Style>
 
             <Style x:Key="NomiNav" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
@@ -332,8 +332,9 @@
             </Style>
 
             <Style x:Key="NomiChip" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
-                <Setter Property="Background" Value="{ThemeResource NomiGlassStrong}" />
-                <Setter Property="BorderBrush" Value="{ThemeResource NomiGlassEdge}" />
+                <Setter Property="Background" Value="{ThemeResource NomiSurface}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource NomiLineStrong}" />
+                <Setter Property="FontWeight" Value="Medium" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="CornerRadius" Value="{StaticResource NomiRadiusControl}" />
                 <Setter Property="Padding" Value="12,6" />

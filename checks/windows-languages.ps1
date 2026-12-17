@@ -8,7 +8,7 @@ function ById($root, $id) {
 }
 function ByName($root, $name) {
     $named = New-Object System.Windows.Automation.PropertyCondition($A::NameProperty, $name)
-    $item = New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::MenuItem)
+    $item = New-Object System.Windows.Automation.PropertyCondition($A::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
     $root.FindFirst($Scope, (New-Object System.Windows.Automation.AndCondition($named, $item)))
 }
 function Await($find, $what) {
@@ -45,9 +45,14 @@ try {
     $window = $A::FromHandle($process.MainWindowHandle)
     foreach ($language in $languages) {
         $labels = (Get-Content (Join-Path $content "$($language.Code).json") -Raw -Encoding UTF8 | ConvertFrom-Json).labels
-        Press (Await { ById $window "LanguageButton" } "LanguageButton")
-        $item = Await { $found = ByName $window $language.Name; if (!$found) { $found = ByName $A::RootElement $language.Name }; $found } $language.Name
-        Press $item
+        Press (Await { ById $window "NavSettings" } "NavSettings")
+        $select = Await { ById $window "LanguageSetting" } "LanguageSetting"
+        $select.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
+        $list = $select.GetCurrentPattern([System.Windows.Automation.ItemContainerPattern]::Pattern)
+        $item = Await { $list.FindItemByProperty($null, $A::NameProperty, $language.Name) } $language.Name
+        $virtual = $null
+        if ($item.TryGetCurrentPattern([System.Windows.Automation.VirtualizedItemPattern]::Pattern, [ref]$virtual)) { $virtual.Realize() }
+        $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
         $today = Await { $nav = ById $window "NavToday"; if ($nav -and $nav.Current.Name -like "*$($labels.today)*") { $nav } } "NavToday in $($language.Code)"
         Start-Sleep -Milliseconds 800
         if ($language.Code -ne "fr") { Capture $process "artifacts/ui-lang-$($language.Code).png" }

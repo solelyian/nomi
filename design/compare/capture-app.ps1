@@ -22,18 +22,31 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 Write-Host "Screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Size)"
 Set-NomiOnboarded
 if ($Demo) {
-    $day = (Get-Date).Date
+    $day = [datetime]"2026-11-30"
+    $env:NOMI_CLOCK = "2026-11-30T11:30:00"
     function At($hours) { return $day.AddHours($hours).ToString("yyyy-MM-ddTHH:mm:sszzz") }
+    $folder = Join-Path $env:LOCALAPPDATA "Nyne\Nomi"
+    $ics = Join-Path $folder "demo-agenda.ics"
+    $calendar = @(
+        "BEGIN:VCALENDAR", "VERSION:2.0",
+        "BEGIN:VEVENT", "UID:demo-m1", "DTSTART:20261130T103000", "DTEND:20261130T110000", "SUMMARY:Point équipe", "END:VEVENT",
+        "BEGIN:VEVENT", "UID:demo-m2", "DTSTART:20261130T140000", "DTEND:20261130T150000", "SUMMARY:Atelier design", "END:VEVENT",
+        "END:VCALENDAR"
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText($ics, $calendar)
+    Write-NomiFile (Join-Path $folder "agenda.ics") $calendar $app
+    $profile = @{ Onboarded = $true; CheckUpdates = $false; Name = "Ian"; Numbers = "figures"; DayStart = "08:30:00"; LunchStart = "12:15:00"; LunchEnd = "13:15:00"; DayEnd = "17:30:00"; AgendaSource = $ics; Muted = @("split", "due") } | ConvertTo-Json
+    [System.IO.File]::WriteAllText((Join-Path $folder "profile.json"), $profile)
     $seed = @(
-        @{ Title = "Trier les courriels"; Column = "done"; Estimate = 30; SpentSeconds = 1800; Completed = (At 9); Created = (At 8) },
-        @{ Title = "Rédiger la note de synthèse"; Column = "done"; Estimate = 90; SpentSeconds = 5400; Completed = (At 10.5); Created = (At 8) },
-        @{ Title = "Relire le dossier Red Dot"; Column = "doing"; Estimate = 75; Due = (At 12.25); Order = 1; Created = (At 8) },
-        @{ Title = "Retour de Léa sur la note"; Column = "review"; Estimate = 15; Order = 2; Created = (At 8) },
-        @{ Title = "Préparer l'atelier"; Column = "todo"; Estimate = 45; Due = (At 13.25); Order = 3; Created = (At 8) },
-        @{ Title = "Corriger les maquettes"; Column = "todo"; Estimate = 75; Order = 4; Created = (At 8) },
-        @{ Title = "Plan de la semaine"; Column = "todo"; Estimate = 90; Due = (At 41.5); Order = 5; Created = (At 8) }
+        @{ Title = "Trier les courriels"; Column = "done"; Estimate = 30; SpentSeconds = 1800; Order = 7; Completed = (At 9); Created = (At 8); Space = "Boîte de réception" },
+        @{ Title = "Rédiger la note de synthèse"; Column = "done"; Estimate = 90; SpentSeconds = 5400; Order = 6; Completed = (At 10.5); Created = (At 8); Space = "Client Atelier Lumen" },
+        @{ Title = "Relire le dossier Red Dot"; Column = "doing"; Estimate = 75; RunningSince = (At 11); Due = (At 12.25); Order = 1; Created = (At 8); Space = "Red Dot 2027" },
+        @{ Title = "Retour de Léa sur la note"; Column = "review"; Estimate = 0; Due = (At 89.5); Order = 2; Created = (At 8); Space = "Client Atelier Lumen" },
+        @{ Title = "Préparer l'atelier"; Column = "todo"; Estimate = 45; Due = (At 13.25); Order = 4; Created = (At 8); Space = "Atelier design" },
+        @{ Title = "Corriger les maquettes"; Column = "todo"; Estimate = 75; Due = (At 17.5); Order = 3; Created = (At 8); Space = "Nomi" },
+        @{ Title = "Plan de la semaine"; Column = "todo"; Estimate = 90; Order = 5; Created = (At 8); Space = "Organisation" }
     ) | ConvertTo-Json
-    Write-NomiFile (Join-Path $env:LOCALAPPDATA "Nyne\Nomi\tasks.json") $seed (Resolve-Path $App).Path
+    Write-NomiFile (Join-Path $folder "tasks.json") $seed $app
 }
 $personalize = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 foreach ($theme in "light", "dark") {
@@ -43,10 +56,17 @@ foreach ($theme in "light", "dark") {
         foreach ($size in $Sizes) {
             $w, $h = $size -split "x" | ForEach-Object { [int]$_ }
             [void][Nomi.Size]::MoveWindow($process.MainWindowHandle, 0, 0, $w, $h, $true)
+            $rect = New-Object Nomi.Native+RECT; $frame = New-Object Nomi.Native+RECT
+            [void][Nomi.Native]::GetWindowRect($process.MainWindowHandle, [ref]$rect)
+            if ([Nomi.Native]::DwmGetWindowAttribute($process.MainWindowHandle, 9, [ref]$frame, 16) -eq 0) {
+                $extraW = ($rect.Right - $rect.Left) - ($frame.Right - $frame.Left)
+                $extraH = ($rect.Bottom - $rect.Top) - ($frame.Bottom - $frame.Top)
+                [void][Nomi.Size]::MoveWindow($process.MainWindowHandle, $rect.Left - $frame.Left, $rect.Top - $frame.Top, $w + 2 + $extraW, $h + 2 + $extraH, $true)
+            }
             foreach ($view in $Views) {
                 Nav $process ("Nav" + $view.Substring(0, 1).ToUpper() + $view.Substring(1))
                 Start-Sleep -Seconds 2
-                Capture $process (Join-Path $Out "$size-$theme-$view.png")
+                Capture $process (Join-Path $Out "$size-$theme-$view.png") 1
             }
         }
     }
