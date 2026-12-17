@@ -459,7 +459,12 @@ public sealed partial class MainWindow
         ShowToast(string.Format(CultureInfo.CurrentCulture, T("heroLaterToast"), task.Title), T("todayUndo"), () =>
         {
             var index = board.Tasks.FindIndex(item => item.Id == task.Id);
-            if (JsonSerializer.Deserialize<WorkTask>(before) is { } saved && index >= 0) board.Tasks[index] = saved;
+            if (JsonSerializer.Deserialize<WorkTask>(before) is { } saved && index >= 0)
+            {
+                if (saved.RunningSince is not null)
+                    foreach (var other in board.Tasks.Where(item => item.RunningSince is not null && item.Id != task.Id).ToList()) board.Pause(other, Now);
+                board.Tasks[index] = saved;
+            }
             board.Save();
             Refresh();
         });
