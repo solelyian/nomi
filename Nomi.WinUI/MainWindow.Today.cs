@@ -547,15 +547,19 @@ public sealed partial class MainWindow
             if (dayEnd < end && !HighContrast)
                 Put(new Border { Width = Math.Max(0, width - X(dayEnd)), Height = 68, CornerRadius = new CornerRadius(10), Background = Hatch(), IsHitTestVisible = false }, X(dayEnd), 2);
             Put(new Border { Width = width, Height = 2, CornerRadius = new CornerRadius(1), Background = Palette("NomiLine") }, 0, 35);
-            for (var hour = start; hour <= end; hour = hour.AddHours(1))
+            var hourly = NumberMode == NumberModes.Figures;
+            (DateTimeOffset At, string Text)[] marks = hourly
+                ? Enumerable.Range(0, (int)(end - start).TotalHours + 1).Select(hour => (start.AddHours(hour), HourMark(start.AddHours(hour)))).ToArray()
+                : [(date + day.Start, T("axisMorning")), (date + day.LunchStart, T("axisNoon")), (date + day.LunchEnd, T("axisAfternoon"))];
+            foreach (var (at, label) in marks)
             {
-                var mark = Text(HourMark(hour), 11, "NomiInk3");
-                mark.FontFamily = Mono;
+                if (at < start || at > end) continue;
+                var mark = Text(label, 11, "NomiInk3");
+                if (hourly) mark.FontFamily = Mono;
                 mark.FontWeight = FontWeights.Medium;
                 mark.Measure(infinite);
                 var size = mark.DesiredSize.Width;
-                var x = X(hour);
-                Put(mark, hour == start ? x : hour == end ? x - size : x - size / 2, -22);
+                Put(mark, Math.Clamp(X(at) - size / 2, 0, Math.Max(0, width - size)), -22);
             }
             if (dayEnd > start && dayEnd < end)
             {
