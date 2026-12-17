@@ -16,7 +16,7 @@ public sealed partial class MainWindow
     private Button? asideToggle;
     private (string Label, bool Motion)? asideToggleKey;
 
-    private bool AsideWanted => false;
+    private bool AsideWanted => view == "workspace";
 
     private void WireLayout()
     {
