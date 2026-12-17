@@ -115,7 +115,7 @@ public sealed partial class MainWindow
         var (ratio, _) = board.Pace();
         var segs = DaySegments(now, plan, ratio);
         var hero = board.Active ?? plan.FirstOrDefault();
-        var heroSeg = segs.FirstOrDefault(item => item.Kind == "task" && item.Task == hero);
+        var heroSeg = segs.LastOrDefault(item => item.Kind == "task" && item.Task == hero);
         var doneToday = board.Tasks.Where(task => task.Completed is { } done && done.Date == now.Date).ToArray();
         var planned = plan.Sum(task => TaskBoard.Remaining(task, now)) * ratio;
         var dayEnd = date + day.End;
@@ -390,7 +390,8 @@ public sealed partial class MainWindow
         title.Margin = new Thickness(0, 0, 0, 6);
         AutomationProperties.SetHeadingLevel(title, AutomationHeadingLevel.Level2);
         stack.Children.Add(title);
-        var items = segs.Where(item => item.Kind is "task" or "meet" && item != heroSeg && item.To > now && (heroSeg is null || item.From >= heroSeg.From)).Take(4).ToArray();
+        var heroFrom = segs.FirstOrDefault(item => item.Kind == "task" && heroSeg is not null && item.Task == heroSeg.Task)?.From;
+        var items = segs.Where(item => item.Kind is "task" or "meet" && (heroSeg is null || item.Task != heroSeg.Task) && item.To > now && (heroFrom is null || item.From >= heroFrom)).Take(4).ToArray();
         if (items.Length == 0) stack.Children.Add(Text(T("todayNextEmpty"), tier.Label, "NomiInk3"));
         for (var index = 0; index < items.Length; index++)
         {
@@ -573,7 +574,7 @@ public sealed partial class MainWindow
                 Put(Text(T("axisEnd"), 11, "NomiSand"), x + 5, 82);
             }
             foreach (var item in segs.Where(item => item.To > start && item.From < end))
-                Put(Segment(item, item == heroSeg, Math.Max(4, X(item.To) - X(item.From) - 3), clock), X(item.From), 8);
+                Put(Segment(item, heroSeg is not null && item.Kind == "task" && item.Task == heroSeg.Task, Math.Max(4, X(item.To) - X(item.From) - 3), clock), X(item.From), 8);
             if (clock > start && clock < end)
             {
                 var x = X(clock);
