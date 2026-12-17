@@ -75,7 +75,8 @@ public sealed partial class MainWindow
             {
                 from = now.AddSeconds(-task.Spent(now));
                 if (from < date) from = date;
-                var resume = Clear(now, minutes);
+                // Remaining rounds up to whole minutes, so a sub-minute overlap is not a conflict.
+                var resume = Clear(now, Math.Max(0, minutes - 1));
                 if (resume > now)
                 {
                     list.Add(new(from, now, task.Title, "task", task));
