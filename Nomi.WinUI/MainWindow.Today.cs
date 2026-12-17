@@ -40,7 +40,7 @@ public sealed partial class MainWindow
         return orb;
     }
 
-    private List<DaySeg> DaySegments(DateTimeOffset now, IReadOnlyList<WorkTask> plan, double ratio)
+    private List<DaySeg> DaySegments(DateTimeOffset now, IReadOnlyList<WorkTask> plan, double ratio, DateTimeOffset? until = null)
     {
         var day = profile.Day;
         var date = new DateTimeOffset(now.Date, now.Offset);
@@ -66,7 +66,7 @@ public sealed partial class MainWindow
             return at;
         }
         var cursor = now > date + day.Start ? now : date + day.Start;
-        var limit = date.AddDays(1);
+        var limit = until ?? date.AddDays(1);
         foreach (var task in plan)
         {
             var minutes = Math.Max(10, TaskBoard.Remaining(task, now) * ratio);
@@ -113,7 +113,7 @@ public sealed partial class MainWindow
         var doneToday = board.Tasks.Where(task => task.Completed is { } done && done.Date == now.Date).ToArray();
         var planned = plan.Sum(task => TaskBoard.Remaining(task, now)) * ratio;
         var dayEnd = date + day.End;
-        var last = segs.Where(item => item.Kind == "task").Select(item => item.To).DefaultIfEmpty(dayEnd).Max();
+        var last = DaySegments(now, plan, ratio, DateTimeOffset.MaxValue).Where(item => item.Kind == "task").Select(item => item.To).DefaultIfEmpty(dayEnd).Max();
         var over = plan.Count == 0 ? 0 : (last - dayEnd).TotalMinutes;
 
         var settle = tier.Title * 1.15 + tier.Body * 1.45 - Line(tier.Title, 1.15) - Line(tier.Body, 1.45);
