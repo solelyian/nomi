@@ -447,14 +447,13 @@ public sealed partial class MainWindow
     private void Later(WorkTask task)
     {
         var next = board.Plan(Now).FirstOrDefault(item => item != task);
-        var before = JsonSerializer.Serialize(board.Tasks);
+        var before = JsonSerializer.Serialize(task);
         if (task.RunningSince is not null) board.Pause(task, Now);
         Move(task, Columns.Todo, next is null ? null : next.Order + 0.5);
         ShowToast(string.Format(CultureInfo.CurrentCulture, T("heroLaterToast"), task.Title), T("todayUndo"), () =>
         {
-            var saved = JsonSerializer.Deserialize<List<WorkTask>>(before) ?? [];
-            board.Tasks.Clear();
-            board.Tasks.AddRange(saved);
+            var index = board.Tasks.FindIndex(item => item.Id == task.Id);
+            if (JsonSerializer.Deserialize<WorkTask>(before) is { } saved && index >= 0) board.Tasks[index] = saved;
             board.Save();
             Refresh();
         });
