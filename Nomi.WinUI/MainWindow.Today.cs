@@ -75,7 +75,13 @@ public sealed partial class MainWindow
             {
                 from = now.AddSeconds(-task.Spent(now));
                 if (from < date) from = date;
-                cursor = now;
+                var resume = Clear(now, minutes);
+                if (resume > now)
+                {
+                    list.Add(new(from, now, task.Title, "task", task));
+                    from = resume;
+                }
+                cursor = resume;
             }
             else
             {
