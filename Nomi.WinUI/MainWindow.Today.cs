@@ -75,16 +75,13 @@ public sealed partial class MainWindow
             {
                 from = now.AddSeconds(-task.Spent(now));
                 if (from < date) from = date;
-                // Remaining counts whole minutes, so conflicts are checked from the current minute.
-                var minute = now.AddTicks(-(now.Ticks % TimeSpan.TicksPerMinute));
-                var resume = Clear(minute, minutes);
-                if (resume > minute)
+                var resume = Clear(now, TaskBoard.RemainingExact(task, now) * ratio);
+                if (resume > now)
                 {
                     list.Add(new(from, now, task.Title, "task", task));
                     from = resume;
-                    cursor = resume;
                 }
-                else cursor = now;
+                cursor = resume;
             }
             else
             {
