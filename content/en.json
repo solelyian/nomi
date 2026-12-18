@@ -950,6 +950,7 @@
     "nomiApply": "Apply",
     "nomiCopy": "Copy the answer",
     "nomiRegenerate": "Regenerate",
+    "nomiReplay": "Replay the answer",
     "nomiDetails": "Routing details",
     "nomiOnThisPc": "on this PC",
     "nomiDetLevel": "Level",

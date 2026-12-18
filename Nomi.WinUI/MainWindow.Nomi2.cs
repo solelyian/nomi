@@ -25,10 +25,9 @@ public sealed partial class MainWindow
             if (when != group)
             {
                 group = when;
-                var head = Text(when.ToUpper(CultureInfo.CurrentCulture), tier.Small, "NomiInk3");
+                var head = Text(when, tier.Label, "NomiInk3");
                 head.FontWeight = FontWeights.SemiBold;
-                head.CharacterSpacing = 60;
-                head.Margin = new Thickness(10, 12, 0, 4);
+                head.Margin = new Thickness(8, list.Children.Count == 0 ? 4 : 18, 8, 10);
                 AutomationProperties.SetHeadingLevel(head, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
                 list.Children.Add(head);
             }
@@ -45,17 +44,22 @@ public sealed partial class MainWindow
     private UIElement HistoryItem(ChatThread thread)
     {
         var selected = thread == openThread;
-        var grid = new Grid { CornerRadius = new CornerRadius(Tokens.RadiusField), Background = selected ? Palette("NomiSurface") : null };
+        var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var title = new TextBlock { Text = thread.Title, FontSize = 14, FontFamily = readingFont, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Palette(selected ? "NomiInk" : "NomiInk2") };
-        var open = new Button { Content = title, Style = (Style)Application.Current.Resources["NomiGhost"], HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 8, 10, 8) };
+        var title = new TextBlock { Text = thread.Title, FontSize = tier.Label, FontFamily = readingFont, FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Palette(selected ? "NomiInk" : "NomiInk2") };
+        var open = new Button { Content = title, Style = (Style)Application.Current.Resources["NomiGhost"], HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(8), MinHeight = 0, CornerRadius = new CornerRadius(8) };
+        Grid.SetColumnSpan(open, 2);
         AutomationProperties.SetName(open, thread.Title);
         AutomationProperties.SetAutomationId(open, "NomiThread");
         if (selected) AutomationProperties.SetItemStatus(open, T("nomiCurrent"));
         open.Click += (_, _) => OpenThread(thread);
         grid.Children.Add(open);
-        var more = new Button { Content = new FontIcon { Glyph = "\uE712", FontSize = 12 }, Style = (Style)Application.Current.Resources["NomiGhost"], Width = 28, Height = 28, Padding = new Thickness(0), Opacity = selected ? 1 : 0.55 };
+        var more = new Button { Content = new FontIcon { Glyph = "\uE712", FontSize = 12 }, Style = (Style)Application.Current.Resources["NomiGhost"], Width = 26, Height = 26, Padding = new Thickness(0), MinHeight = 0, Opacity = selected ? 1 : 0, Margin = new Thickness(0, 0, 2, 0) };
+        grid.PointerEntered += (_, _) => more.Opacity = 1;
+        grid.PointerExited += (_, _) => more.Opacity = selected || more.FocusState != FocusState.Unfocused ? 1 : 0;
+        more.GotFocus += (_, _) => more.Opacity = 1;
+        more.LostFocus += (_, _) => more.Opacity = selected ? 1 : 0;
         AutomationProperties.SetName(more, string.Format(CultureInfo.CurrentCulture, T("nomiOptions"), thread.Title));
         var menu = new MenuFlyout();
         var rename = new MenuFlyoutItem { Text = T("nomiRename"), Icon = new FontIcon { Glyph = "\uE70F" } };
@@ -68,31 +72,5 @@ public sealed partial class MainWindow
         Grid.SetColumn(more, 1);
         grid.Children.Add(more);
         return grid;
-    }
-
-    private UIElement NomiHeader()
-    {
-        var bar = new Grid { Height = 40, ColumnSpacing = 8, Padding = new Thickness(4, 0, 4, 0) };
-        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var toggle = new Button { Content = new FontIcon { Glyph = "\uE89F", FontSize = 14 }, Style = (Style)Application.Current.Resources["NomiGhost"], Width = 34, Height = 34, Padding = new Thickness(0) };
-        AutomationProperties.SetName(toggle, historyShown ? T("nomiHideHistory") : T("nomiShowHistory"));
-        AutomationProperties.SetAutomationId(toggle, "NomiHistoryToggle");
-        ToolTipService.SetToolTip(toggle, historyShown ? T("nomiHideHistory") : T("nomiShowHistory"));
-        toggle.Click += (_, _) => { historyShown = !historyShown; BuildNomi(); };
-        bar.Children.Add(toggle);
-        var title = new TextBlock { Text = openThread?.Title ?? "Nomi", FontSize = 15, FontWeight = FontWeights.SemiBold, FontFamily = readingFont, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Foreground = Palette("NomiInk") };
-        AutomationProperties.SetHeadingLevel(title, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level1);
-        Grid.SetColumn(title, 1);
-        bar.Children.Add(title);
-        if (openThread is not null)
-        {
-            var fresh = Chip(T("chatNew"), "NomiGhost", "\uE710", "NomiNewTop");
-            fresh.Click += (_, _) => NewThread();
-            Grid.SetColumn(fresh, 2);
-            bar.Children.Add(fresh);
-        }
-        return bar;
     }
 }

@@ -17,7 +17,6 @@ public sealed partial class MainWindow
         openThread = null;
         nomiDocuments.Clear();
         BuildNomi();
-        DispatcherQueue.TryEnqueue(() => nomiBox?.Focus(FocusState.Programmatic));
     }
 
     private void OpenThread(ChatThread thread)
@@ -71,7 +70,7 @@ public sealed partial class MainWindow
 
     private UIElement NomiWelcome()
     {
-        var stack = new StackPanel { Spacing = 0, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(20, 0, 20, 60), MaxWidth = 720 };
+        var stack = new StackPanel { Spacing = 0, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 60), MaxWidth = 760 };
         var hello = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, HorizontalAlignment = HorizontalAlignment.Center };
         hello.Children.Add(NomiOrb(38));
         var title = new TextBlock { Text = T("nomiHello"), FontSize = 34, FontWeight = FontWeights.Bold, CharacterSpacing = -25, FontFamily = readingFont, Foreground = Palette("NomiInk"), VerticalAlignment = VerticalAlignment.Center };
@@ -84,7 +83,6 @@ public sealed partial class MainWindow
         line.TextAlignment = TextAlignment.Center;
         line.Margin = new Thickness(0, 6, 0, 26);
         stack.Children.Add(line);
-        stack.Children.Add(NomiComposer());
         var suggestions = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 0) };
         StackPanel? pair = null;
         foreach (var (key, glyph) in new[] { ("nomiSuggest1", "\uE8BF"), ("nomiSuggest2", "\uE823"), ("nomiSuggest3", "\uE8A5"), ("nomiSuggest4", "\uE8FD") })
@@ -101,6 +99,9 @@ public sealed partial class MainWindow
             pair.Children.Add(chip);
         }
         stack.Children.Add(suggestions);
+        var composer = NomiComposer();
+        ((FrameworkElement)composer).Margin = new Thickness(0, 28, 0, 0);
+        stack.Children.Add(composer);
         return stack;
     }
 }

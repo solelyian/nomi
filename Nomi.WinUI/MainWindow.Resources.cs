@@ -126,7 +126,7 @@ public sealed partial class MainWindow
         }
         var focused = FocusManager.GetFocusedElement(Root.XamlRoot) is FrameworkElement element
             && AutomationProperties.GetAutomationId(element) is "NomiDownload" or "NomiModelPause" or "NomiModelLater";
-        nomiResources.Host.Child = nomiNoModel ? Glass(ResourcesCard(nomiResources, null), 22, true) : ResourcesBanner();
+        nomiResources.Host.Child = nomiNoModel && openThread is null ? Glass(ResourcesCard(nomiResources, null), 22, true) : ResourcesBanner();
         nomiResources.Host.Visibility = nomiResources.Host.Child is null ? Visibility.Collapsed : Visibility.Visible;
         if (focused) nomiResources.First?.Focus(FocusState.Programmatic);
     }
@@ -253,13 +253,13 @@ public sealed partial class MainWindow
         nomiResources.Bar = null;
         nomiResources.Status = null;
         nomiResources.First = null;
-        if (resourcesLater || vision.HasModel && speech.HasModel && !resourcesActive) return null;
+        if (resourcesLater || !nomiNoModel && vision.HasModel && speech.HasModel && !resourcesActive) return null;
         var row = new Grid { ColumnSpacing = 12 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(new FontIcon { Glyph = "\uE896", FontSize = 14, Foreground = Palette("NomiAccent"), VerticalAlignment = VerticalAlignment.Center });
-        var text = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(new FontIcon { Glyph = "\uE7BA", FontSize = 17, Foreground = Palette("NomiSand"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) });
+        var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         if (resourcesActive)
         {
@@ -269,7 +269,14 @@ public sealed partial class MainWindow
         }
         else
         {
-            var line = vision.HasModel
+            if (nomiNoModel)
+            {
+                var title = Text(T("nomiNeedsModel"), tier.Label);
+                title.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+                text.Children.Add(title);
+            }
+            var line = nomiNoModel ? Text(T("nomiNeedsModelText"), tier.Label, "NomiInk")
+                : vision.HasModel
                 ? Text(string.Format(T("resBannerSpeech"), speech.Model, Gigabytes(speech.Bytes)), tier.Label, "NomiInk2")
                 : Text(string.Format(T("resBanner"), vision.Model, Gigabytes(vision.MissingBytes)), tier.Label, "NomiInk2");
             AutomationProperties.SetAutomationId(line, "NomiModelStatus");
@@ -282,8 +289,15 @@ public sealed partial class MainWindow
             var skip = Chip(T("routineLater"), "NomiGhost", null, "NomiModelLater");
             skip.Click += (_, _) =>
             {
+                var keyboard = skip.FocusState == FocusState.Keyboard;
                 resourcesLater = true;
                 ResourcesChanged();
+                if (view == "nomi" && nomiResources.Host is { } host && !(nomiNoModel && openThread is null))
+                {
+                    host.Child = null;
+                    host.Visibility = Visibility.Collapsed;
+                }
+                if (view == "nomi") nomiFirstPill?.Focus(keyboard ? FocusState.Keyboard : FocusState.Pointer);
             };
             actions.Children.Add(skip);
         }
@@ -294,10 +308,12 @@ public sealed partial class MainWindow
         var banner = new Border
         {
             Child = row,
-            Background = Palette("NomiSurface2"),
-            CornerRadius = new CornerRadius(Tokens.RadiusCard),
-            Padding = new Thickness(16, 10, 12, 10),
-            Margin = new Thickness(14, 4, 14, 6)
+            Background = Palette("NomiSandSoft"),
+            BorderBrush = Palette("NomiSand"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(14, 12, 14, 12),
+            Margin = new Thickness(0, 0, 0, tier.Gap)
         };
         AutomationProperties.SetAutomationId(banner, "NomiResources");
         AutomationProperties.SetName(banner, T("oobe-modelTitle"));

@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\windows-ui.ps1"
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 $A = [System.Windows.Automation.AutomationElement]
 $Tree = [System.Windows.Automation.TreeScope]::Descendants
 function Find($process, $id) {
@@ -16,6 +16,15 @@ function WaitFor($process, $id, $seconds) {
     } while ((Get-Date) -lt $deadline)
     throw "Timed out waiting for $id"
 }
+function Ask($process, $question) {
+    Invoke (WaitFor $process "CommandButton" 10)
+    $search = WaitFor $process "PaletteSearch" 10
+    $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($question)
+    $item = WaitFor $process "PaletteAskNomi" 10
+    $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $search.SetFocus()
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+}
 function Invoke($element) {
     $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
@@ -29,11 +38,12 @@ try {
     Invoke (WaitFor $process "NavNomi" 30)
     $deadline = (Get-Date).AddSeconds(20)
     do {
-        $entry = @("NomiBox", "NomiDownload") | Where-Object { Find $process $_ } | Select-Object -First 1
+        $entry = @("NomiLevel_auto", "NomiDownload") | Where-Object { Find $process $_ } | Select-Object -First 1
         if ($entry) { break }
         Start-Sleep -Milliseconds 500
     } while ((Get-Date) -lt $deadline)
     if (!$entry) { throw "The Nomi page opened neither the composer nor the model download." }
+    if (!(Find $process "NomiNew")) { Invoke (WaitFor $process "NomiHistoryToggle" 10) }
     WaitFor $process "NomiNew" 10 | Out-Null
     WaitFor $process "NomiSearch" 10 | Out-Null
     if ($entry -eq "NomiDownload") {
@@ -42,11 +52,9 @@ try {
         return
     }
     WaitFor $process "NomiSuggest_1" 10 | Out-Null
-    WaitFor $process "NomiLevel" 10 | Out-Null
+    WaitFor $process "NomiLevel_deep" 10 | Out-Null
     Capture $process "artifacts/ui-nomi-empty.png"
-    $box = WaitFor $process "NomiBox" 10
-    $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("Where do I start today?")
-    Invoke (WaitFor $process "NomiSend" 10)
+    Ask $process "Where do I start today?"
     WaitFor $process "NomiUser" 15 | Out-Null
     $deadline = (Get-Date).AddSeconds(240)
     do {

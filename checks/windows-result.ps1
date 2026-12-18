@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\windows-ui.ps1"
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 $A = [System.Windows.Automation.AutomationElement]
 function Find($process, $id) {
     $root = $A::FromHandle($process.MainWindowHandle)
@@ -16,6 +16,15 @@ function WaitFor($process, $id, $seconds, [scriptblock]$ok) {
     } while ((Get-Date) -lt $deadline)
     throw "Timed out waiting for $id"
 }
+function Ask($process, $question) {
+    Invoke (WaitFor $process "CommandButton" 10 { param($e) $e.Current.IsEnabled })
+    $search = WaitFor $process "PaletteSearch" 10 { param($e) $e.Current.IsEnabled }
+    $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($question)
+    $item = WaitFor $process "PaletteAskNomi" 10 { param($e) $true }
+    $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    $search.SetFocus()
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+}
 function Invoke($element) {
     $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
@@ -29,13 +38,10 @@ Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value 1 -Type DWord
 $process = Launch $app $logs
 try {
     Invoke (WaitFor $process "NavNomi" 60 { param($e) $e.Current.IsEnabled })
-    $box = WaitFor $process "NomiBox" 300 { param($e) $e.Current.IsEnabled }
+    [void](WaitFor $process "NomiLevel_auto" 300 { param($e) $e.Current.IsEnabled })
     Write-Host "Installed application opened the Nomi page with the downloaded model."
     Capture $process "artifacts/ui-nomi-empty.png"
-    $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue(
-        "An item costs 80 EUR. 15% discount, then 20% VAT. What is the final price?")
-    Start-Sleep -Seconds 1
-    Invoke (WaitFor $process "NomiSend" 10 { param($e) $e.Current.IsEnabled })
+    Ask $process "An item costs 80 EUR. 15% discount, then 20% VAT. What is the final price?"
     [void](WaitFor $process "NomiSteps" 30 { param($e) -not $e.Current.IsOffscreen })
     Start-Sleep -Seconds 4
     Capture $process "artifacts/ui-working.png"
@@ -58,7 +64,7 @@ try {
     Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value 0 -Type DWord
     $process = Launch $app $logs
     Invoke (WaitFor $process "NavNomi" 60 { param($e) $e.Current.IsEnabled })
-    Invoke (WaitFor $process "NomiThread" 60 { param($e) -not $e.Current.IsOffscreen })
+    [void](WaitFor $process "NomiAnswer" 60 { param($e) -not $e.Current.IsOffscreen })
     [void](WaitFor $process "NomiCopy" 30 { param($e) -not $e.Current.IsOffscreen })
     Start-Sleep -Seconds 2
     Capture $process "artifacts/ui-result-dark.png"

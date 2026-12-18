@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -29,7 +29,7 @@ public sealed partial class MainWindow
             if (next == tier) return;
             tier = next;
             asideOpen = false;
-            historyShown = next.Name != Tokens.Compact.Name;
+            historyShown = next.Name == Tokens.Wide.Name;
             Refresh();
         };
     }

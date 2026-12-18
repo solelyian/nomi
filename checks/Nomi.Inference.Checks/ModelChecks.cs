@@ -47,6 +47,7 @@ internal static class ModelChecks
             Check(ModelStore.Clean(directory, [definition.FileName]) == 2 && !File.Exists(old) && File.Exists(path) && File.Exists(path + ".verified") && File.Exists(Path.Combine(directory, "notes.txt")), "Model files of earlier versions are removed, current ones kept");
 
             await File.WriteAllBytesAsync(path, new byte[bytes.Length]);
+            File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddSeconds(2));
             using var corruptStore = new ModelStore(directory, definition, new Handler((_, _) =>
                 Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[bytes.Length]) })));
             await Error(() => corruptStore.EnsureAsync(false, null, default), "model-corrupt");
