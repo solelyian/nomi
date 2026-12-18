@@ -47,12 +47,33 @@ if ($Demo) {
         @{ Title = "Plan de la semaine"; Column = "todo"; Estimate = 90; Order = 5; Created = (At 8); Space = "Organisation" }
     ) | ConvertTo-Json
     Write-NomiFile (Join-Path $folder "tasks.json") $seed $app
+    $answer = "Il vous reste 11 h 30 de travail libre cette semaine, pauses comprises. Le jeudi est le jour le plus dégagé : 4 h d'un seul tenant."
+    $certificate = @{ Engine = "exact"; Steps = @(); Grounding = "agenda"; Verifier = "independent"; Status = "verified" } | ConvertTo-Json -Compress
+    function Thread($id, $title, $hours, $question, $reply) {
+        return @{ Id = $id; Title = $title; Created = (At $hours); Updated = (At $hours); Items = @(
+            @{ Role = "user"; Text = $question; Time = (At $hours) },
+            @{ Role = "nomi"; Text = $reply; Time = (At $hours); Model = "Qwen3 8B"; Level = "applied" }) }
+    }
+    $free = Thread "demo-free" "Heures libres cette semaine" -38 "Combien d'heures de travail libre me reste-t-il cette semaine, si je garde une heure de pause par jour ?" $answer
+    $free.Items[1].Steps = @("understood", "calculate", "check")
+    $free.Items[1].Calculation = @("Travail = 5 j × 8 h = 40 h 00", "Pauses = 5 j × 1 h = 5 h 00", "Réunions = 23 h 30", "Libre = 40 h 00 − 5 h 00 − 23 h 30 = 11 h 30")
+    $free.Items[1].Verified = $true
+    $free.Items[1].Certificate = $certificate
+    $free.Items[1].Seconds = 3.2
+    $chats = @(
+        $free,
+        (Thread "demo-lumen" "Résumé de la note Lumen" -62 "Résume la note Lumen." "La note propose trois pistes pour l'atelier."),
+        (Thread "demo-workshop" "Plan pour l'atelier" -86 "Prépare un plan pour l'atelier." "Voici un plan en quatre temps."),
+        (Thread "demo-impact" "Relire la section Impact" -110 "Relis la section Impact." "La section est claire ; deux phrases sont trop longues.")
+    ) | ConvertTo-Json -Depth 6
+    Write-NomiFile (Join-Path $folder "conversations.json") $chats $app
 }
 $personalize = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 foreach ($theme in "light", "dark") {
     Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value ([int]($theme -eq "light")) -Type DWord
     $process = Launch $app $logs
     try {
+        $dismissed = $false
         foreach ($size in $Sizes) {
             $w, $h = $size -split "x" | ForEach-Object { [int]$_ }
             [void][Nomi.Size]::MoveWindow($process.MainWindowHandle, 0, 0, $w, $h, $true)
@@ -66,6 +87,19 @@ foreach ($theme in "light", "dark") {
             foreach ($view in $Views) {
                 Nav $process ("Nav" + $view.Substring(0, 1).ToUpper() + $view.Substring(1))
                 Start-Sleep -Seconds 2
+                if ($view -eq "nomi" -and -not $dismissed) {
+                    $condition = New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, "NomiModelLater")
+                    $seen = $false
+                    for ($i = 0; $i -lt 16; $i++) {
+                        $later = $A::FromHandle($process.MainWindowHandle).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+                        if ($later) { Write-Host "Dismissing resources at $size $theme"; $seen = $true; $dismissed = $true; $later.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Seconds 1 }
+                        elseif ($seen -or $i -ge 14) { break }
+                        else { Start-Sleep -Milliseconds 500 }
+                    }
+                }
+                $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+                [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(($screen.Width - 1), ($screen.Height - 1))
+                Start-Sleep -Milliseconds 300
                 Capture $process (Join-Path $Out "$size-$theme-$view.png") 1
             }
         }

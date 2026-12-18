@@ -13,7 +13,6 @@ public sealed partial class MainWindow
         CloseSheet();
         Show("nomi");
         if (text is { Length: > 0 }) _ = SendNomi(text);
-        else DispatcherQueue.TryEnqueue(() => nomiBox?.Focus(FocusState.Programmatic));
     }
 
     private void ToggleDeepLevel()
@@ -28,7 +27,12 @@ public sealed partial class MainWindow
         var question = text.Trim();
         if (question.Length == 0 || nomiRun is not null) return;
         if (view != "nomi") Show("nomi");
-        if (!inference.Ready && !inference.HasModel) { BuildNomi(); return; }
+        if (!inference.Ready && !inference.HasModel)
+        {
+            resourcesLater = false;
+            BuildNomi();
+            return;
+        }
         var thread = openThread ?? new ChatThread { Title = ChatThread.TitleFrom(question) };
         openThread = thread;
         var documents = asked is null ? nomiDocuments.ToList() : [];
@@ -37,7 +41,6 @@ public sealed partial class MainWindow
             asked = new ChatEntry { Role = "user", Text = question[..Math.Min(question.Length, Conversation.QuestionLimit)], Time = Now, Documents = [.. documents.Select(document => document.Name)] };
             threads.Add(thread, asked);
             nomiDocuments.Clear();
-            if (nomiBox is not null) nomiBox.Text = "";
         }
         var route = Router.Decide(question, asked.Documents.Length, nomiLevel);
         var entry = new ChatEntry { Role = "nomi", Time = Now, Level = route.Level, Reason = route.Reason, Steps = route.Steps, Documents = asked.Documents, Model = inference.Model };

@@ -51,47 +51,33 @@ public sealed partial class MainWindow
         return stack;
     }
 
-    private UIElement MessageTools(ChatEntry entry)
+    private Button[] AnswerTools(ChatEntry entry)
     {
-        var row = new Grid { ColumnSpacing = 2, Margin = new Thickness(-6, 0, 0, 0) };
-        foreach (var width in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star) })
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
-        Button Tool(int column, string glyph, string name, string id)
-        {
-            var button = new Button { Content = new FontIcon { Glyph = glyph, FontSize = 13 }, Style = (Style)Application.Current.Resources["NomiGhost"], Width = 32, Height = 30, Padding = new Thickness(0), IsEnabled = nomiRun is null };
-            AutomationProperties.SetName(button, name);
-            AutomationProperties.SetAutomationId(button, id);
-            ToolTipService.SetToolTip(button, name);
-            Grid.SetColumn(button, column);
-            row.Children.Add(button);
-            return button;
-        }
-        if (entry.Failed)
-        {
-            var retry = Chip(T("nomiRetry"), "NomiChip", "\uE72C", "NomiRetry");
-            retry.Click += async (_, _) => await Regenerate(entry);
-            row.Children.Add(retry);
-            return row;
-        }
-        Tool(0, "\uE8C8", T("nomiCopy"), "NomiCopy").Click += (_, _) =>
-        {
-            var package = new DataPackage();
-            package.SetText(entry.Text);
-            Clipboard.SetContent(package);
-            ShowToast(T("copied"), null, null);
-        };
-        Tool(1, "\uE72C", T("nomiRegenerate"), "NomiRegenerate").Click += async (_, _) => await Regenerate(entry);
-        var details = Tool(2, "\uE946", T("nomiDetails"), "NomiDetails");
+        var copy = RowTool("\uE8C8", T("nomiCopy"), "NomiCopy");
+        copy.Click += (_, _) => CopyAnswer(entry);
+        var details = RowTool("\uE946", T("nomiDetails"), "NomiDetails");
         details.Flyout = new Flyout { Content = DetailsView(entry) };
-        if (entry.Model.Length > 0)
-        {
-            var who = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-            who.Children.Add(new FontIcon { Glyph = "\uE950", FontSize = 11, Foreground = Palette("NomiInk3") });
-            who.Children.Add(Text($"{entry.Model} · {T("nomiOnThisPc")}", tier.Small, "NomiInk3"));
-            Grid.SetColumn(who, 3);
-            row.Children.Add(who);
-        }
-        return row;
+        return [copy, details];
+    }
+
+    private void CopyAnswer(ChatEntry entry)
+    {
+        var package = new DataPackage();
+        package.SetText(entry.Text);
+        Clipboard.SetContent(package);
+        ShowToast(T("copied"), null, null);
+    }
+
+    private MenuFlyout AnswerMenu(ChatEntry entry)
+    {
+        var menu = new MenuFlyout();
+        var copy = new MenuFlyoutItem { Text = T("nomiCopy"), Icon = new FontIcon { Glyph = "\uE8C8" } };
+        copy.Click += (_, _) => CopyAnswer(entry);
+        var again = new MenuFlyoutItem { Text = T("nomiRegenerate"), Icon = new FontIcon { Glyph = "\uE72C" }, IsEnabled = nomiRun is null };
+        again.Click += async (_, _) => await Regenerate(entry);
+        menu.Items.Add(copy);
+        menu.Items.Add(again);
+        return menu;
     }
 
     private UIElement DetailsView(ChatEntry entry)

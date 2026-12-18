@@ -25,12 +25,20 @@ async def main():
                 await page.evaluate(f"document.querySelector('[data-grp=\"theme\"] [data-v=\"{theme}\"]').click()")
                 for view in ["today", "board", "nomi"]:
                     await page.evaluate(f"document.querySelector('[data-grp=\"view\"] [data-v=\"{view}\"]').click()")
-                    await page.wait_for_timeout(1200)
+                    await page.wait_for_timeout(3600 if view == "nomi" else 1200)
                     await page.evaluate("document.querySelector('[data-grp=\"nomi\"] [data-v=\"repos\"]').click()")
                     await page.wait_for_timeout(400)
+                    await page.mouse.move(0, 0)
+                    await page.wait_for_timeout(300)
+                    for _ in range(10):
+                        box = await page.locator(".win").bounding_box()
+                        if box and round(box["width"]) == w and round(box["height"]) == h:
+                            break
+                        await page.set_viewport_size({"width": w + 160, "height": h + 320})
+                        await page.wait_for_timeout(300)
+                    else:
+                        raise SystemExit(f"{size}-{theme}-{view}: window is {box}")
                     await page.locator(".win").screenshot(path=str(OUT / f"{size}-{theme}-{view}.png"))
-                    if view == "nomi":
-                        await page.wait_for_timeout(6000)
         await page.close()
 
 asyncio.run(main())

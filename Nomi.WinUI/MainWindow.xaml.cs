@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -357,7 +357,6 @@ public sealed partial class MainWindow : Window
         else if (view == "routines") BuildRoutines();
         else if (view == "nomi") BuildNomi();
         else if (view == "transcript") BuildTranscript();
-        CommandButton.Visibility = view == "nomi" ? Visibility.Collapsed : Visibility.Visible;
         RefreshWorkspace();
         RefreshAside();
         BuildCompanion();
@@ -404,6 +403,10 @@ public sealed partial class MainWindow : Window
 
     private void BuildRail()
     {
+        var focused = Root.XamlRoot is { } root && FocusManager.GetFocusedElement(root) is Button old
+            && (NavList.Children.Contains(old) || RailFooter.Children.Contains(old))
+            ? (Id: AutomationProperties.GetAutomationId(old), State: old.FocusState)
+            : (Id: "", State: FocusState.Unfocused);
         NavList.Children.Clear();
         RailFooter.Children.Clear();
         railHints.Clear();
@@ -432,6 +435,9 @@ public sealed partial class MainWindow : Window
         settings.Click += (_, _) => Show("settings");
         RailFooter.Children.Add(settings);
         PlaceNavLight(lit);
+        if (focused.Id.Length > 0
+            && NavList.Children.Concat(RailFooter.Children).OfType<Button>().FirstOrDefault(button => AutomationProperties.GetAutomationId(button) == focused.Id) is { } again)
+            again.Focus(focused.State == FocusState.Unfocused ? FocusState.Programmatic : focused.State);
     }
 
     private static readonly Dictionary<string, string> railIcons = new()
@@ -505,7 +511,6 @@ public sealed partial class MainWindow : Window
         var grid = new Grid { ColumnSpacing = 12 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.Children.Add(LineIcon(icon, tier.Icon, ink));
         var text = new TextBlock
         {
@@ -528,11 +533,12 @@ public sealed partial class MainWindow : Window
                 FontFamily = (FontFamily)Application.Current.Resources["NomiMono"],
                 Foreground = Palette("NomiInk3"),
                 VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Right,
                 Opacity = 0
             };
             tiered.AddOrUpdate(hint, tier);
             railHints.Add(hint);
-            Grid.SetColumn(hint, 2);
+            Grid.SetColumn(hint, 1);
             grid.Children.Add(hint);
         }
         var button = new Button
@@ -1459,6 +1465,7 @@ public sealed partial class MainWindow : Window
         var query = PaletteSearch.Text.Trim();
         var direct = new List<Command>();
         Command? create = null;
+        Command? askNomi = null;
         if (query.Length >= 2)
         {
             create = new Command($"{T("createTask")} « {query} »", T("createTaskHelp"), T("board"), () =>
@@ -1476,7 +1483,9 @@ public sealed partial class MainWindow : Window
                 RequestBox.Text = query;
                 RequestBox.SelectionStart = query.Length;
             }));
-            direct.Add(new Command($"{T("chatAsk")} « {query} »", T("chatIntro"), "Nomi", () => OpenNomi(query)));
+            askNomi = new Command($"{T("chatAsk")} « {query} »", T("chatIntro"), "Nomi", () => OpenNomi(query));
+            if (view == "nomi") direct.Insert(0, askNomi);
+            else direct.Add(askNomi);
         }
         var commands = direct.Concat(new[]
             {
@@ -1518,6 +1527,7 @@ public sealed partial class MainWindow : Window
             var item = new ListViewItem { Content = row, Tag = command, MinHeight = 48 };
             AutomationProperties.SetName(item, $"{command.Title}, {command.Kind}");
             if (ReferenceEquals(command, create)) AutomationProperties.SetAutomationId(item, "PaletteCreateTask");
+            if (ReferenceEquals(command, askNomi)) AutomationProperties.SetAutomationId(item, "PaletteAskNomi");
             if (ReferenceEquals(command, rescueCommand)) AutomationProperties.SetAutomationId(item, "PaletteRescue");
             PaletteResults.Items.Add(item);
         }

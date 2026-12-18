@@ -55,7 +55,6 @@ public sealed partial class MainWindow
         catch (InferenceException error) { ShowToast(T(error.Message), null, null); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or COMException) { ShowToast(T("document-unreadable"), null, null); }
         BuildNomi();
-        DispatcherQueue.TryEnqueue(() => nomiBox?.Focus(FocusState.Programmatic));
     }
 
     private async Task Regenerate(ChatEntry answer)
