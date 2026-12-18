@@ -1,4 +1,4 @@
-using System.Runtime.CompilerServices;
+﻿using System.Runtime.CompilerServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -16,12 +16,13 @@ public sealed partial class MainWindow
     private Button? asideToggle;
     private (string Label, bool Motion)? asideToggleKey;
 
-    private bool AsideWanted => view is not ("nomi" or "today");
+    private bool AsideWanted => view == "workspace";
 
     private void WireLayout()
     {
         Sidebar.PointerEntered += (_, _) => { foreach (var hint in railHints) hint.Opacity = 0.8; };
         Sidebar.PointerExited += (_, _) => { foreach (var hint in railHints) hint.Opacity = 0; };
+        MainArea.SizeChanged += (_, _) => FitCommand();
         Root.SizeChanged += (_, args) =>
         {
             var next = Tokens.For(args.NewSize.Width);
@@ -36,13 +37,14 @@ public sealed partial class MainWindow
     private void LayOut()
     {
         SidebarColumn.Width = new GridLength(tier.Rail);
-        Sidebar.Padding = tier.RailLabels ? new Thickness(10, 14, 10, 12) : new Thickness(6, 14, 6, 10);
-        WorkTitle.Visibility = Visibility.Collapsed;
-        ActionsTitle.Visibility = RailNote.Visibility = tier.RailLabels ? Visibility.Visible : Visibility.Collapsed;
-        Body.Padding = new Thickness(0, 0, tier.Gap, tier.Gap);
+        Body.Padding = new Thickness(0);
+        Views.Margin = view == "today" ? new Thickness(0) : new Thickness(tier.Pad, tier.Pad, tier.Pad, view == "nomi" ? tier.Pad : 110);
+        TodayBody.Padding = new Thickness(tier.Pad, tier.Pad, tier.Pad, 110);
+        FitCommand();
+        CommandText.FontSize = tier.Body;
         var docked = tier.AsideDocked && AsideWanted;
         AsideColumn.Width = new GridLength(docked ? tier.Aside : 0);
-        MainArea.Margin = new Thickness(tier.Gap, tier.Gap, docked ? tier.Gap : 0, 0);
+        MainArea.Margin = new Thickness(0);
         Aside.Margin = new Thickness(0, tier.Gap, 0, 0);
         Grid.SetColumn(Aside, docked ? 2 : 1);
         Aside.Width = docked ? double.NaN : tier.Aside;
@@ -53,6 +55,8 @@ public sealed partial class MainWindow
         LayOutAsideToggle(!docked && AsideWanted);
         ScaleText(Body);
     }
+
+    private void FitCommand() => CommandButton.Width = Math.Max(0, Math.Min(680, MainArea.ActualWidth - 2 * tier.Pad));
 
     private void LayOutAsideToggle(bool shown)
     {

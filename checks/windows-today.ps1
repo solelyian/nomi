@@ -41,20 +41,15 @@ foreach ($state in "empty", "filled") {
         Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value $theme -Type DWord
         $process = Launch $app $logs
         try {
-            foreach ($id in "ActiveTask", "Suggestions", "DayPlan") { [void](WaitFor $process $id 30) }
+            foreach ($id in "ActiveTask", "DayPlan") { [void](WaitFor $process $id 30) }
             if ($state -eq "filled") {
                 foreach ($id in "MetricPlanned", "MetricDone") { [void](WaitFor $process $id 10) }
-                $due = (WaitFor $process "MetricDue" 10).Current.Name
-                if ($due -notmatch "devis Acme") { throw "Next deadline figure does not show the Acme quote: $due" }
+                $plan = (WaitFor $process "DayPlan" 10).FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+                if (!($plan | Where-Object { $_.Current.Name -like "*devis Acme*" })) { throw "The day's thread does not show the Acme quote" }
                 [void](WaitFor $process "TodayDraftWrite" 10)
             }
             Start-Sleep -Seconds 1
             Capture $process "artifacts/ui-today-$state-$name.png"
-            if ($theme -eq 1) {
-                Invoke (WaitFor $process "FiguresPeek" 10)
-                Start-Sleep -Seconds 1
-                Capture $process "artifacts/ui-today-$state-figures.png"
-            }
             Write-Host "Today ($state) rendered in the $name theme."
         }
         finally {

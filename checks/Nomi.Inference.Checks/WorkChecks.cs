@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using Nomi;
 
 internal static class WorkChecks
@@ -15,7 +15,7 @@ internal static class WorkChecks
         var day = Day.Default;
         var noon = new DateTimeOffset(2026, 10, 26, 12, 0, 0, TimeSpan.FromHours(1));
         Check(Readable.Clock(noon.AddMinutes(100), noon, NumberModes.Words, "fr", day) == "juste après le déjeuner", "Landmark after lunch");
-        Check(Readable.Clock(noon.AddMinutes(100), noon, NumberModes.Figures, "fr", day) == "13:40", "Figures kept on request");
+        Check(Readable.Clock(noon.AddMinutes(100), noon, NumberModes.Figures, "fr", day) == "13 h 40", "Figures kept on request");
         Check(Readable.Clock(noon.AddMinutes(-30), noon.AddMinutes(-60), NumberModes.Words, "fr", day) == "en fin de matinée", "Late morning landmark");
         Check(Readable.Clock(noon.AddHours(3).AddMinutes(45), noon, NumberModes.Proportions, "fr", day) == "à la moitié de l’après-midi", "Afternoon proportion");
         Check(Readable.Clock(noon.AddDays(1), noon, NumberModes.Words, "en", day) == "tomorrow morning", "Next-day landmark");

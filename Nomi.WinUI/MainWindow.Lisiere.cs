@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Microsoft.UI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
@@ -67,7 +67,7 @@ public sealed partial class MainWindow
             nomiVerified = false;
             UpdateLisiere();
         };
-        foreach (var element in new FrameworkElement[] { CommandButton, ChatButton, Composer, Toast, PaletteCard, Aside }) Lit(element);
+        foreach (var element in new FrameworkElement[] { CommandButton, Composer, Toast, PaletteCard, Aside }) Lit(element);
     }
 
     private void FlashVerified()
@@ -78,12 +78,29 @@ public sealed partial class MainWindow
         lisiereHold?.Start();
     }
 
+    private void UpdatePresence()
+    {
+        var state = lisiereState.Length == 0 ? "rest" : lisiereState;
+        PresenceText.Text = T(state switch
+        {
+            "thinking" => "presenceThinking",
+            "proposing" => "presenceProposing",
+            "verified" => "presenceVerified",
+            "error" => "presenceError",
+            _ => "presenceRest"
+        });
+        PresenceDot.Fill = Palette(state switch { "thinking" or "proposing" => "NomiLumiere", "verified" => "NomiSage", "error" => "NomiSand", _ => "NomiInk3" });
+        AutomationProperties.SetName(PresencePill, PresenceText.Text);
+        AutomationProperties.SetLiveSetting(PresencePill, AutomationLiveSetting.Polite);
+    }
+
     private void UpdateLisiere()
     {
         var thinking = generation is not null || nomiRun is not null || callActivity == "thinking";
         var state = nomiVerified ? "verified" : thinking ? "thinking" : nomiFailed ? "error" : nomiProposing ? "proposing" : "rest";
         if (state == lisiereState) return;
         lisiereState = state;
+        UpdatePresence();
         breathe?.Stop();
         breathe = null;
         if (state == "rest")

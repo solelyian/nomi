@@ -26,7 +26,7 @@ if (Test-Path $chats) { Remove-Item $chats }
 Set-NomiOnboarded
 $process = Launch $app $logs
 try {
-    Invoke (WaitFor $process "ChatButton" 30)
+    Invoke (WaitFor $process "NavNomi" 30)
     $deadline = (Get-Date).AddSeconds(20)
     do {
         $entry = @("NomiBox", "NomiDownload") | Where-Object { Find $process $_ } | Select-Object -First 1

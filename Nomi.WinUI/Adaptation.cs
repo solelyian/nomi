@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -52,6 +52,7 @@ public sealed class Profile
 {
     public const int MuteAfter = 3;
     public string Language { get; set; } = "fr";
+    public string Name { get; set; } = "";
     public string Theme { get; set; } = "system";
     public string Numbers { get; set; } = NumberModes.Words;
     public string Response { get; set; } = "steps";
@@ -261,7 +262,7 @@ public static class Readable
     public static string Figures(double minutes)
     {
         var total = (int)Math.Round(Math.Max(0, minutes));
-        return total < 60 ? $"{total} min" : $"{total / 60} h {total % 60:00}";
+        return total < 60 ? $"{total} min" : total % 60 == 0 ? $"{total / 60} h" : $"{total / 60} h {total % 60:00}";
     }
 
     public static string Duration(double minutes, string mode, string language)
@@ -308,7 +309,7 @@ public static class Readable
 
     public static string Clock(DateTimeOffset time, DateTimeOffset now, string mode, string language, Day day)
     {
-        if (mode == NumberModes.Figures) return time.ToString("HH:mm", CultureInfo.InvariantCulture);
+        if (mode == NumberModes.Figures) return time.ToString(language == "fr" ? "H' h 'mm" : "HH:mm", CultureInfo.InvariantCulture);
         var t = time.TimeOfDay;
         if (time.Date != now.Date)
         {

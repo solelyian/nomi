@@ -1,24 +1,31 @@
-Add-Type -AssemblyName System.Drawing
+﻿Add-Type -AssemblyName System.Drawing
 Add-Type -Namespace Nomi -Name Native -MemberDefinition @'
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool PrintWindow(System.IntPtr hwnd, System.IntPtr hdc, uint flags);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool GetWindowRect(System.IntPtr hwnd, out RECT rect);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr hwnd);
+[System.Runtime.InteropServices.DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(System.IntPtr hwnd, int attribute, out RECT rect, int size);
 public struct RECT { public int Left, Top, Right, Bottom; }
 '@
-function Capture($process, $path) {
+function Capture($process, $path, [int]$inset = 0) {
     try {
         $process.Refresh()
         $rect = New-Object Nomi.Native+RECT
         [void][Nomi.Native]::GetWindowRect($process.MainWindowHandle, [ref]$rect)
-        $width = [Math]::Max(1, $rect.Right - $rect.Left)
-        $height = [Math]::Max(1, $rect.Bottom - $rect.Top)
-        $bitmap = New-Object System.Drawing.Bitmap $width, $height
-        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+        $frame = $rect
+        if ([Nomi.Native]::DwmGetWindowAttribute($process.MainWindowHandle, 9, [ref]$frame, 16) -ne 0) { $frame = $rect }
+        $full = New-Object System.Drawing.Bitmap ([Math]::Max(1, $rect.Right - $rect.Left)), ([Math]::Max(1, $rect.Bottom - $rect.Top))
+        $graphics = [System.Drawing.Graphics]::FromImage($full)
         $hdc = $graphics.GetHdc()
         [void][Nomi.Native]::PrintWindow($process.MainWindowHandle, $hdc, 2)
         $graphics.ReleaseHdc($hdc)
+        $graphics.Dispose()
+        $width = [Math]::Max(1, $frame.Right - $frame.Left)
+        $height = [Math]::Max(1, $frame.Bottom - $frame.Top)
+        $width -= 2 * $inset; $height -= 2 * $inset
+        $visible = New-Object System.Drawing.Rectangle ($frame.Left - $rect.Left + $inset), ($frame.Top - $rect.Top + $inset), $width, $height
+        $bitmap = $full.Clone($visible, $full.PixelFormat)
         $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
-        $graphics.Dispose(); $bitmap.Dispose()
+        $full.Dispose(); $bitmap.Dispose()
         Write-Host "Captured $path (${width}x${height})"
     }
     catch { Write-Host "Capture skipped for ${path}: $($_.Exception.Message)" }

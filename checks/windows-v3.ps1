@@ -1,6 +1,6 @@
-$ErrorActionPreference = "Stop"
+﻿$ErrorActionPreference = "Stop"
 . "$PSScriptRoot\windows-ui.ps1"
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
 $A = [System.Windows.Automation.AutomationElement]
 function Find($process, $id) {
     $root = $A::FromHandle($process.MainWindowHandle)
@@ -39,14 +39,17 @@ foreach ($theme in 1, 0) {
     try {
         foreach ($id in "NavToday", "NavBoard", "NavFocus", "NavNomi", "NavRoutines") { [void](WaitFor $process $id 30) }
         [void](WaitFor $process "DayPlan" 30)
-        [void](WaitFor $process "Suggestions" 30)
+        [void](WaitFor $process "ActiveTask" 30)
         Capture $process "artifacts/ui-v3-today-$name.png"
         Invoke (WaitFor $process "NavBoard" 30)
-        $box = WaitFor $process "BoardQuickAdd" 30
         foreach ($column in "todo", "doing", "review", "done") { [void](WaitFor $process "Lane_$column" 30) }
         if ($theme -eq 1) {
+            Invoke (WaitFor $process "CommandButton" 30)
+            $box = WaitFor $process "PaletteSearch" 30
             $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("Vérifier les commissions de septembre")
-            Invoke (WaitFor $process "BoardAdd" 30)
+            [void](WaitFor $process "PaletteCreateTask" 10)
+            $box.SetFocus()
+            [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
             Start-Sleep -Seconds 2
             if (!(Test-Path $tasks)) { throw "Task board was not saved locally." }
             if ((Get-Content $tasks -Raw -Encoding UTF8) -match "commissions de septembre") { throw "tasks.json is stored in clear text." }
@@ -87,7 +90,12 @@ foreach ($theme in 1, 0) {
         }
         Capture $process "artifacts/ui-v3-routines-$name.png"
         Invoke (WaitFor $process "NavToday" 30)
-        Invoke (WaitFor $process "DayRescue" 30)
+        Invoke (WaitFor $process "CommandButton" 30)
+        $search = WaitFor $process "PaletteSearch" 30
+        $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("déraille")
+        (WaitFor $process "PaletteRescue" 30).GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+        $search.SetFocus()
+        [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
         [void](WaitFor $process "RescuePlan" 30)
         [void](WaitFor $process "RescueApply" 30)
         Capture $process "artifacts/ui-v3-rescue-$name.png"

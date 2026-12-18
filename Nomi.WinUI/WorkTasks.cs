@@ -182,11 +182,13 @@ public sealed class TaskBoard
         .ThenBy(task => task.Order)
         .ToArray();
 
-    public static int Remaining(WorkTask task, DateTimeOffset now)
+    public static int Remaining(WorkTask task, DateTimeOffset now) => (int)Math.Ceiling(RemainingExact(task, now));
+
+    public static double RemainingExact(WorkTask task, DateTimeOffset now)
     {
         var steps = task.Steps.Where(step => !step.Done && step.Minutes > 0).Sum(step => step.Minutes);
         var left = task.Estimate - task.Spent(now) / 60;
-        return (int)Math.Ceiling(Math.Max(steps > 0 && task.Steps.Any(step => step.Done) ? steps : left, 0));
+        return Math.Max(steps > 0 && task.Steps.Any(step => step.Done) ? steps : left, 0);
     }
 
     public IReadOnlyList<Suggestion> Suggestions(DateTimeOffset now)
