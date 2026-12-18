@@ -27,6 +27,13 @@ public sealed partial class MainWindow
         nomiResources.Host = host;
         stack.Children.Add(host);
         stack.Children.Add(HardwareCard());
+        if (!historyShown || tier.Name != Tokens.Wide.Name)
+        {
+            var history = Chip(historyShown ? T("nomiHideHistory") : T("nomiShowHistory"), "NomiGhost", "", "NomiHistoryToggle");
+            history.HorizontalAlignment = HorizontalAlignment.Center;
+            history.Click += (_, _) => { historyShown = !historyShown; BuildNomi(); };
+            stack.Children.Add(history);
+        }
         stack.HorizontalAlignment = HorizontalAlignment.Center;
         return new ScrollViewer { Content = stack, HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalContentAlignment = VerticalAlignment.Center };
     }
