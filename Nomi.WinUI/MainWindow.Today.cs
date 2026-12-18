@@ -75,7 +75,9 @@ public sealed partial class MainWindow
             {
                 from = now.AddSeconds(-task.Spent(now));
                 if (from < date) from = date;
-                var resume = Clear(now, TaskBoard.RemainingExact(task, now) * ratio);
+                var exact = TaskBoard.RemainingExact(task, now);
+                minutes = exact > 0 ? exact * ratio : 10;
+                var resume = Clear(now, minutes);
                 if (resume > now)
                 {
                     list.Add(new(from, now, task.Title, "task", task));
