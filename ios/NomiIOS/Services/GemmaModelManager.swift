@@ -17,8 +17,8 @@ struct GemmaModelDescriptor: Identifiable, Hashable, Sendable {
         subtitle: "Recommandé pour iPhone — équilibre mémoire/qualité",
         fileName: "gemma-4-E2B-it.litertlm",
         downloadURL: URL(string: "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm")!,
-        expectedBytes: 2_588_147_712,
-        expectedSHA256: "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
+        expectedBytes: 2_481_831_936,
+        expectedSHA256: "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415"
     )
 
     static let e4b = GemmaModelDescriptor(
@@ -27,8 +27,8 @@ struct GemmaModelDescriptor: Identifiable, Hashable, Sendable {
         subtitle: "Meilleure qualité, réservé aux appareils récents avec mémoire suffisante",
         fileName: "gemma-4-E4B-it.litertlm",
         downloadURL: URL(string: "https://huggingface.co/litert-community/gemma-4-E4B-it-litert-lm/resolve/main/gemma-4-E4B-it.litertlm")!,
-        expectedBytes: 3_659_530_240,
-        expectedSHA256: "0b2a8980ce155fd97673d8e820b4d29d9c7d99b8fa6806f425d969b145bd52e0"
+        expectedBytes: 3_486_040_064,
+        expectedSHA256: "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d"
     )
 
     static let all: [GemmaModelDescriptor] = [.e2b, .e4b]
