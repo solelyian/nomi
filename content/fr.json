@@ -1088,7 +1088,8 @@
     "focusOf": "de Focus",
     "visionGet": "Télécharger {0}",
     "callOthers": "Autres fenêtres",
-    "visionGetting": "Téléchargement… {0}"
+    "visionGetting": "Téléchargement… {0}",
+    "sharedLive": "En direct"
   },
   "actions": [
     {

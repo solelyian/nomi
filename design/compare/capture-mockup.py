@@ -27,6 +27,9 @@ async def main():
                 for view in VIEWS:
                     base, _, state = view.partition("-")
                     await page.evaluate(f"document.querySelector('[data-grp=\"view\"] [data-v=\"{base}\"]').click()")
+                    if state == "call":
+                        await page.evaluate("document.getElementById('callMain').click()")
+                        await page.wait_for_timeout(6000)
                     if state == "need":
                         await page.evaluate("(() => { const toggle = document.getElementById('toggleModel'); if (toggle.getAttribute('aria-pressed') !== 'true') toggle.click(); })()")
                     await page.wait_for_timeout(3600 if view == "nomi" else 1200)
@@ -43,6 +46,8 @@ async def main():
                     else:
                         raise SystemExit(f"{size}-{theme}-{view}: window is {box}")
                     await page.locator(".win").screenshot(path=str(OUT / f"{size}-{theme}-{view}.png"))
+                    if state == "call":
+                        await page.evaluate("endCall(); document.querySelectorAll('.toast').forEach(toast => toast.remove())")
         await page.close()
 
 asyncio.run(main())

@@ -1088,7 +1088,8 @@
     "focusOf": "专注",
     "visionGet": "下载 {0}",
     "callOthers": "其他窗口",
-    "visionGetting": "正在下载… {0}"
+    "visionGetting": "正在下载… {0}",
+    "sharedLive": "实时"
   },
   "actions": [
     {

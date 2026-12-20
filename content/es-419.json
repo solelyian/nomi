@@ -1088,7 +1088,8 @@
     "focusOf": "de concentración",
     "visionGet": "Descargar {0}",
     "callOthers": "Otras ventanas",
-    "visionGetting": "Descargando… {0}"
+    "visionGetting": "Descargando… {0}",
+    "sharedLive": "En directo"
   },
   "actions": [
     {

@@ -1088,7 +1088,8 @@
     "focusOf": "の集中",
     "visionGet": "{0} をダウンロード",
     "callOthers": "ほかのウィンドウ",
-    "visionGetting": "ダウンロード中… {0}"
+    "visionGetting": "ダウンロード中… {0}",
+    "sharedLive": "ライブ"
   },
   "actions": [
     {

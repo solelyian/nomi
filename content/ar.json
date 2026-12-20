@@ -1088,7 +1088,8 @@
     "focusOf": "من التركيز",
     "visionGet": "تنزيل {0}",
     "callOthers": "نوافذ أخرى",
-    "visionGetting": "جارٍ التنزيل… {0}"
+    "visionGetting": "جارٍ التنزيل… {0}",
+    "sharedLive": "مباشر"
   },
   "actions": [
     {

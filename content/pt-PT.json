@@ -1088,7 +1088,8 @@
     "focusOf": "de foco",
     "visionGet": "Transferir {0}",
     "callOthers": "Outras janelas",
-    "visionGetting": "A transferir… {0}"
+    "visionGetting": "A transferir… {0}",
+    "sharedLive": "Em direto"
   },
   "actions": [
     {

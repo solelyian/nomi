@@ -1088,7 +1088,8 @@
     "focusOf": "Fokus",
     "visionGet": "{0} herunterladen",
     "callOthers": "Andere Fenster",
-    "visionGetting": "Wird heruntergeladen… {0}"
+    "visionGetting": "Wird heruntergeladen… {0}",
+    "sharedLive": "Live"
   },
   "actions": [
     {

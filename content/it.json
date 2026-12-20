@@ -1088,7 +1088,8 @@
     "focusOf": "di focus",
     "visionGet": "Scarica {0}",
     "callOthers": "Altre finestre",
-    "visionGetting": "Download in corso… {0}"
+    "visionGetting": "Download in corso… {0}",
+    "sharedLive": "In diretta"
   },
   "actions": [
     {

@@ -1088,7 +1088,8 @@
     "focusOf": "집중",
     "visionGet": "{0} 다운로드",
     "callOthers": "다른 창",
-    "visionGetting": "다운로드 중… {0}"
+    "visionGetting": "다운로드 중… {0}",
+    "sharedLive": "실시간"
   },
   "actions": [
     {

@@ -1088,7 +1088,8 @@
     "focusOf": "de foco",
     "visionGet": "Baixar {0}",
     "callOthers": "Outras janelas",
-    "visionGetting": "Baixando… {0}"
+    "visionGetting": "Baixando… {0}",
+    "sharedLive": "Ao vivo"
   },
   "actions": [
     {

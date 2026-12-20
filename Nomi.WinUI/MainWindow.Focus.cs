@@ -59,7 +59,7 @@ public sealed partial class MainWindow
             focusScreen = "pre";
             FocusBody.Children.Add(PreCallView());
         }
-        FocusBody.Padding = focusScreen == "pre" ? new Microsoft.UI.Xaml.Thickness(0) : new Microsoft.UI.Xaml.Thickness(4, 0, 4, 10);
+        FocusBody.Padding = focusScreen is "pre" or "call" ? new Microsoft.UI.Xaml.Thickness(0) : new Microsoft.UI.Xaml.Thickness(4, 0, 4, 10);
         Reveal(FocusBody.Children[0], 10);
     }
 
@@ -167,11 +167,11 @@ public sealed partial class MainWindow
         FocusPill.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
         FocusPillDot.Fill = Palette(focusState == "paused" ? "NomiInk3" : "NomiAccent");
         var label = focusState == "paused" ? T("focusPaused") : T("focusLive");
-        var elapsed = Clock((DateTimeOffset.Now - focusStarted).TotalSeconds);
+        var elapsed = Clock((Now - focusStarted).TotalSeconds);
         FocusPillText.Text = $"{label} · {elapsed}";
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FocusPill, $"{label}, {call?.Window}");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(FocusPill, "FocusPill");
-        if (callClock is not null) callClock.Text = elapsed;
+        UpdateRing();
         UpdateMini();
     }
 

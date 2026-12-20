@@ -1088,7 +1088,8 @@
     "focusOf": "fokus",
     "visionGet": "Last ned {0}",
     "callOthers": "Andre vinduer",
-    "visionGetting": "Laster ned… {0}"
+    "visionGetting": "Laster ned… {0}",
+    "sharedLive": "Direkte"
   },
   "actions": [
     {

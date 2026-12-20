@@ -27,12 +27,7 @@ public sealed partial class MainWindow
     {
         if (!focusListed) LoadWindows();
         if (focusWindow is null && focusChoices.Count > 0) focusWindow = focusChoices[0];
-        var grid = new Grid { ColumnSpacing = tier.Gap, RowSpacing = tier.Gap, Height = PreHeight() };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(tier.Name == Tokens.Compact.Name ? 300 : 340) });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var grid = FocusGrid();
         if (!preSized)
         {
             preSized = true;
@@ -56,7 +51,18 @@ public sealed partial class MainWindow
         return grid;
     }
 
-    private Grid FocusHead()
+    private Grid FocusGrid()
+    {
+        var grid = new Grid { ColumnSpacing = tier.Gap, RowSpacing = tier.Gap, Height = PreHeight() };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(tier.Name == Tokens.Compact.Name ? 300 : 340) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        return grid;
+    }
+
+    private Grid FocusHead(bool live = false)
     {
         var head = new Grid { ColumnSpacing = 16 };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -72,8 +78,15 @@ public sealed partial class MainWindow
         titles.Children.Add(sub);
         head.Children.Add(titles);
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Bottom };
-        tools.Children.Add(HeadTool(T("focusChange"), "FocusChoose", WindowTiles(), 660));
-        tools.Children.Add(HeadTool(T("callOptions"), "CallOptionsOpen", OptionsView(), 600));
+        if (live)
+        {
+            foreach (var tool in CallTools()) tools.Children.Add(tool);
+        }
+        else
+        {
+            tools.Children.Add(HeadTool(T("focusChange"), "FocusChoose", WindowTiles(), 660));
+            tools.Children.Add(HeadTool(T("callOptions"), "CallOptionsOpen", OptionsView(), 600));
+        }
         Grid.SetColumn(tools, 1);
         head.Children.Add(tools);
         return head;
@@ -179,18 +192,18 @@ public sealed partial class MainWindow
         grid.Children.Add(ring);
 
         var lines = new StackPanel { Spacing = 8 };
-        lines.Children.Add(CallLine(T("callListensIntro"), tier.Label, "NomiInk2"));
-        if (focusWindow is null) lines.Children.Add(CallLine(T(focusChoices.Count == 0 ? "focusNoWindows" : "focusChooseHelp"), tier.Label, "NomiInk3"));
+        lines.Children.Add(CardLine(T("callListensIntro"), tier.Label, "NomiInk2"));
+        if (focusWindow is null) lines.Children.Add(CardLine(T(focusChoices.Count == 0 ? "focusNoWindows" : "focusChooseHelp"), tier.Label, "NomiInk3"));
         if (speechPreparation is not null)
         {
             var status = speechProgress.Stage == "model-downloading" ? Readable.Fraction(speechProgress.Fraction, language) : Label(speechProgress.Stage);
-            var speaking = CallLine($"{speech.Model} · {status}", tier.Label, "NomiInk3");
+            var speaking = CardLine($"{speech.Model} · {status}", tier.Label, "NomiInk3");
             AutomationProperties.SetLiveSetting(speaking, AutomationLiveSetting.Polite);
             lines.Children.Add(speaking);
         }
         if (focusMessage.Length > 0)
         {
-            var message = CallLine(focusMessage, tier.Label, "NomiAccent");
+            var message = CardLine(focusMessage, tier.Label, "NomiAccent");
             AutomationProperties.SetAutomationId(message, "FocusMessage");
             AutomationProperties.SetLiveSetting(message, AutomationLiveSetting.Polite);
             lines.Children.Add(message);
@@ -208,14 +221,7 @@ public sealed partial class MainWindow
         action.HorizontalAlignment = HorizontalAlignment.Stretch;
         Grid.SetRow(action, 4);
         grid.Children.Add(action);
-        var card = new Border
-        {
-            Background = Palette("NomiGlassStrong"), BorderBrush = Palette("NomiGlassEdge"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(20), Padding = new Thickness(18), Child = grid,
-            Shadow = (Shadow)Application.Current.Resources["NomiShadow"], Translation = new System.Numerics.Vector3(0, 0, 14)
-        };
-        Mark(card, "FocusCall", T("callWith"));
-        return card;
+        return CallGlass(grid);
     }
 
     private FrameworkElement CallAction(bool preparing)
@@ -253,7 +259,7 @@ public sealed partial class MainWindow
         return button;
     }
 
-    private TextBlock CallLine(string value, double size, string ink)
+    private TextBlock CardLine(string value, double size, string ink)
     {
         var line = Text(value, size, ink);
         line.TextWrapping = TextWrapping.WrapWholeWords;
@@ -261,11 +267,19 @@ public sealed partial class MainWindow
         return line;
     }
 
-    private Grid FocusRing()
+    private const double RingDash = Math.PI * 20;
+
+    private Grid FocusRing(bool live = false)
     {
         var ring = new Grid { Width = 132, Height = 132, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
         ring.Children.Add(new Ellipse { Stroke = Palette("NomiLine"), StrokeThickness = 6, Margin = new Thickness(3) });
-        ring.Children.Add(new Ellipse { Stroke = Palette("NomiAccent"), StrokeThickness = 6, Margin = new Thickness(3) });
+        var arc = new Ellipse
+        {
+            Stroke = Palette("NomiAccent"), StrokeThickness = 6, Margin = new Thickness(3), StrokeDashCap = PenLineCap.Round,
+            StrokeDashArray = new DoubleCollection { RingDash, RingDash },
+            RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5), RenderTransform = new RotateTransform { Angle = -90 }
+        };
+        ring.Children.Add(arc);
         var center = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
         var time = Text($"{FocusMinutes:00}:00", 24);
         time.FontFamily = Mono;
@@ -277,24 +291,39 @@ public sealed partial class MainWindow
         center.Children.Add(of);
         ring.Children.Add(center);
         AutomationProperties.SetAccessibilityView(ring, AccessibilityView.Raw);
+        if (live)
+        {
+            callArc = arc;
+            callClock = time;
+            UpdateRing();
+        }
         return ring;
+    }
+
+    // The ring counts down the focus time of the call; past it, the clock shows the overtime.
+    private void UpdateRing()
+    {
+        if (callClock is null || callArc is null) return;
+        var left = FocusMinutes * 60 - (Now - focusStarted).TotalSeconds;
+        callClock.Text = left >= 0 ? Clock(left) : $"+{Clock(-left)}";
+        callArc.StrokeDashOffset = RingDash * (1 - Math.Clamp(left / (FocusMinutes * 60), 0, 1));
     }
 
     private Border NeedView(bool preparing)
     {
         var stack = new StackPanel { Spacing = 4 };
-        var said = CallLine(string.Format(T("visionNeed"), VisionName), 12, "NomiInk2");
+        var said = CardLine(string.Format(T("visionNeed"), VisionName), 12, "NomiInk2");
         stack.Children.Add(said);
         var state = said;
         if (preparing)
         {
             var status = visionProgress.Stage == "model-downloading" ? $"{T("engineDownloading")} · {Readable.Fraction(visionProgress.Fraction, language)}" : T("engineBusy");
-            state = CallLine(status, 12, "NomiInk3");
+            state = CardLine(status, 12, "NomiInk3");
             stack.Children.Add(state);
         }
         else if (visionProgress.Stage is not ("vision-idle" or "local-model-ready" or "model-downloading"))
         {
-            state = CallLine(Label(visionProgress.Stage), 12, "NomiAccent");
+            state = CardLine(Label(visionProgress.Stage), 12, "NomiAccent");
             stack.Children.Add(state);
         }
         AutomationProperties.SetAutomationId(state, "VisionStatus");
@@ -343,6 +372,11 @@ public sealed partial class MainWindow
             AutomationProperties.SetAutomationId(card, id);
             card.Click += (_, _) =>
             {
+                if (call is not null)
+                {
+                    ChangeWindow(choice);
+                    return;
+                }
                 focusWindow = choice;
                 focusMessage = "";
                 BuildFocus();

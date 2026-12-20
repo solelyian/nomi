@@ -1088,7 +1088,8 @@
     "focusOf": "of focus",
     "visionGet": "Download {0}",
     "callOthers": "Other windows",
-    "visionGetting": "Downloading… {0}"
+    "visionGetting": "Downloading… {0}",
+    "sharedLive": "Live"
   },
   "actions": [
     {

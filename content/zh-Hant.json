@@ -1088,7 +1088,8 @@
     "focusOf": "專注",
     "visionGet": "下載 {0}",
     "callOthers": "其他視窗",
-    "visionGetting": "正在下載… {0}"
+    "visionGetting": "正在下載… {0}",
+    "sharedLive": "即時"
   },
   "actions": [
     {

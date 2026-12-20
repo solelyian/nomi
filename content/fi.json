@@ -1088,7 +1088,8 @@
     "focusOf": "keskittymistä",
     "visionGet": "Lataa {0}",
     "callOthers": "Muut ikkunat",
-    "visionGetting": "Ladataan… {0}"
+    "visionGetting": "Ladataan… {0}",
+    "sharedLive": "Livenä"
   },
   "actions": [
     {

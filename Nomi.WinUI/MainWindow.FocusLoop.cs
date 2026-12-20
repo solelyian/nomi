@@ -123,11 +123,11 @@ public sealed partial class MainWindow
         if (callPreview is null || callPreview.PixelWidth != small.Width || callPreview.PixelHeight != small.Height)
         {
             callPreview = new WriteableBitmap(small.Width, small.Height);
-            if (previewImage is not null) previewImage.Source = callPreview;
+            if (previewImage is not null) previewImage.ImageSource = callPreview;
         }
         using (var stream = callPreview.PixelBuffer.AsStream()) stream.Write(small.Pixels, 0, small.Pixels.Length);
         callPreview.Invalidate();
-        if (previewImage is not null && previewImage.Source != callPreview) previewImage.Source = callPreview;
+        if (previewImage is not null && previewImage.ImageSource != callPreview) previewImage.ImageSource = callPreview;
         if (previewWaiting is not null) previewWaiting.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
     }
 
