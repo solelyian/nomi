@@ -1080,7 +1080,15 @@
     "boardCount": "카드 {0}개",
     "cardDone": "완료",
     "cardTomorrow": "내일",
-    "cardFollowUp": "{0} 재확인"
+    "cardFollowUp": "{0} 재확인",
+    "focusSub": "Nomi는 공유한 창만 봅니다. 아무것도 이 컴퓨터 밖으로 나가지 않습니다.",
+    "callWith": "Nomi와 통화",
+    "callListensIntro": "Nomi는 통화가 시작되면 바로 듣습니다. 말하거나 아래 막대에 입력하세요.",
+    "visionNeed": "이 컴퓨터에 아직 {0}이(가) 없습니다. 없으면 Nomi가 화면을 볼 수 없습니다.",
+    "focusOf": "집중",
+    "visionGet": "{0} 다운로드",
+    "callOthers": "다른 창",
+    "visionGetting": "다운로드 중… {0}"
   },
   "actions": [
     {

@@ -1080,7 +1080,15 @@
     "boardCount": "{0} 张卡片",
     "cardDone": "已完成",
     "cardTomorrow": "明天",
-    "cardFollowUp": "{0}跟进"
+    "cardFollowUp": "{0}跟进",
+    "focusSub": "Nomi 只查看你共享的窗口。任何内容都不会离开这台电脑。",
+    "callWith": "与 Nomi 通话",
+    "callListensIntro": "通话一开始 Nomi 就在听。你可以说话，或在底部栏输入。",
+    "visionNeed": "这台电脑上还没有 {0}：没有它，Nomi 无法看到屏幕。",
+    "focusOf": "专注",
+    "visionGet": "下载 {0}",
+    "callOthers": "其他窗口",
+    "visionGetting": "正在下载… {0}"
   },
   "actions": [
     {

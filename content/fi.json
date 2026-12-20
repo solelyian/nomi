@@ -1080,7 +1080,15 @@
     "boardCount": "{0} korttia",
     "cardDone": "valmis",
     "cardTomorrow": "huomenna",
-    "cardFollowUp": "muistutus {0}"
+    "cardFollowUp": "muistutus {0}",
+    "focusSub": "Nomi katsoo vain jakamaasi ikkunaa. Mikään ei lähde tältä tietokoneelta.",
+    "callWith": "Puhelu Nomin kanssa",
+    "callListensIntro": "Nomi kuuntelee puhelun alusta asti. Puhu tai kirjoita alapalkkiin.",
+    "visionNeed": "{0} ei ole vielä tällä tietokoneella: ilman sitä Nomi ei näe näyttöä.",
+    "focusOf": "keskittymistä",
+    "visionGet": "Lataa {0}",
+    "callOthers": "Muut ikkunat",
+    "visionGetting": "Ladataan… {0}"
   },
   "actions": [
     {

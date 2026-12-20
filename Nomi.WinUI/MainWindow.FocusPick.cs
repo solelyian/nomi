@@ -114,7 +114,7 @@ public sealed partial class MainWindow
             try
             {
                 var frame = WindowCapture.Capture(choice.Handle);
-                var small = frame.Fit(360);
+                var small = frame.Fit(960);
                 if (small != frame) Array.Clear(frame.Pixels);
                 return (choice.Handle, Frame: (ScreenFrame?)small);
             }
@@ -157,48 +157,5 @@ public sealed partial class MainWindow
             });
         }
         return new Border { Height = 96, CornerRadius = new CornerRadius(Tokens.RadiusField), Background = Palette(sheet ? "NomiSageSoft" : "NomiSurface"), Child = lines };
-    }
-
-    private Border VisionCard()
-    {
-        var stack = new StackPanel { Spacing = 8 };
-        var row = new Grid { ColumnSpacing = 12 };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var preparing = visionPreparation is not null;
-        var info = new StackPanel { Spacing = 2 };
-        var name = Text(T("visionTitle"), tier.Body);
-        name.FontWeight = FontWeights.SemiBold;
-        info.Children.Add(name);
-        var status = visionProgress.Stage == "model-downloading" ? $"{T("engineDownloading")} · {Readable.Fraction(visionProgress.Fraction, language)}"
-            : preparing ? T("engineBusy")
-            : string.Format(T("visionMissing"), Gigabytes(vision.Bytes));
-        var state = Text($"{vision.Model} · {status}", tier.Small, "NomiInk3");
-        AutomationProperties.SetAutomationId(state, "VisionStatus");
-        AutomationProperties.SetLiveSetting(state, AutomationLiveSetting.Polite);
-        info.Children.Add(state);
-        row.Children.Add(info);
-        var action = preparing ? Chip(T("stop"), "NomiGhost", null, "VisionCancel") : Chip(T("visionDownload"), "NomiChip", "\uE896", "VisionDownload");
-        action.VerticalAlignment = VerticalAlignment.Center;
-        action.Click += async (_, _) =>
-        {
-            if (visionPreparation is not null) visionPreparation.Cancel();
-            else await PrepareVision(true);
-        };
-        Grid.SetColumn(action, 1);
-        row.Children.Add(action);
-        stack.Children.Add(row);
-        if (preparing)
-        {
-            var bar = new ProgressBar { IsIndeterminate = visionProgress.Stage != "model-downloading", Value = visionProgress.Fraction * 100, Height = 4, MinHeight = 4 };
-            AutomationProperties.SetName(bar, T("visionTitle"));
-            stack.Children.Add(bar);
-        }
-        else if (visionProgress.Stage is not ("vision-idle" or "local-model-ready" or "model-downloading"))
-            stack.Children.Add(Text(Label(visionProgress.Stage), tier.Small, "NomiAccent"));
-        stack.Children.Add(Text(T("visionNote"), tier.Small, "NomiInk3"));
-        var card = Glass(stack, 16);
-        Mark(card, "VisionCard", T("visionTitle"));
-        return card;
     }
 }

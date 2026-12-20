@@ -230,7 +230,7 @@
     "callReadyLocal": "local",
     "callOptions": "Réglages de l’appel",
     "callPrivacy": "Seule la fenêtre choisie est capturée, en mémoire, et analysée sur ce PC. Les images sont effacées au fur et à mesure : rien n’est enregistré ni envoyé. Les aperçus des fenêtres restent en mémoire et ne sont pas analysés.",
-    "callStart": "Démarrer l’appel",
+    "callStart": "Commencer l’appel",
     "callMicOption": "Parler à Nomi au micro",
     "callMicNote": "Votre voix est transcrite sur ce PC par Whisper.",
     "callSpeechDownload": "Télécharger la reconnaissance vocale ({0} Go)",
@@ -1080,7 +1080,15 @@
     "boardCount": "{0} cartes",
     "cardDone": "fait",
     "cardTomorrow": "demain",
-    "cardFollowUp": "relance {0}"
+    "cardFollowUp": "relance {0}",
+    "focusSub": "Nomi regarde la fenêtre que vous partagez, et seulement elle. Rien ne quitte cet ordinateur.",
+    "callWith": "Appel avec Nomi",
+    "callListensIntro": "Nomi vous écoute dès le début de l’appel. Parlez, ou écrivez dans la barre du bas.",
+    "visionNeed": "{0} n’est pas encore sur cet ordinateur : sans lui, Nomi ne peut pas voir l’écran.",
+    "focusOf": "de Focus",
+    "visionGet": "Télécharger {0}",
+    "callOthers": "Autres fenêtres",
+    "visionGetting": "Téléchargement… {0}"
   },
   "actions": [
     {

@@ -1080,7 +1080,15 @@
     "boardCount": "{0} Karten",
     "cardDone": "erledigt",
     "cardTomorrow": "morgen",
-    "cardFollowUp": "nachfassen {0}"
+    "cardFollowUp": "nachfassen {0}",
+    "focusSub": "Nomi sieht nur das Fenster, das Sie teilen. Nichts verlässt diesen Computer.",
+    "callWith": "Anruf mit Nomi",
+    "callListensIntro": "Nomi hört ab Beginn des Anrufs zu. Sprechen Sie oder schreiben Sie in die Leiste unten.",
+    "visionNeed": "{0} ist noch nicht auf diesem Computer: Ohne das Modell kann Nomi den Bildschirm nicht sehen.",
+    "focusOf": "Fokus",
+    "visionGet": "{0} herunterladen",
+    "callOthers": "Andere Fenster",
+    "visionGetting": "Wird heruntergeladen… {0}"
   },
   "actions": [
     {

@@ -47,6 +47,9 @@ public sealed partial class MainWindow
     private void BuildFocus()
     {
         FocusBody.Children.Clear();
+        preGrid = null;
+        focusFlyout?.Hide();
+        focusFlyout = null;
         ForgetCallView();
         SetupCallKeys();
         if (focusScreen == "call" && call is not null) FocusBody.Children.Add(CallView());
@@ -56,6 +59,7 @@ public sealed partial class MainWindow
             focusScreen = "pre";
             FocusBody.Children.Add(PreCallView());
         }
+        FocusBody.Padding = focusScreen == "pre" ? new Microsoft.UI.Xaml.Thickness(0) : new Microsoft.UI.Xaml.Thickness(4, 0, 4, 10);
         Reveal(FocusBody.Children[0], 10);
     }
 

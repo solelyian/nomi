@@ -1080,7 +1080,15 @@
     "boardCount": "{0} kort",
     "cardDone": "ferdig",
     "cardTomorrow": "i morgen",
-    "cardFollowUp": "purring {0}"
+    "cardFollowUp": "purring {0}",
+    "focusSub": "Nomi ser bare på vinduet du deler. Ingenting forlater denne datamaskinen.",
+    "callWith": "Samtale med Nomi",
+    "callListensIntro": "Nomi lytter fra starten av samtalen. Snakk, eller skriv i feltet nederst.",
+    "visionNeed": "{0} er ikke på denne datamaskinen ennå: uten den kan ikke Nomi se skjermen.",
+    "focusOf": "fokus",
+    "visionGet": "Last ned {0}",
+    "callOthers": "Andre vinduer",
+    "visionGetting": "Laster ned… {0}"
   },
   "actions": [
     {
