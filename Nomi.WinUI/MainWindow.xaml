@@ -29,15 +29,8 @@
 
         <!-- Ambient light -->
         <Grid x:Name="Ambient" Grid.RowSpan="2" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">
-            <Ellipse x:Name="HaloWarm" HorizontalAlignment="Left" VerticalAlignment="Top">
-                <Ellipse.Fill>
-                    <RadialGradientBrush>
-                        <GradientStop Color="{ThemeResource NomiHaloWarm}" Offset="0" />
-                        <GradientStop Color="{ThemeResource NomiHaloClear}" Offset="1" />
-                    </RadialGradientBrush>
-                </Ellipse.Fill>
-            </Ellipse>
-            <Ellipse x:Name="HaloLow" HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <Grid x:Name="HaloWarm" HorizontalAlignment="Left" VerticalAlignment="Top" />
+            <Grid x:Name="HaloLow" HorizontalAlignment="Left" VerticalAlignment="Top" />
         </Grid>
 
         <!-- Title bar -->
