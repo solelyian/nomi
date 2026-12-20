@@ -70,6 +70,12 @@ public sealed partial class MainWindow
         var index = openThread.Items.IndexOf(answer);
         var question = openThread.Items.Take(Math.Max(0, index)).LastOrDefault(item => item.Role == "user");
         if (question is null) return;
+        if (!inference.Ready && !inference.HasModel)
+        {
+            resourcesLater = false;
+            BuildNomi();
+            return;
+        }
         openThread.Items.Remove(answer);
         threads.Save();
         await SendNomi(question.Text, question);
