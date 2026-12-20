@@ -68,7 +68,7 @@ public sealed partial class MainWindow
         ShowToast(T("copied"), null, null);
     }
 
-    private MenuFlyout AnswerMenu(ChatEntry entry)
+    private MenuFlyout AnswerMenu(ChatEntry entry, FrameworkElement target)
     {
         var menu = new MenuFlyout();
         var copy = new MenuFlyoutItem { Text = T("nomiCopy"), Icon = new FontIcon { Glyph = "\uE8C8" } };
@@ -77,6 +77,9 @@ public sealed partial class MainWindow
         again.Click += async (_, _) => await Regenerate(entry);
         menu.Items.Add(copy);
         menu.Items.Add(again);
+        var details = new MenuFlyoutItem { Text = T("nomiDetails"), Icon = new FontIcon { Glyph = "" } };
+        details.Click += (_, _) => new Flyout { Content = DetailsView(entry) }.ShowAt(target);
+        menu.Items.Add(details);
         return menu;
     }
 

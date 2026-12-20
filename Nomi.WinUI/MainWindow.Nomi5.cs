@@ -131,7 +131,7 @@ public sealed partial class MainWindow
         {
             answer.IsTabStop = true;
             answer.UseSystemFocusVisuals = true;
-            answer.ContextFlyout = AnswerMenu(entry);
+            answer.ContextFlyout = AnswerMenu(entry, answer);
         }
         return answer;
     }
