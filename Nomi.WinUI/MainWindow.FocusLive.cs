@@ -68,7 +68,7 @@ public sealed partial class MainWindow
         var dots = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
         for (var dot = 0; dot < 3; dot++) dots.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = Palette("NomiLineStrong") });
         bar.Children.Add(dots);
-        var title = Text(call!.Window, 12, "NomiInk3");
+        var title = Text(focusWindow is { Handle: var handle, Title: var name } && handle != IntPtr.Zero ? name : call!.Window, 12, "NomiInk3");
         title.Margin = new Thickness(4, 0, 0, 0);
         title.MaxLines = 1;
         title.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -88,7 +88,7 @@ public sealed partial class MainWindow
         var body = new Grid();
         previewImage = new ImageBrush { ImageSource = callPreview, Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top, Opacity = paused ? 0.3 : 1 };
         var picture = new Border { CornerRadius = new CornerRadius(0, 0, 15, 15), Background = previewImage };
-        AutomationProperties.SetName(picture, string.Format(T("callPreviewName"), call.Window));
+        AutomationProperties.SetName(picture, string.Format(T("callPreviewName"), call!.Window));
         AutomationProperties.SetAutomationId(picture, "CallPreview");
         body.Children.Add(picture);
         previewWaiting = null;

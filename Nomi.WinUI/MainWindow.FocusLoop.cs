@@ -46,6 +46,9 @@ public sealed partial class MainWindow
         if (target.Handle == IntPtr.Zero) WindowCapture.Exclude(WindowNative.GetWindowHandle(this), true);
         if (focusTaskId is not null && board.Find(focusTaskId) is { RunningSince: null } linked) board.Start(linked, Now);
         Refresh();
+        DispatcherQueue.TryEnqueue(() => callMicButton?.Focus(Microsoft.UI.Xaml.FocusState.Programmatic));
+        focusLoop = new CancellationTokenSource();
+        _ = RunFocus(focusLoop.Token);
         if (!vision.Ready)
         {
             await PrepareVision(false);
@@ -69,8 +72,6 @@ public sealed partial class MainWindow
         });
         if (callMic) await StartMicrophone();
         if (call is null) return;
-        focusLoop = new CancellationTokenSource();
-        _ = RunFocus(focusLoop.Token);
         CallActivity("listening");
         CallRemark(string.Format(CultureInfo.CurrentCulture, T("callHello"), call.Window), null, null, false);
     }
@@ -110,7 +111,7 @@ public sealed partial class MainWindow
                 if (old is not null) Array.Clear(old.Pixels);
                 ShowPreview(small);
                 if (small != frame) Array.Clear(small.Pixels);
-                if (askRun is null && lookTask is not { IsCompleted: false } && call.ShouldWatch(print, at))
+                if (vision.Ready && askRun is null && lookTask is not { IsCompleted: false } && call.ShouldWatch(print, at))
                     lookTask = Look(Copy(frame), print, at, token);
             }
             while (await timer.WaitForNextTickAsync(token));

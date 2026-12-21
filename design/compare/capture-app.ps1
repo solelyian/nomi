@@ -1,4 +1,4 @@
-﻿param([string]$App = "artifacts/Nomi-win-x64", [string]$Out = "design/compare/app", [string[]]$Sizes = @("1600x900", "1280x800", "1128x752"), [string[]]$Views = @("today", "board", "nomi"), [switch]$Demo)
+﻿param([string]$App = "artifacts/Nomi-win-x64", [string]$Out = "design/compare/app", [string[]]$Sizes = @("1600x900", "1280x800", "1128x752"), [string[]]$Views = @("today", "board", "nomi"), [switch]$Demo, [string]$Browser = "C:\devin\chrome\chrome-win64\chrome.exe")
 $ErrorActionPreference = "Stop"
 $Sizes = $Sizes -split ","
 $Views = $Views -split ","
@@ -68,6 +68,12 @@ if ($Demo) {
     ) | ConvertTo-Json -Depth 6
     Write-NomiFile (Join-Path $folder "conversations.json") $chats $app
 }
+$sharedProfile = Join-Path $env:TEMP "nomi-shared-window"
+if ($Demo -and ($Views -match "^focus") -and (Test-Path $Browser)) {
+    $page = [Uri](Resolve-Path (Join-Path $PSScriptRoot "shared-window.html")).Path
+    Start-Process $Browser -ArgumentList "--kiosk", "--test-type", "--disable-infobars", "--no-first-run", "--no-default-browser-check", "--user-data-dir=$sharedProfile", $page.AbsoluteUri | Out-Null
+    Start-Sleep -Seconds 4
+}
 $personalize = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 foreach ($theme in "light", "dark") {
     Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value ([int]($theme -eq "light")) -Type DWord
@@ -115,3 +121,4 @@ foreach ($theme in "light", "dark") {
     }
     finally { Stop-Process -Id $process.Id -Force }
 }
+Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" | Where-Object { $_.CommandLine -like "*nomi-shared-window*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

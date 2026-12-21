@@ -12,7 +12,8 @@ public sealed partial class MainWindow
     private StackPanel CallControls()
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
-        row.Children.Add(RoundButton(callMic ? "\uE720" : "\uEC54", T("callMic"), callMic, "Ctrl+M", "CallMic", () => _ = ToggleMic()));
+        callMicButton = RoundButton(callMic ? "\uE720" : "\uEC54", T("callMic"), callMic, "Ctrl+M", "CallMic", () => _ = ToggleMic());
+        row.Children.Add(callMicButton);
         var change = RoundButton("\uE7F4", T("callChange"), null, null, "CallChange", null);
         change.Flyout = WindowMenu();
         row.Children.Add(change);
@@ -46,6 +47,8 @@ public sealed partial class MainWindow
         button.Click += (_, _) => click();
         return button;
     }
+
+    private Button? callMicButton;
 
     private Button RoundButton(string glyph, string label, bool? on, string? keys, string automation, Action? click, bool end = false)
     {

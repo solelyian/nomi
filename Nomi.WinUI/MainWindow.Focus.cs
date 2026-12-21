@@ -164,7 +164,7 @@ public sealed partial class MainWindow
             FocusPill.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
             return;
         }
-        FocusPill.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+        FocusPill.Visibility = view == "focus" ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
         FocusPillDot.Fill = Palette(focusState == "paused" ? "NomiInk3" : "NomiAccent");
         var label = focusState == "paused" ? T("focusPaused") : T("focusLive");
         var elapsed = Clock((Now - focusStarted).TotalSeconds);
