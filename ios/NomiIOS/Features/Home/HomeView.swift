@@ -1,6 +1,9 @@
 import SwiftUI
 import NomiCore
 
+/// Écran Aujourd'hui — production, langage « Clairière » validé sur maquette :
+/// lumière filtrant du haut, orbe de présence, carte du moment à lisière dorée,
+/// fil du jour vertical, chiffres mono. Toutes les données sont réelles.
 struct HomeView: View {
     @EnvironmentObject private var state: AppState
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -9,42 +12,34 @@ struct HomeView: View {
     @State private var rescueSummary = ""
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                NomiAmbientBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        header
-                        commandBar
-                            .padding(.top, 14)
-                        if usesWideLayout(width: geometry.size.width) {
-                            HStack(alignment: .top, spacing: 14) {
-                                VStack(alignment: .leading, spacing: 14) {
-                                    nextAction
-                                    trajectorySection
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                VStack(alignment: .leading, spacing: 14) {
-                                    prioritySection
-                                    focusSection
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                            .padding(.top, 18)
-                        } else {
-                            nextAction.padding(.top, 18)
-                            prioritySection.padding(.top, 18)
-                            trajectorySection.padding(.top, 16)
-                            focusSection.padding(.top, 16)
-                        }
-                    }
-                    .frame(maxWidth: usesWideLayout(width: geometry.size.width) ? 1040 : 680, alignment: .leading)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, usesWideLayout(width: geometry.size.width) ? 24 : 18)
-                    .padding(.top, 12)
-                    .nomiBottomContentInset()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                heroCard.padding(.top, 20)
+                statsRow.padding(.top, 18)
+                if !upcomingItems.isEmpty {
+                    ClairiereSectionLabel("Le fil du jour", trailing: Date.now.formatted(date: .omitted, time: .shortened))
+                        .padding(.top, 26)
+                        .padding(.bottom, 10)
+                    dayList
                 }
+                if rankedTasks.count > 1 {
+                    ClairiereSectionLabel("Priorités", trailing: "\(min(3, rankedTasks.count - 1)) autres")
+                        .padding(.top, 26)
+                        .padding(.bottom, 10)
+                    priorityList
+                }
+                focusSection.padding(.top, 22)
+                Spacer(minLength: 20)
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 92)
+        }
+        .scrollIndicators(.hidden)
+        .clairiereScreenBackground()
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            commandInput
         }
         .confirmationDialog("Sauver ma journée ?", isPresented: $showRescueConfirmation, titleVisibility: .visible) {
             Button("Reporter les tâches normales", role: .destructive) {
@@ -56,219 +51,281 @@ struct HomeView: View {
         }
     }
 
-    private func usesWideLayout(width: CGFloat) -> Bool {
-        horizontalSizeClass == .regular && width >= 680
-    }
+    // MARK: — Données
 
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: .now)
-        if hour < 12 { return "Bonjour." }
-        if hour < 18 { return "Bel après-midi." }
-        return "Bonsoir."
+        if hour < 12 { return "Bonjour" }
+        if hour < 18 { return "Bel après-midi" }
+        return "Bonsoir"
     }
 
     private var rankedTasks: [WorkTask] {
         state.openTasks.sorted(by: { $0.priority > $1.priority })
     }
 
-    private var productivitySummary: String {
-        let open: String
+    private var summaryLine: String {
         switch state.openTasks.count {
-        case 0: open = "aucune intention ouverte"
-        case 1: open = "1 intention ouverte"
-        default: open = "\(state.openTasks.count) intentions ouvertes"
+        case 0: return "Aucune intention ouverte — la journée est à vous."
+        case 1: return "1 intention ouverte."
+        default: return "\(state.openTasks.count) intentions ouvertes."
         }
-        let focus: String
-        switch state.focusHistory.count {
-        case 0: focus = "aucun focus terminé"
-        case 1: focus = "1 focus terminé"
-        default: focus = "\(state.focusHistory.count) focus terminés"
-        }
-        return "\(open) · \(focus)"
     }
+
+    private var todayFinishedSessions: [FocusSession] {
+        state.focusHistory.filter { session in
+            guard let endedAt = session.endedAt else { return false }
+            return Calendar.current.isDateInToday(endedAt)
+        }
+    }
+
+    private var focusMinutesToday: Int {
+        let seconds = todayFinishedSessions.reduce(0.0) { total, session in
+            guard let endedAt = session.endedAt else { return total }
+            return total + max(0, endedAt.timeIntervalSince(session.startedAt) - session.pausedSeconds)
+        }
+        return Int(seconds / 60)
+    }
+
+    private struct DayItem: Identifiable {
+        let id = UUID()
+        let start: Date
+        let end: Date
+        let title: String
+        let detail: String
+        let kind: Kind
+        enum Kind { case task, meeting, pause }
+    }
+
+    private var upcomingItems: [DayItem] {
+        let calendar = Calendar.current
+        return state.agenda
+            .filter { calendar.isDateInToday($0.start) }
+            .sorted { $0.start < $1.start }
+            .map { event in
+                DayItem(
+                    start: event.start,
+                    end: event.end,
+                    title: event.title,
+                    detail: event.location ?? "\(event.start.formatted(date: .omitted, time: .shortened)) – \(event.end.formatted(date: .omitted, time: .shortened))",
+                    kind: .meeting
+                )
+            }
+    }
+
+    // MARK: — En-tête
 
     private var header: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                if verticalSizeClass != .compact {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(Date.now.formatted(date: .complete, time: .omitted).uppercased())
-                        .font(.nomi(.caption2, weight: .bold))
-                        .tracking(1.1)
-                        .foregroundStyle(NomiTheme.ink3)
+                        .font(.nomi(.footnote, weight: .bold))
+                        .tracking(1.4)
+                        .foregroundStyle(ClairiereTheme.ink3)
+                    Text(greeting)
+                        .font(.nomi(.largeTitle, weight: .bold))
+                        .tracking(-0.8)
+                        .foregroundStyle(ClairiereTheme.ink)
                 }
-                Text(greeting)
-                    .font(verticalSizeClass == .compact ? .system(.title, design: .serif).weight(.semibold) : .system(.largeTitle, design: .serif).weight(.semibold))
-                    .tracking(-0.8)
-                    .foregroundStyle(NomiTheme.ink)
-                Text(productivitySummary)
-                    .font(.nomi(.caption))
-                    .foregroundStyle(NomiTheme.ink2)
-            }
-            Spacer()
-        }
-    }
-
-    private var commandBar: some View {
-        Button { state.commandPalettePresented = true } label: {
-            HStack(spacing: 9) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(NomiTheme.ink2)
-                Text("Créer, chercher ou demander…")
-                    .font(.nomi(.subheadline))
-                    .foregroundStyle(NomiTheme.ink3)
                 Spacer()
-                Text("⌘K")
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(NomiTheme.ink2)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 3)
-                    .background(NomiTheme.surface2.opacity(0.62), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).stroke(NomiTheme.line.opacity(0.7), lineWidth: 0.7))
+                NomiOrb(size: 34)
             }
-            .padding(.horizontal, 11)
-            .frame(minHeight: 46)
-            .background(NomiTheme.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(NomiTheme.line.opacity(0.88), lineWidth: 0.8))
+            Text(summaryLine)
+                .font(.nomi(.subheadline))
+                .foregroundStyle(ClairiereTheme.ink2)
         }
-        .buttonStyle(.plain)
-        .keyboardShortcut("k", modifiers: [.command])
-        .accessibilityHint("Ouvre la commande universelle")
     }
 
-    private var nextAction: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("PROCHAINE ACTION")
-                .font(.nomi(.caption2, weight: .bold))
-                .tracking(1.0)
-                .foregroundStyle(NomiTheme.accent)
+    // MARK: — Carte du moment
+
+    private var heroCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 7) {
+                Circle().fill(ClairiereTheme.braise).frame(width: 8, height: 8)
+                Text(rankedTasks.isEmpty ? "Rien de prévu" : "Prochaine action")
+                    .font(.nomi(.footnote, weight: .bold))
+                    .tracking(1.2)
+                    .textCase(.uppercase)
+                    .foregroundStyle(ClairiereTheme.braise)
+            }
             if let task = rankedTasks.first {
                 Text(task.title)
-                    .font(.nomi(.subheadline, weight: .semibold))
-                    .foregroundStyle(NomiTheme.ink)
+                    .font(.nomi(.title2, weight: .bold))
+                    .tracking(-0.4)
+                    .foregroundStyle(ClairiereTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
                 Text("Priorité \(task.priority.frenchTitle.lowercased()) · \(task.estimateMinutes.map { "\($0) min" } ?? "durée libre")")
-                    .font(.nomi(.caption))
-                    .foregroundStyle(NomiTheme.ink2)
-                ViewThatFits {
-                    HStack(spacing: 7) {
-                        Button("Démarrer") { state.startFocus(objective: task.title) }
-                            .buttonStyle(.nomiPrimary)
-                        Button("Terminer") { state.moveTask(task, to: .done) }
-                            .buttonStyle(.nomiSecondary)
-                        Button("Sauver") { showRescueConfirmation = true }
-                            .buttonStyle(.nomiSecondary)
+                    .font(.nomi(.subheadline))
+                    .foregroundStyle(ClairiereTheme.ink2)
+                    .padding(.top, 3)
+
+                VStack(spacing: 10) {
+                    Button {
+                        state.startFocus(objective: task.title)
+                    } label: {
+                        Label("Commencer le Focus", systemImage: "play.fill")
+                            .frame(maxWidth: .infinity)
                     }
-                    VStack(alignment: .leading, spacing: 7) {
-                        Button { state.startFocus(objective: task.title) } label: {
-                            Text("Démarrer").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.nomiPrimary)
-                        Button { state.moveTask(task, to: .done) } label: {
-                            Text("Terminer").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.nomiSecondary)
-                        Button { showRescueConfirmation = true } label: {
-                            Text("Sauver").frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.nomiSecondary)
+                    .buttonStyle(.clairierePrimary)
+                    HStack(spacing: 10) {
+                        Button("Terminer") { state.moveTask(task, to: .done) }
+                            .buttonStyle(.clairiereSecondary)
+                        Button("Sauver") { showRescueConfirmation = true }
+                            .buttonStyle(.clairiereGhost)
                     }
                 }
+                .padding(.top, 18)
+
                 if !rescueSummary.isEmpty {
                     Text(rescueSummary)
-                        .font(.nomi(.caption2))
-                        .foregroundStyle(NomiTheme.ink2)
+                        .font(.nomi(.footnote))
+                        .foregroundStyle(ClairiereTheme.ink2)
+                        .padding(.top, 10)
                 }
             } else {
                 Text("Aucune tâche ouverte")
-                    .font(.nomi(.subheadline, weight: .semibold))
+                    .font(.nomi(.title3, weight: .bold))
+                    .foregroundStyle(ClairiereTheme.ink)
+                    .padding(.top, 10)
                 Text("Utilisez la commande ou le tableau pour créer une intention concrète.")
-                    .font(.nomi(.caption))
-                    .foregroundStyle(NomiTheme.ink2)
+                    .font(.nomi(.subheadline))
+                    .foregroundStyle(ClairiereTheme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 3)
             }
         }
+        .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .nomiCard(tint: NomiTheme.accent)
+        .clairiereCard()
+        .overlay(alignment: .top) {
+            LumiereEdge().clipShape(RoundedRectangle(cornerRadius: ClairiereTheme.cardRadius, style: .continuous))
+        }
+        .accessibilityElement(children: .contain)
     }
 
-    private var prioritySection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionHeader("Priorités", detail: "\(min(3, rankedTasks.count)) visibles")
-            VStack(spacing: 0) {
-                ForEach(Array(rankedTasks.prefix(3).enumerated()), id: \.element.id) { index, task in
-                    if index > 0 { Divider().overlay(NomiTheme.line.opacity(0.6)).padding(.leading, 42) }
-                    HomeTaskRow(task: task) {
-                        state.moveTask(task, to: .done)
-                    }
-                }
-                if rankedTasks.isEmpty {
-                    Text("Aucune priorité ouverte.")
-                        .font(.nomi(.caption))
-                        .foregroundStyle(NomiTheme.ink3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                }
-            }
-            .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.7))
+    // MARK: — Chiffres
+
+    private var statsRow: some View {
+        HStack(spacing: 10) {
+            statTile(value: "\(todayFinishedSessions.count)", label: "focus terminés")
+            statTile(value: focusMinutesToday >= 60 ? "\(focusMinutesToday / 60) h \(focusMinutesToday % 60 > 0 ? "\(focusMinutesToday % 60)" : "")" : "\(focusMinutesToday) min", label: "concentré")
+            statTile(value: "\(state.openTasks.count)", label: "à faire", hot: state.openTasks.count > 5)
         }
     }
 
-    private var trajectorySection: some View {
-        let events = state.agenda.filter { $0.end > .now }.sorted { $0.start < $1.start }.prefix(2)
-        return VStack(alignment: .leading, spacing: 6) {
-            sectionHeader("Trajectoire", detail: events.isEmpty ? "aucun événement" : (events.count == 1 ? "1 événement" : "\(events.count) événements"))
-            VStack(spacing: 0) {
-                ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
-                    if index > 0 { Divider().overlay(NomiTheme.line.opacity(0.6)).padding(.leading, 42) }
-                    HStack(spacing: 9) {
-                        Image(systemName: "clock")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(NomiTheme.ink2)
-                            .frame(width: 23, height: 23)
-                            .background(NomiTheme.surface2.opacity(0.55), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(event.title).font(.nomi(.subheadline, weight: .medium)).lineLimit(1)
-                            Text("\(event.start.formatted(date: .omitted, time: .shortened))–\(event.end.formatted(date: .omitted, time: .shortened)) · \(event.location ?? "sans lieu")")
-                                .font(.nomi(.caption2))
-                                .foregroundStyle(NomiTheme.ink3)
-                                .lineLimit(1)
-                        }
-                        Spacer(minLength: 8)
-                        Text(event.start.formatted(date: .omitted, time: .shortened))
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(NomiTheme.ink3)
-                    }
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 40)
+    private func statTile(value: String, label: String, hot: Bool = false) -> some View {
+        VStack(spacing: 3) {
+            Text(value)
+                .font(.nomi(.title3, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(hot ? ClairiereTheme.braise : ClairiereTheme.ink)
+            Text(label)
+                .font(.nomi(.caption))
+                .foregroundStyle(ClairiereTheme.ink3)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 13)
+        .clairiereCard()
+    }
+
+    // MARK: — Fil du jour
+
+    private var dayList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(upcomingItems.enumerated()), id: \.element.id) { index, item in
+                if index > 0 {
+                    Divider().overlay(ClairiereTheme.line).padding(.leading, 84)
                 }
-                if events.isEmpty {
-                    Text("Aucun événement à venir aujourd’hui.")
-                        .font(.nomi(.caption))
-                        .foregroundStyle(NomiTheme.ink3)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                }
+                dayRow(item)
             }
-            .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.7))
+        }
+        .clairiereCard()
+    }
+
+    private func dayState(_ item: DayItem) -> DayRowState {
+        if item.end < .now { return .past }
+        if item.start <= .now && item.end >= .now { return .current }
+        return .upcoming
+    }
+
+    private enum DayRowState { case past, current, upcoming }
+
+    private func dayRow(_ item: DayItem) -> some View {
+        let rowState = dayState(item)
+        return HStack(alignment: .top, spacing: 13) {
+            Text(item.start.formatted(date: .omitted, time: .shortened))
+                .font(.nomi(.footnote))
+                .monospacedDigit()
+                .foregroundStyle(ClairiereTheme.ink3)
+                .frame(width: 46, alignment: .trailing)
+                .padding(.top, 2)
+            RoundedRectangle(cornerRadius: 2)
+                .fill(item.kind == .task ? ClairiereTheme.braise : item.kind == .meeting ? ClairiereTheme.meetInk : ClairiereTheme.mousse)
+                .frame(width: 4)
+                .padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Text(item.title)
+                        .font(.nomi(.subheadline, weight: .semibold))
+                        .foregroundStyle(ClairiereTheme.ink)
+                        .lineLimit(1)
+                    if rowState == .current {
+                        Text("· maintenant")
+                            .font(.nomi(.caption, weight: .bold))
+                            .foregroundStyle(ClairiereTheme.braise)
+                    }
+                }
+                Text(item.detail)
+                    .font(.nomi(.footnote))
+                    .foregroundStyle(ClairiereTheme.ink3)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .opacity(rowState == .past ? 0.5 : 1)
+        .background {
+            if rowState == .current {
+                LinearGradient(colors: [ClairiereTheme.lumiereSoft.opacity(0.22), .clear], startPoint: .leading, endPoint: .trailing)
+            }
         }
     }
+
+    // MARK: — Priorités
+
+    private var priorityList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(rankedTasks.dropFirst().prefix(3).enumerated()), id: \.element.id) { index, task in
+                if index > 0 {
+                    Divider().overlay(ClairiereTheme.line).padding(.leading, 54)
+                }
+                HomeTaskRow(task: task) {
+                    state.moveTask(task, to: .done)
+                }
+            }
+        }
+        .clairiereCard()
+    }
+
+    // MARK: — Focus actif
 
     private var focusSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionHeader("Focus actif", detail: state.focusSession?.status.frenchTitle.uppercased() ?? "INACTIF")
+        VStack(alignment: .leading, spacing: 10) {
+            ClairiereSectionLabel("Focus actif", trailing: state.focusSession?.status.frenchTitle ?? "inactif")
             if let session = state.focusSession {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     HStack(spacing: 13) {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(duration(session, at: context.date))
-                                .font(.system(.title, design: .monospaced).weight(.light))
-                                .tracking(-1.2)
-                                .foregroundStyle(NomiTheme.ink)
+                                .font(.nomi(.title2, weight: .bold))
+                                .monospacedDigit()
+                                .foregroundStyle(ClairiereTheme.ink)
                             Text(session.objective)
-                                .font(.nomi(.caption))
-                                .foregroundStyle(NomiTheme.ink2)
+                                .font(.nomi(.footnote))
+                                .foregroundStyle(ClairiereTheme.ink2)
                                 .lineLimit(1)
                         }
                         Spacer()
@@ -276,42 +333,49 @@ struct HomeView: View {
                             session.status == .running ? state.pauseFocus() : state.resumeFocus()
                         } label: {
                             Image(systemName: session.status == .running ? "pause.fill" : "play.fill")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(NomiTheme.ink)
-                                .frame(width: 38, height: 38)
-                                .background(NomiTheme.surface2.opacity(0.65), in: Circle())
-                                .overlay(Circle().stroke(NomiTheme.line.opacity(0.75), lineWidth: 0.8))
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(ClairiereTheme.ink)
+                                .frame(width: 50, height: 50)
+                                .background(ClairiereTheme.surface2, in: Circle())
+                                .overlay(Circle().stroke(ClairiereTheme.line, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
                     }
-                    .padding(12)
-                    .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.8))
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 14)
+                    .clairiereCard()
                 }
-            } else {
-                Text("Aucun focus actif. Démarrez depuis la prochaine action ou la commande.")
-                    .font(.nomi(.caption))
-                    .foregroundStyle(NomiTheme.ink3)
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(NomiTheme.surface.opacity(0.82), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.68), lineWidth: 0.7))
             }
         }
     }
 
-    private func sectionHeader(_ title: String, detail: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title.uppercased())
-                .font(.nomi(.caption2, weight: .bold))
-                .tracking(1.1)
-                .foregroundStyle(NomiTheme.ink3)
-            Spacer()
-            Text(detail)
-                .font(.caption2.monospaced())
-                .foregroundStyle(NomiTheme.ink3)
+    // MARK: — Commande flottante
+
+    private var commandInput: some View {
+        Button { state.commandPalettePresented = true } label: {
+            HStack(spacing: 11) {
+                Text("Créer, chercher ou demander…")
+                    .font(.nomi(.body))
+                    .foregroundStyle(ClairiereTheme.ink3)
+                Spacer()
+                ZStack {
+                    Circle().fill(ClairiereTheme.braise).frame(width: 40, height: 40)
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.dynamic(light: "FDFAF5", dark: "2A1D16"))
+                }
+            }
+            .padding(.leading, 18)
+            .padding(.trailing, 7)
+            .padding(.vertical, 7)
         }
-        .padding(.horizontal, 1)
+        .buttonStyle(.plain)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(ClairiereTheme.line, lineWidth: 1))
+        .shadow(color: Color(red: 0.3, green: 0.25, blue: 0.15).opacity(0.1), radius: 10, y: 4)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 6)
+        .accessibilityHint("Ouvre la commande universelle")
     }
 
     private func duration(_ session: FocusSession, at date: Date) -> String {
@@ -328,33 +392,31 @@ private struct HomeTaskRow: View {
     let complete: () -> Void
 
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(spacing: 11) {
             Button(action: complete) {
-                Image(systemName: "circle")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(task.priority >= .high ? NomiTheme.accent : NomiTheme.ink2)
-                    .frame(width: 23, height: 23)
-                    .background((task.priority >= .high ? NomiTheme.accentSoft : NomiTheme.surface2.opacity(0.55)), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                Circle()
+                    .strokeBorder(task.priority >= .high ? ClairiereTheme.braise : ClairiereTheme.ink3, lineWidth: 1.5)
+                    .frame(width: 22, height: 22)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Terminer \(task.title)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(task.title)
-                    .font(.nomi(.subheadline, weight: .medium))
-                    .foregroundStyle(NomiTheme.ink)
+                    .font(.nomi(.subheadline, weight: .semibold))
+                    .foregroundStyle(ClairiereTheme.ink)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(task.estimateMinutes.map { "\($0) min" } ?? "Durée libre")
-                    .font(.nomi(.caption2))
-                    .foregroundStyle(NomiTheme.ink3)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .font(.nomi(.caption))
+                    .foregroundStyle(ClairiereTheme.ink3)
+                    .lineLimit(1)
             }
             Spacer(minLength: 8)
             Text(task.priority >= .high ? "P1" : "P2")
-                .font(.caption2.monospaced().weight(task.priority >= .high ? .bold : .regular))
-                .foregroundStyle(task.priority >= .high ? NomiTheme.accent : NomiTheme.ink3)
+                .font(.caption.monospaced().weight(task.priority >= .high ? .bold : .regular))
+                .foregroundStyle(task.priority >= .high ? ClairiereTheme.braise : ClairiereTheme.ink3)
         }
-        .padding(.horizontal, 10)
-        .frame(minHeight: 42)
+        .padding(.horizontal, 18)
+        .frame(minHeight: 52)
     }
 }
