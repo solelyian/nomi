@@ -126,7 +126,7 @@ public sealed partial class MainWindow
         var redraw = value.Stage != before.Stage || Math.Abs(value.Fraction - before.Fraction) >= 0.01;
         set(value);
         if (!redraw) return;
-        if (view == "focus" && focusScreen == "pre") BuildFocus();
+        if (view == "focus" && focusScreen == "pre" && focusFlyout is not { IsOpen: true }) BuildFocus();
         ResourcesChanged();
     });
 
