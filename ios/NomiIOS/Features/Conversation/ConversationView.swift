@@ -198,9 +198,11 @@ struct ConversationView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .clairiereCard()
             .padding(.trailing, horizontalSizeClass == .regular ? 72 : 8)
-            .accessibilityElement(children: .combine)
+            // Avec un certificat pliable, la combinaison empêcherait VoiceOver
+            // d'atteindre le contrôle — les enfants restent focusables séparément.
+            .accessibilityElement(children: message.verification == nil ? .combine : .contain)
             .accessibilityLabel("Nomi")
-            .accessibilityValue(message.text)
+            .accessibilityValue(message.verification == nil ? message.text : "")
         }
     }
 
@@ -478,7 +480,14 @@ private struct CalcCertificateCard: View {
 
     private var title: String {
         switch verification.status {
-        case .verified: return "Vérifié par deux moteurs indépendants"
+        case .verified:
+            // Le mode de preuve dépend de la voie : recoupement noyau/vérificateur
+            // (« agree ») pour les expressions directes, inversion exacte et invariants
+            // (« inverse ») pour les schémas du catalogue — jamais la même affirmation.
+            if let verifier = decodedCertificate?.verifier {
+                return verifier == "inverse" ? "Vérifié par inversion exacte et invariants" : "Vérifié par deux moteurs indépendants"
+            }
+            return "Vérifié — calcul exact"
         case .interpreted: return "Interprété — exact, mais à contrôler"
         case .mismatch: return "Désaccord entre les moteurs"
         case .unsupported: return "Calcul non vérifié"
@@ -491,12 +500,14 @@ private struct CalcCertificateCard: View {
 
     private struct CertificatePayload: Decodable {
         struct Step: Decodable {
+            let id: String
             let expression: String
             let value: String
             let unit: String
         }
         let steps: [Step]
         let verifier: String
+        let grounding: String
     }
 
     private var decodedCertificate: CertificatePayload? {
@@ -539,19 +550,24 @@ private struct CalcCertificateCard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if let certificate = decodedCertificate, !certificate.steps.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
+                            // Schéma du catalogue : toutes les étapes portent le nom du
+                            // schéma comme expression — l'identifiant de sortie est le nom
+                            // parlant (« remise », « prix final »). Expression directe :
+                            // une seule étape, l'expression est le calcul lui-même.
+                            let schemaMode = certificate.steps.count > 1 || certificate.grounding == "anchored"
                             ForEach(Array(certificate.steps.enumerated()), id: \.offset) { _, step in
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text(step.expression)
+                                    Text(schemaMode ? step.id.replacingOccurrences(of: "_", with: " ") : step.expression)
                                         .font(.nomi(.footnote).monospaced())
                                         .foregroundStyle(ClairiereTheme.ink2)
                                         .fixedSize(horizontal: false, vertical: true)
                                     Spacer(minLength: 8)
-                                    Text("= \(step.value)\(step.unit.isEmpty ? "" : " " + step.unit)")
+                                    Text("\(step.value.hasPrefix("≈") ? "" : "= ")\(step.value)\(step.unit.isEmpty ? "" : " " + step.unit)")
                                         .font(.nomi(.footnote, weight: .bold).monospaced())
                                         .foregroundStyle(ClairiereTheme.ink)
                                 }
                             }
-                            Text("contre-calcul indépendant · \(certificate.verifier == "agree" ? "accord des deux moteurs" : certificate.verifier)")
+                            Text(certificate.verifier == "agree" ? "contre-calcul indépendant · accord des deux moteurs" : "invariants du schéma · vérification inverse exacte")
                                 .font(.nomi(.caption))
                                 .foregroundStyle(ClairiereTheme.ink3)
                                 .padding(.top, 2)
