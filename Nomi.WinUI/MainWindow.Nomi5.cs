@@ -96,7 +96,7 @@ public sealed partial class MainWindow
         posed.Margin = new Thickness(0, 12, 0, 0);
         foreach (var paragraph in entry.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var at = !placed && figure.Length > 0 ? paragraph.IndexOf(figure, StringComparison.Ordinal) : -1;
+            var at = !placed && figure.Length > 0 ? FigureAt(paragraph, figure) : -1;
             if (at < 0)
             {
                 reply.Children.Add(Paragraph(paragraph));
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
         {
             answer.IsTabStop = true;
             answer.UseSystemFocusVisuals = true;
-            answer.ContextFlyout = AnswerMenu(entry);
+            answer.ContextFlyout = AnswerMenu(entry, answer);
         }
         return answer;
     }
@@ -198,6 +198,18 @@ public sealed partial class MainWindow
         && System.Text.Json.JsonSerializer.Deserialize<CalcCertificate>(proof)?.Status == "verified";
 
     // La preuve: a figure checked twice carries a double line; the posed calculation opens under it.
+    private static int FigureAt(string text, string figure)
+    {
+        for (var at = text.IndexOf(figure, StringComparison.Ordinal); at >= 0; at = text.IndexOf(figure, at + 1, StringComparison.Ordinal))
+        {
+            var end = at + figure.Length;
+            var joinedBefore = at > 0 && (char.IsDigit(text[at - 1]) || at > 1 && text[at - 1] is ',' or '.' && char.IsDigit(text[at - 2]));
+            var joinedAfter = end < text.Length && (char.IsDigit(text[end]) || end + 1 < text.Length && text[end] is ',' or '.' && char.IsDigit(text[end + 1]));
+            if (!joinedBefore && !joinedAfter) return at;
+        }
+        return -1;
+    }
+
     private static string ProofFigure(ChatEntry entry)
     {
         var last = entry.Calculation[^1];
