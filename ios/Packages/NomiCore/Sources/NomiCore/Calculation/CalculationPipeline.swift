@@ -349,7 +349,7 @@ public enum CalcPipeline {
         let steps = outcome.values.sorted(by: { $0.key < $1.key }).map { key, value in
             CalcCertificate.CertificateStep(
                 id: key, expression: outcome.schema,
-                value: value.displayFrench(), unit: "", dimension: "")
+                value: value.displayFrenchForCertificate(), unit: "", dimension: "")
         }
         return CalcCertificate(engine: engineVersion, steps: steps, grounding: "anchored", verifier: "inverse", status: "verified")
     }
@@ -360,7 +360,7 @@ public enum CalcPipeline {
         let verifiedSteps = results.filter(\.verified).map { result in
             CalcCertificate.CertificateStep(
                 id: result.id, expression: result.expression,
-                value: result.value?.displayFrench() ?? "", unit: result.unit,
+                value: result.value?.displayFrenchForCertificate() ?? "", unit: result.unit,
                 dimension: result.dimension)
         }
         let status = !results.isEmpty && results.allSatisfy(\.verified) && grounded ? "interpreted" : "ungrounded"
@@ -504,7 +504,7 @@ public enum CalcPipeline {
                 engine: "nomi-calc/1.1",
                 steps: [CalcCertificate.CertificateStep(
                     id: "c1", expression: expression,
-                    value: kernelValue.displayFrench(), unit: "", dimension: "")],
+                    value: kernelValue.displayFrenchForCertificate(), unit: "", dimension: "")],
                 grounding: "direct",
                 verifier: "agree",
                 status: "verified")
