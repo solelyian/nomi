@@ -1,0 +1,41 @@
+name: server
+
+on:
+  push:
+    branches: [main]
+    paths: ['server-api/**', '.github/workflows/server.yml']
+  pull_request:
+    paths: ['server-api/**', '.github/workflows/server.yml']
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build
+        run: dotnet build server-api/Nomi.Server/Nomi.Server.csproj -c Release --nologo
+
+      - name: Test
+        run: dotnet test server-api/Nomi.Server.Tests/Nomi.Server.Tests.csproj -c Release --nologo
+
+      - name: Migration SQL idempotente (revue de schéma)
+        run: |
+          dotnet tool install -g dotnet-ef
+          export PATH="$HOME/.dotnet/tools:$PATH"
+          cd server-api/Nomi.Server
+          ConnectionStrings__NomiDb="Host=localhost;Database=nomi;Username=nomi;Password=x" \
+            dotnet ef migrations script --idempotent --output /tmp/migrations.sql
+          test -s /tmp/migrations.sql && echo "script de migration généré ($(wc -l < /tmp/migrations.sql) lignes)"
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image Docker
+        run: docker build -t nomi-server:ci server-api/
