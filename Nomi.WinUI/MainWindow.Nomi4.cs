@@ -99,9 +99,10 @@ public sealed partial class MainWindow
         var pill = new ToggleButton
         {
             Content = LevelName(level), Tag = level, IsChecked = nomiLevel == level, FontSize = 12, Padding = new Thickness(11, 4, 11, 4), MinHeight = 0, MinWidth = 0,
-            CornerRadius = new CornerRadius(99), BorderThickness = new Thickness(1), BorderBrush = Palette("NomiLine"), Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(1), BorderBrush = Palette("NomiLine"), Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
             Foreground = Palette("NomiInk2")
         };
+        Capsule(pill);
         foreach (var state in new[] { "", "PointerOver", "Pressed" })
         {
             pill.Resources[$"ToggleButtonBorderBrush{state}"] = Palette("NomiLine");

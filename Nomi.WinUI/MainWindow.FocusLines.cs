@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Windows.System;
 
 namespace Nomi;
@@ -14,6 +15,7 @@ public sealed partial class MainWindow
     private StackPanel? feedPanel;
     private ScrollViewer? feedScroll;
     private readonly Dictionary<CallLine, TextBlock> lineViews = [];
+    private readonly Dictionary<CallLine, Run> lineRuns = [];
 
     private void ForgetCallView()
     {
@@ -24,38 +26,10 @@ public sealed partial class MainWindow
         feedScroll = null;
         callClock = callSeen = callActivityText = callMessage = null;
         lineViews.Clear();
-    }
-
-    private Border CaptionsView()
-    {
-        var grid = new Grid { RowSpacing = 12 };
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var head = new StackPanel { Spacing = 10 };
-        var top = new Grid();
-        top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        top.Children.Add(CardTitle(T("callCaptions")));
-        var model = Text(vision.Model, tier.Small, "NomiInk3");
-        model.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(model, 1);
-        top.Children.Add(model);
-        head.Children.Add(top);
-        head.Children.Add(ModeSelector("Call", true));
-        grid.Children.Add(head);
-        feedPanel = new StackPanel { Spacing = 14 };
-        feedScroll = new ScrollViewer { Content = feedPanel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled };
-        AutomationProperties.SetName(feedScroll, T("callCaptions"));
-        AutomationProperties.SetAutomationId(feedScroll, "CallCaptions");
-        foreach (var line in call!.Lines) feedPanel.Children.Add(LineView(line));
-        feedScroll.Loaded += (_, _) => ScrollEnd();
-        Grid.SetRow(feedScroll, 1);
-        grid.Children.Add(feedScroll);
-        var composer = CallComposer();
-        Grid.SetRow(composer, 2);
-        grid.Children.Add(composer);
-        return Glass(grid, 16);
+        lineRuns.Clear();
+        callShared = null;
+        callArc = null;
+        callCard = null;
     }
 
     private StackPanel CallComposer()
@@ -64,9 +38,9 @@ public sealed partial class MainWindow
         var row = new Grid { ColumnSpacing = 6 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var box = new TextBox { PlaceholderText = T("callAsk"), TextWrapping = TextWrapping.Wrap, FontFamily = readingFont, FontSize = 14, MaxLength = 600 };
+        var box = new TextBox { PlaceholderText = T("callAsk"), TextWrapping = TextWrapping.NoWrap, FontFamily = readingFont, FontSize = tier.Label, MaxLength = 600 };
         AutomationProperties.SetName(box, T("callAsk"));
+        ToolTipService.SetToolTip(box, T("callHint"));
         AutomationProperties.SetAutomationId(box, "CallAsk");
         void Send()
         {
@@ -81,18 +55,12 @@ public sealed partial class MainWindow
             Send();
         };
         row.Children.Add(box);
-        var mic = Chip("", "NomiGhost", callMic ? "\uE720" : "\uEC54", "CallAskMic");
-        AutomationProperties.SetName(mic, $"{T("callMic")}, {T(callMic ? "callOn" : "callOff")}");
-        mic.Click += async (_, _) => await ToggleMic();
-        Grid.SetColumn(mic, 1);
-        row.Children.Add(mic);
         var send = Chip("", "NomiPrimary", "\uE724", "CallSend");
         AutomationProperties.SetName(send, T("callSend"));
         send.Click += (_, _) => Send();
-        Grid.SetColumn(send, 2);
+        Grid.SetColumn(send, 1);
         row.Children.Add(send);
         stack.Children.Add(row);
-        stack.Children.Add(Text(T("callHint"), tier.Small, "NomiInk3"));
         return stack;
     }
 
@@ -115,25 +83,23 @@ public sealed partial class MainWindow
         }
     };
 
-    private Grid LineView(CallLine line)
+    private StackPanel LineView(CallLine line)
     {
-        var row = new Grid { ColumnSpacing = 10 };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var avatar = Avatar(line.Who == "nomi");
-        AutomationProperties.SetAccessibilityView(avatar, AccessibilityView.Raw);
-        row.Children.Add(avatar);
         var body = new StackPanel { Spacing = 4 };
-        body.Children.Add(Text(LineMeta(line), tier.Small, "NomiInk3"));
-        var text = Text(line.Text.Length > 0 ? line.Text : T("callLookingAt"), tier.Body);
+        var text = CardLine("", tier.Label, "NomiInk2");
         text.IsTextSelectionEnabled = true;
+        text.Inlines.Add(new Run { Text = line.Who == "nomi" ? "Nomi" : T("callYou"), FontWeight = FontWeights.SemiBold, Foreground = Palette("NomiInk") });
+        text.Inlines.Add(new Run { Text = " — " });
+        var said = new Run { Text = line.Text.Length > 0 ? line.Text : T("callLookingAt") };
+        text.Inlines.Add(said);
+        ToolTipService.SetToolTip(text, LineMeta(line));
+        AutomationProperties.SetHelpText(text, LineMeta(line));
         body.Children.Add(text);
         lineViews[line] = text;
+        lineRuns[line] = said;
         if (line.Verified) body.Children.Add(Text($"✓ {T("callVerified")}", tier.Small, "NomiSage"));
         if (line.Point is { Fixed: false } point && line.Source == "self") body.Children.Add(PointActions(point));
-        Grid.SetColumn(body, 1);
-        row.Children.Add(body);
-        return row;
+        return body;
     }
 
     private string LineMeta(CallLine line)
@@ -200,9 +166,9 @@ public sealed partial class MainWindow
 
     private void CallUpdateLine(CallLine line)
     {
-        if (lineViews.TryGetValue(line, out var text))
+        if (lineRuns.TryGetValue(line, out var said))
         {
-            text.Text = line.Text.Length > 0 ? line.Text : T("callLookingAt");
+            said.Text = line.Text.Length > 0 ? line.Text : T("callLookingAt");
             ScrollEnd();
             if (!line.Live) AnnounceLine(line);
         }

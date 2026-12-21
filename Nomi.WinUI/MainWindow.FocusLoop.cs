@@ -46,6 +46,9 @@ public sealed partial class MainWindow
         if (target.Handle == IntPtr.Zero) WindowCapture.Exclude(WindowNative.GetWindowHandle(this), true);
         if (focusTaskId is not null && board.Find(focusTaskId) is { RunningSince: null } linked) board.Start(linked, Now);
         Refresh();
+        DispatcherQueue.TryEnqueue(() => callMicButton?.Focus(Microsoft.UI.Xaml.FocusState.Programmatic));
+        focusLoop = new CancellationTokenSource();
+        _ = RunFocus(focusLoop.Token);
         if (!vision.Ready)
         {
             await PrepareVision(false);
@@ -69,8 +72,6 @@ public sealed partial class MainWindow
         });
         if (callMic) await StartMicrophone();
         if (call is null) return;
-        focusLoop = new CancellationTokenSource();
-        _ = RunFocus(focusLoop.Token);
         CallActivity("listening");
         CallRemark(string.Format(CultureInfo.CurrentCulture, T("callHello"), call.Window), null, null, false);
     }
@@ -110,7 +111,7 @@ public sealed partial class MainWindow
                 if (old is not null) Array.Clear(old.Pixels);
                 ShowPreview(small);
                 if (small != frame) Array.Clear(small.Pixels);
-                if (askRun is null && lookTask is not { IsCompleted: false } && call.ShouldWatch(print, at))
+                if (vision.Ready && askRun is null && lookTask is not { IsCompleted: false } && call.ShouldWatch(print, at))
                     lookTask = Look(Copy(frame), print, at, token);
             }
             while (await timer.WaitForNextTickAsync(token));
@@ -123,11 +124,11 @@ public sealed partial class MainWindow
         if (callPreview is null || callPreview.PixelWidth != small.Width || callPreview.PixelHeight != small.Height)
         {
             callPreview = new WriteableBitmap(small.Width, small.Height);
-            if (previewImage is not null) previewImage.Source = callPreview;
+            if (previewImage is not null) previewImage.ImageSource = callPreview;
         }
         using (var stream = callPreview.PixelBuffer.AsStream()) stream.Write(small.Pixels, 0, small.Pixels.Length);
         callPreview.Invalidate();
-        if (previewImage is not null && previewImage.Source != callPreview) previewImage.Source = callPreview;
+        if (previewImage is not null && previewImage.ImageSource != callPreview) previewImage.ImageSource = callPreview;
         if (previewWaiting is not null) previewWaiting.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
     }
 
@@ -357,6 +358,12 @@ public sealed partial class MainWindow
     private void ChangeWindow(WindowChoice choice)
     {
         if (call is null) return;
+        if (choice.Handle != IntPtr.Zero && !WindowCapture.Exists(choice.Handle))
+        {
+            focusMessage = Label("focusClosed");
+            Refresh();
+            return;
+        }
         focusWindow = choice;
         call.Window = WindowName(choice);
         call.Forget();

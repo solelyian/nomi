@@ -1080,7 +1080,16 @@
     "boardCount": "{0} cartões",
     "cardDone": "feito",
     "cardTomorrow": "amanhã",
-    "cardFollowUp": "relembrar {0}"
+    "cardFollowUp": "relembrar {0}",
+    "focusSub": "O Nomi vê a janela que partilha, e só essa. Nada sai deste computador.",
+    "callWith": "Chamada com o Nomi",
+    "callListensIntro": "O Nomi ouve-o desde o início da chamada. Fale ou escreva na barra de baixo.",
+    "visionNeed": "O {0} ainda não está neste computador: sem ele, o Nomi não consegue ver o ecrã.",
+    "focusOf": "de foco",
+    "visionGet": "Transferir {0}",
+    "callOthers": "Outras janelas",
+    "visionGetting": "A transferir… {0}",
+    "sharedLive": "Em direto"
   },
   "actions": [
     {

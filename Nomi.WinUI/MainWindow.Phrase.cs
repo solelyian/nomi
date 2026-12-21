@@ -82,6 +82,7 @@ public sealed partial class MainWindow
         {
             spoken.Add(label);
             var chip = new Button { Content = label + "  ✕", Style = (Style)Application.Current.Resources["NomiChip"], FontSize = 12 };
+            Capsule(chip);
             AutomationProperties.SetName(chip, string.Format(CultureInfo.CurrentCulture, T("phraseRemove"), label));
             chip.Click += (_, _) => { remove(); BuildPhrasePreview(box); box.Focus(FocusState.Programmatic); };
             phrasePreview.Children.Add(chip);
@@ -89,6 +90,7 @@ public sealed partial class MainWindow
         void Act(string label, string id, Action run)
         {
             var button = new Button { Content = label, Style = (Style)Application.Current.Resources["NomiChip"], FontSize = 12 };
+            Capsule(button);
             AutomationProperties.SetAutomationId(button, id);
             button.Click += (_, _) => run();
             phrasePreview.Children.Add(button);

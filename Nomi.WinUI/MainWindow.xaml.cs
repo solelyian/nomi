@@ -133,7 +133,16 @@ public sealed partial class MainWindow : Window
         Refresh();
         SplashTagline.Text = T("tagline");
         StartPresence(background);
-        Root.Loaded += (_, _) => { DismissSplash(); StartBackground(); UpdateDaylight(); };
+        Root.Loaded += (_, _) =>
+        {
+            DismissSplash();
+            StartBackground();
+            UpdateDaylight();
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Root.XamlRoot) is Control first) first.Focus(FocusState.Pointer);
+            });
+        };
         Root.SizeChanged += (_, _) => UpdateDaylight();
     }
 

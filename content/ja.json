@@ -1080,7 +1080,16 @@
     "boardCount": "{0} 枚のカード",
     "cardDone": "完了",
     "cardTomorrow": "明日",
-    "cardFollowUp": "{0}に再確認"
+    "cardFollowUp": "{0}に再確認",
+    "focusSub": "Nomi は共有したウィンドウだけを見ます。何もこのコンピューターの外に出ません。",
+    "callWith": "Nomi と通話",
+    "callListensIntro": "Nomi は通話の開始から聞いています。話すか、下のバーに入力してください。",
+    "visionNeed": "{0} がまだこのコンピューターにありません。これがないと Nomi は画面を見られません。",
+    "focusOf": "の集中",
+    "visionGet": "{0} をダウンロード",
+    "callOthers": "ほかのウィンドウ",
+    "visionGetting": "ダウンロード中… {0}",
+    "sharedLive": "ライブ"
   },
   "actions": [
     {

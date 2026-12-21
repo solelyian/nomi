@@ -11,7 +11,7 @@
                     <ResourceDictionary x:Key="Light">
                         <SolidColorBrush x:Key="NomiCanvas" Color="#F5EFE7" />
                         <AcrylicBrush x:Key="NomiGlass" TintColor="#FFFFFF" TintOpacity="0.55" TintLuminosityOpacity="0.82" FallbackColor="#F8F6F3" />
-                        <AcrylicBrush x:Key="NomiGlassStrong" TintColor="#FFFFFF" TintOpacity="0.72" TintLuminosityOpacity="0.9" FallbackColor="#FFFFFF" />
+                        <AcrylicBrush x:Key="NomiGlassStrong" TintColor="#FFFFFF" TintOpacity="0.72" TintLuminosityOpacity="0.9" FallbackColor="#FBF7F0" />
                         <SolidColorBrush x:Key="NomiGlassSoft" Color="#8CFFFFFF" />
                         <SolidColorBrush x:Key="NomiCanvasVeil" Color="#80F5EFE7" />
                         <LinearGradientBrush x:Key="NomiGlassEdge" StartPoint="0,0" EndPoint="0.4,1">
@@ -87,12 +87,13 @@
                         <SolidColorBrush x:Key="NomiLumiereSoft" Color="#59F8D376" />
                         <SolidColorBrush x:Key="NomiMeet" Color="#D4DFEB" />
                         <SolidColorBrush x:Key="NomiMeetInk" Color="#30445D" />
-                        <SolidColorBrush x:Key="NomiBeam" Color="#57291F18" />
+                        <SolidColorBrush x:Key="NomiBeam" Color="#4C47372C" />
+                        <SolidColorBrush x:Key="NomiHang" Color="#C92F33" />
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="Default">
                         <SolidColorBrush x:Key="NomiCanvas" Color="#15110D" />
                         <AcrylicBrush x:Key="NomiGlass" TintColor="#1C1B19" TintOpacity="0.5" TintLuminosityOpacity="0.78" FallbackColor="#1F1E1C" />
-                        <AcrylicBrush x:Key="NomiGlassStrong" TintColor="#242320" TintOpacity="0.66" TintLuminosityOpacity="0.86" FallbackColor="#262523" />
+                        <AcrylicBrush x:Key="NomiGlassStrong" TintColor="#242320" TintOpacity="0.66" TintLuminosityOpacity="0.86" FallbackColor="#211C16" />
                         <SolidColorBrush x:Key="NomiGlassSoft" Color="#14FFFFFF" />
                         <SolidColorBrush x:Key="NomiCanvasVeil" Color="#9915110D" />
                         <LinearGradientBrush x:Key="NomiGlassEdge" StartPoint="0,0" EndPoint="0.4,1">
@@ -168,7 +169,8 @@
                         <SolidColorBrush x:Key="NomiLumiereSoft" Color="#38F7CB65" />
                         <SolidColorBrush x:Key="NomiMeet" Color="#242F3D" />
                         <SolidColorBrush x:Key="NomiMeetInk" Color="#C0D3EB" />
-                        <SolidColorBrush x:Key="NomiBeam" Color="#94010100" />
+                        <SolidColorBrush x:Key="NomiBeam" Color="#B2030101" />
+                        <SolidColorBrush x:Key="NomiHang" Color="#C92F33" />
                     </ResourceDictionary>
                     <ResourceDictionary x:Key="HighContrast">
                         <SolidColorBrush x:Key="NomiCanvas" Color="{ThemeResource SystemColorWindowColor}" />
@@ -202,6 +204,7 @@
                         <SolidColorBrush x:Key="NomiOk" Color="{ThemeResource SystemColorWindowTextColor}" />
                         <SolidColorBrush x:Key="NomiScrim" Color="{ThemeResource SystemColorWindowColor}" />
                         <SolidColorBrush x:Key="NomiBeam" Color="Transparent" />
+                        <SolidColorBrush x:Key="NomiHang" Color="{ThemeResource SystemColorHighlightColor}" />
                         <SolidColorBrush x:Key="NomiHover" Color="{ThemeResource SystemColorHighlightColor}" />
                         <SolidColorBrush x:Key="NomiPressed" Color="{ThemeResource SystemColorHighlightColor}" />
                         <SolidColorBrush x:Key="NomiToday" Color="{ThemeResource SystemColorHighlightColor}" />

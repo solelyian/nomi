@@ -47,6 +47,9 @@ public sealed partial class MainWindow
     private void BuildFocus()
     {
         FocusBody.Children.Clear();
+        preGrid = null;
+        focusFlyout?.Hide();
+        focusFlyout = null;
         ForgetCallView();
         SetupCallKeys();
         if (focusScreen == "call" && call is not null) FocusBody.Children.Add(CallView());
@@ -56,6 +59,7 @@ public sealed partial class MainWindow
             focusScreen = "pre";
             FocusBody.Children.Add(PreCallView());
         }
+        FocusBody.Padding = focusScreen is "pre" or "call" ? new Microsoft.UI.Xaml.Thickness(0) : new Microsoft.UI.Xaml.Thickness(4, 0, 4, 10);
         Reveal(FocusBody.Children[0], 10);
     }
 
@@ -122,7 +126,7 @@ public sealed partial class MainWindow
         var redraw = value.Stage != before.Stage || Math.Abs(value.Fraction - before.Fraction) >= 0.01;
         set(value);
         if (!redraw) return;
-        if (view == "focus" && focusScreen == "pre") BuildFocus();
+        if (view == "focus" && focusScreen == "pre" && focusFlyout is not { IsOpen: true }) BuildFocus();
         ResourcesChanged();
     });
 
@@ -160,14 +164,14 @@ public sealed partial class MainWindow
             FocusPill.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
             return;
         }
-        FocusPill.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+        FocusPill.Visibility = view == "focus" ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
         FocusPillDot.Fill = Palette(focusState == "paused" ? "NomiInk3" : "NomiAccent");
         var label = focusState == "paused" ? T("focusPaused") : T("focusLive");
-        var elapsed = Clock((DateTimeOffset.Now - focusStarted).TotalSeconds);
+        var elapsed = Clock((Now - focusStarted).TotalSeconds);
         FocusPillText.Text = $"{label} · {elapsed}";
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FocusPill, $"{label}, {call?.Window}");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(FocusPill, "FocusPill");
-        if (callClock is not null) callClock.Text = elapsed;
+        UpdateRing();
         UpdateMini();
     }
 

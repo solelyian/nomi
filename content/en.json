@@ -1080,7 +1080,16 @@
     "boardCount": "{0} cards",
     "cardDone": "done",
     "cardTomorrow": "tomorrow",
-    "cardFollowUp": "follow up {0}"
+    "cardFollowUp": "follow up {0}",
+    "focusSub": "Nomi looks at the window you share, and only that one. Nothing leaves this computer.",
+    "callWith": "Call with Nomi",
+    "callListensIntro": "Nomi listens from the start of the call. Speak, or type in the bar at the bottom.",
+    "visionNeed": "{0} is not on this computer yet: without it, Nomi cannot see the screen.",
+    "focusOf": "of focus",
+    "visionGet": "Download {0}",
+    "callOthers": "Other windows",
+    "visionGetting": "Downloading… {0}",
+    "sharedLive": "Live"
   },
   "actions": [
     {

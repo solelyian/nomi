@@ -1,4 +1,9 @@
+using System.Numerics;
+using Microsoft.UI;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
@@ -6,7 +11,7 @@ namespace Nomi;
 
 public sealed partial class MainWindow
 {
-    private RadialGradientBrush? sun, sunLow;
+    private CompositionColorGradientStop[]? sun, sunLow;
 
     private static (Color Colour, double At) Sky(double share)
     {
@@ -43,19 +48,27 @@ public sealed partial class MainWindow
         Place(HaloLow, (1 - at) * width, 1.15 * height, 0.28 * width, 0.28 * height);
     }
 
-    private static RadialGradientBrush Glow(Microsoft.UI.Xaml.Shapes.Ellipse halo)
+    // A composition gradient: it is drawn even where XAML gradient brushes fall back to a flat colour.
+    private static CompositionColorGradientStop[] Glow(Grid halo)
     {
-        var brush = new RadialGradientBrush();
-        brush.GradientStops.Add(new GradientStop { Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Offset = 1 });
-        halo.Fill = brush;
-        return brush;
+        var compositor = ElementCompositionPreview.GetElementVisual(halo).Compositor;
+        var brush = compositor.CreateRadialGradientBrush();
+        brush.MappingMode = CompositionMappingMode.Relative;
+        brush.EllipseCenter = new Vector2(0.5f, 0.5f);
+        brush.EllipseRadius = new Vector2(0.5f, 0.5f);
+        CompositionColorGradientStop[] stops = [compositor.CreateColorGradientStop(0, Colors.Transparent), compositor.CreateColorGradientStop(1, Colors.Transparent)];
+        foreach (var stop in stops) brush.ColorStops.Add(stop);
+        var sprite = compositor.CreateSpriteVisual();
+        sprite.Brush = brush;
+        sprite.RelativeSizeAdjustment = Vector2.One;
+        ElementCompositionPreview.SetElementChildVisual(halo, sprite);
+        return stops;
     }
 
-    private static void Paint(RadialGradientBrush brush, Color colour, double strength)
+    private static void Paint(CompositionColorGradientStop[] stops, Color colour, double strength)
     {
-        brush.GradientStops[0].Color = Color.FromArgb((byte)Math.Round(colour.A * strength), colour.R, colour.G, colour.B);
-        brush.GradientStops[1].Color = Color.FromArgb(0, colour.R, colour.G, colour.B);
+        stops[0].Color = Color.FromArgb((byte)Math.Round(colour.A * strength), colour.R, colour.G, colour.B);
+        stops[1].Color = Color.FromArgb(0, colour.R, colour.G, colour.B);
     }
 
     private static void Place(FrameworkElement halo, double x, double y, double radiusX, double radiusY)

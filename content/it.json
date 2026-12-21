@@ -1080,7 +1080,16 @@
     "boardCount": "{0} schede",
     "cardDone": "fatto",
     "cardTomorrow": "domani",
-    "cardFollowUp": "sollecito {0}"
+    "cardFollowUp": "sollecito {0}",
+    "focusSub": "Nomi guarda la finestra che condividi, e solo quella. Nulla lascia questo computer.",
+    "callWith": "Chiamata con Nomi",
+    "callListensIntro": "Nomi ti ascolta dall’inizio della chiamata. Parla o scrivi nella barra in basso.",
+    "visionNeed": "{0} non è ancora su questo computer: senza, Nomi non può vedere lo schermo.",
+    "focusOf": "di focus",
+    "visionGet": "Scarica {0}",
+    "callOthers": "Altre finestre",
+    "visionGetting": "Download in corso… {0}",
+    "sharedLive": "In diretta"
   },
   "actions": [
     {

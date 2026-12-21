@@ -1,4 +1,4 @@
-﻿param([string]$App = "artifacts/Nomi-win-x64", [string]$Out = "design/compare/app", [string[]]$Sizes = @("1600x900", "1280x800", "1128x752"), [string[]]$Views = @("today", "board", "nomi"), [switch]$Demo)
+﻿param([string]$App = "artifacts/Nomi-win-x64", [string]$Out = "design/compare/app", [string[]]$Sizes = @("1600x900", "1280x800", "1128x752"), [string[]]$Views = @("today", "board", "nomi"), [switch]$Demo, [string]$Browser = "C:\devin\chrome\chrome-win64\chrome.exe")
 $ErrorActionPreference = "Stop"
 $Sizes = $Sizes -split ","
 $Views = $Views -split ","
@@ -68,12 +68,19 @@ if ($Demo) {
     ) | ConvertTo-Json -Depth 6
     Write-NomiFile (Join-Path $folder "conversations.json") $chats $app
 }
+$sharedProfile = Join-Path $env:TEMP "nomi-shared-window"
+if ($Demo -and ($Views -match "^focus") -and (Test-Path $Browser)) {
+    $page = [Uri](Resolve-Path (Join-Path $PSScriptRoot "shared-window.html")).Path
+    Start-Process $Browser -ArgumentList "--kiosk", "--test-type", "--disable-infobars", "--no-first-run", "--no-default-browser-check", "--user-data-dir=$sharedProfile", $page.AbsoluteUri | Out-Null
+    Start-Sleep -Seconds 4
+}
 $personalize = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 foreach ($theme in "light", "dark") {
     Set-ItemProperty -Path $personalize -Name AppsUseLightTheme -Value ([int]($theme -eq "light")) -Type DWord
     $process = Launch $app $logs
     try {
         $dismissed = $false
+        $calling = $false
         foreach ($size in $Sizes) {
             $w, $h = $size -split "x" | ForEach-Object { [int]$_ }
             [void][Nomi.Size]::MoveWindow($process.MainWindowHandle, 0, 0, $w, $h, $true)
@@ -85,8 +92,16 @@ foreach ($theme in "light", "dark") {
                 [void][Nomi.Size]::MoveWindow($process.MainWindowHandle, $rect.Left - $frame.Left, $rect.Top - $frame.Top, $w + 2 + $extraW, $h + 2 + $extraH, $true)
             }
             foreach ($view in $Views) {
-                Nav $process ("Nav" + $view.Substring(0, 1).ToUpper() + $view.Substring(1))
+                $base, $state = $view -split "-", 2
+                Nav $process ("Nav" + $base.Substring(0, 1).ToUpper() + $base.Substring(1))
                 Start-Sleep -Seconds 2
+                if ($state -eq "call" -and -not $calling) {
+                    Nav $process "FocusStart"
+                    $captions = New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, "CallCaptions")
+                    for ($i = 0; $i -lt 180 -and -not $A::FromHandle($process.MainWindowHandle).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $captions); $i++) { Start-Sleep -Seconds 1 }
+                    $calling = $true
+                    Start-Sleep -Seconds 20
+                }
                 if ($view -eq "nomi" -and -not $dismissed) {
                     $condition = New-Object System.Windows.Automation.PropertyCondition($A::AutomationIdProperty, "NomiModelLater")
                     $seen = $false
@@ -106,3 +121,4 @@ foreach ($theme in "light", "dark") {
     }
     finally { Stop-Process -Id $process.Id -Force }
 }
+Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" | Where-Object { $_.CommandLine -like "*nomi-shared-window*" } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

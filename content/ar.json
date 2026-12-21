@@ -1080,7 +1080,16 @@
     "boardCount": "{0} بطاقات",
     "cardDone": "تم",
     "cardTomorrow": "غدًا",
-    "cardFollowUp": "متابعة {0}"
+    "cardFollowUp": "متابعة {0}",
+    "focusSub": "يرى Nomi النافذة التي تشاركها فقط. لا شيء يغادر هذا الحاسوب.",
+    "callWith": "مكالمة مع Nomi",
+    "callListensIntro": "يستمع Nomi منذ بداية المكالمة. تحدّث، أو اكتب في الشريط السفلي.",
+    "visionNeed": "‏{0} ليس على هذا الحاسوب بعد: من دونه لا يستطيع Nomi رؤية الشاشة.",
+    "focusOf": "من التركيز",
+    "visionGet": "تنزيل {0}",
+    "callOthers": "نوافذ أخرى",
+    "visionGetting": "جارٍ التنزيل… {0}",
+    "sharedLive": "مباشر"
   },
   "actions": [
     {
