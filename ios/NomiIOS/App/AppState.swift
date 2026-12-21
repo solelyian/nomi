@@ -312,7 +312,14 @@ final class AppState: ObservableObject {
         // recoupée noyau/vérificateur — jamais de passage par le modèle.
         if let direct = CalcPipeline.verifyUserExpression(trimmed), direct.verified {
             let answer = "\(direct.expression) = \(direct.display)\n\nCalcul exact vérifié localement par deux moteurs indépendants, sans IA générative."
-            thread.messages.append(ChatMessage(role: .assistant, text: answer, verification: nil))
+            let verification = CalculationVerification(
+                expression: direct.expression,
+                expected: nil,
+                computed: nil,
+                status: .verified,
+                message: "expression directe — noyau et vérificateur indépendants d'accord, sans IA",
+                certificate: direct.certificate?.jsonString() ?? "")
+            thread.messages.append(ChatMessage(role: .assistant, text: answer, verification: verification))
             replaceThread(thread)
             return
         }

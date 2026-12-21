@@ -1,32 +1,38 @@
 import SwiftUI
 
-/// Jetons « Nomi Command » : porcelaine chaude, encre précise, accent corail rare,
-/// surfaces documentaires opaques et matériaux natifs réservés à la navigation/aux contrôles.
+/// Jetons « Clairière » : porcelaine chaude, encre précise, braise rare,
+/// lumière dorée filtrant du haut — interprétation mobile validée du langage desktop.
 public enum NomiTheme {
-    public static let canvas = Color.dynamic(light: "F6F1E9", dark: "11100F", highLight: "FFFDF7", highDark: "000000")
-    public static let surface = Color.dynamic(light: "FFFDFA", dark: "1C1A18", highLight: "FFFFFF", highDark: "111111")
-    public static let surface2 = Color.dynamic(light: "EEE7DC", dark: "252220", highLight: "E4DACE", highDark: "2E2A27")
-    public static let ink = Color.dynamic(light: "191512", dark: "F2EDE4", highLight: "000000", highDark: "FFFFFF")
-    public static let ink2 = Color.dynamic(light: "716961", dark: "A99E90", highLight: "4F4943", highDark: "D8D0C6")
-    public static let ink3 = Color.dynamic(light: "9B938A", dark: "777068", highLight: "625B54", highDark: "BDB4AA")
-    public static let line = Color.dynamic(light: "D9D3CA", dark: "343331", highLight: "8F867D", highDark: "8A8178")
+    public static let canvas = Color.dynamic(light: "F4F1EA", dark: "232220", highLight: "F8F5EE", highDark: "000000")
+    public static let surface = Color.dynamic(light: "FCFAF5", dark: "2E2C2A", highLight: "FFFFFF", highDark: "161514")
+    public static let surface2 = Color.dynamic(light: "F0EDE5", dark: "292724", highLight: "E8E4DA", highDark: "2E2C29")
+    public static let ink = Color.dynamic(light: "242220", dark: "EEEAE2", highLight: "000000", highDark: "FFFFFF")
+    public static let ink2 = Color.dynamic(light: "5F5A53", dark: "B4ABA0", highLight: "4F4943", highDark: "D8D0C6")
+    public static let ink3 = Color.dynamic(light: "7C756C", dark: "8A8177", highLight: "625B54", highDark: "BDB4AA")
+    public static let line = Color.dynamic(light: "E1DCD1", dark: "3A3835", highLight: "8F867D", highDark: "8A8178")
     public static let glassStroke = Color.dynamic(light: "FFFFFF", dark: "4A4340")
 
-    public static let accent = Color.dynamic(light: "D95F43", dark: "E47B5D", highLight: "B83E25", highDark: "FF9A7E")
-    public static let accentSoft = Color.dynamic(light: "F1DDD6", dark: "3A211D")
-    public static let focus = Color.dynamic(light: "D95F43", dark: "E47B5D")
-    public static let focusSoft = Color.dynamic(light: "F1DDD6", dark: "3A211D")
+    // Braise — accent d'action
+    public static let accent = Color.dynamic(light: "C94F31", dark: "DE7355", highLight: "A63A20", highDark: "FF9A7E")
+    public static let accentSoft = Color.dynamic(light: "F5E3DC", dark: "42261F")
+    public static let focus = Color.dynamic(light: "C94F31", dark: "DE7355")
+    public static let focusSoft = Color.dynamic(light: "F5E3DC", dark: "42261F")
+    // Lumière — le soleil de la clairière
+    public static let lumiere = Color.dynamic(light: "EFC863", dark: "D9B45C", highLight: "C99A2B", highDark: "FFDA8A")
+    // Mousse — vérifié ; ambre — interprété/incertain
+    public static let mousse = Color.dynamic(light: "4E8065", dark: "6FA98B", highLight: "2C5B43", highDark: "9BE0B8")
+    public static let meetInk = Color.dynamic(light: "6B7A90", dark: "8A99AD")
     public static let code = Color.dynamic(light: "8267EA", dark: "A896FF")
     public static let codeSoft = Color.dynamic(light: "E9E3FB", dark: "302B4B")
-    public static let course = Color.dynamic(light: "557C68", dark: "85AE9A")
-    public static let courseSoft = Color.dynamic(light: "DDF0ED", dark: "1D3735")
-    public static let success = Color.dynamic(light: "4F9F72", dark: "79C99A", highLight: "247145", highDark: "9BE0B8")
-    public static let successSoft = Color.dynamic(light: "E0EFE3", dark: "23382D")
-    public static let warning = Color.dynamic(light: "B7791F", dark: "E4B85F", highLight: "7A4D00", highDark: "FFD27A")
-    public static let warningSoft = Color.dynamic(light: "F6E7C8", dark: "453620")
+    public static let course = Color.dynamic(light: "4E8065", dark: "6FA98B")
+    public static let courseSoft = Color.dynamic(light: "E3EDE6", dark: "26332C")
+    public static let success = Color.dynamic(light: "4E8065", dark: "6FA98B", highLight: "2C5B43", highDark: "9BE0B8")
+    public static let successSoft = Color.dynamic(light: "E3EDE6", dark: "26332C")
+    public static let warning = Color.dynamic(light: "B06E2F", dark: "CE9450", highLight: "7A4D00", highDark: "FFD27A")
+    public static let warningSoft = Color.dynamic(light: "F1E4CC", dark: "3A2E1E")
 
-    public static let radiusSmall: CGFloat = 10
-    public static let radius: CGFloat = 15
+    public static let radiusSmall: CGFloat = 12
+    public static let radius: CGFloat = 20
     public static let padding: CGFloat = 14
 
     public static let pressAnimation = Animation.spring(response: 0.24, dampingFraction: 0.62)
@@ -234,8 +240,8 @@ public struct NomiAmbientBackground: View {
     public var body: some View {
         NomiTheme.canvas
             .overlay(alignment: .top) {
-                LinearGradient(colors: [NomiTheme.accent.opacity(0.035), .clear], startPoint: .top, endPoint: .center)
-                    .frame(height: 280)
+                ClairiereLight()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .allowsHitTesting(false)
             }
             .ignoresSafeArea()
@@ -250,7 +256,8 @@ public struct NomiCardModifier: ViewModifier {
             .padding(NomiTheme.padding)
             .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: NomiTheme.radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: NomiTheme.radius, style: .continuous).strokeBorder(NomiTheme.line.opacity(0.88), lineWidth: 0.8))
-            .shadow(color: Color.black.opacity(0.035), radius: 10, y: 4)
+            .shadow(color: Color(red: 0.3, green: 0.25, blue: 0.15).opacity(0.07), radius: 12, y: 5)
+            .shadow(color: Color(red: 0.3, green: 0.25, blue: 0.15).opacity(0.05), radius: 2, y: 1)
     }
 }
 
@@ -284,7 +291,7 @@ public struct NomiPrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
             .frame(minHeight: 44)
-            .background(NomiTheme.ink.opacity(isEnabled ? 1 : 0.30), in: RoundedRectangle(cornerRadius: NomiTheme.radiusSmall, style: .continuous))
+            .background(NomiTheme.accent.opacity(isEnabled ? 1 : 0.30), in: RoundedRectangle(cornerRadius: NomiTheme.radiusSmall, style: .continuous))
             .opacity(configuration.isPressed ? 0.76 : 1)
     }
 }
@@ -428,7 +435,7 @@ public struct NomiScreenTitle: View {
                     .foregroundStyle(NomiTheme.ink2)
             }
             Text(title)
-                .font(.system(.largeTitle, design: .serif).weight(.semibold))
+                .font(.nomi(.largeTitle, weight: .bold))
                 .foregroundStyle(NomiTheme.ink)
                 .minimumScaleFactor(0.75)
             if let subtitle {

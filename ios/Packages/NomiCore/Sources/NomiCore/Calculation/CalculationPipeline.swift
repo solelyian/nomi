@@ -349,7 +349,7 @@ public enum CalcPipeline {
         let steps = outcome.values.sorted(by: { $0.key < $1.key }).map { key, value in
             CalcCertificate.CertificateStep(
                 id: key, expression: outcome.schema,
-                value: value.displayFrench(), unit: "", dimension: "")
+                value: value.displayFrenchForCertificate(), unit: "", dimension: "")
         }
         return CalcCertificate(engine: engineVersion, steps: steps, grounding: "anchored", verifier: "inverse", status: "verified")
     }
@@ -360,7 +360,7 @@ public enum CalcPipeline {
         let verifiedSteps = results.filter(\.verified).map { result in
             CalcCertificate.CertificateStep(
                 id: result.id, expression: result.expression,
-                value: result.value?.displayFrench() ?? "", unit: result.unit,
+                value: result.value?.displayFrenchForCertificate() ?? "", unit: result.unit,
                 dimension: result.dimension)
         }
         let status = !results.isEmpty && results.allSatisfy(\.verified) && grounded ? "interpreted" : "ungrounded"
@@ -486,7 +486,7 @@ public enum CalcPipeline {
     /// Vérification directe de l'expression saisie par l'utilisateur (`80*15/100` ou
     /// `80*15/100 =`) : le calcul est évalué par le noyau, recoupé par le vérificateur,
     /// et la réponse est entièrement mécanique. nil si l'entrée n'est pas une expression.
-    public static func verifyUserExpression(_ text: String) -> (expression: String, display: String, verified: Bool)? {
+    public static func verifyUserExpression(_ text: String) -> (expression: String, display: String, verified: Bool, certificate: CalcCertificate?)? {
         var expression = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if expression.hasSuffix("=") { expression = String(expression.dropLast()).trimmingCharacters(in: .whitespaces) }
         guard !expression.isEmpty, expression.count <= CalcKernel.maxLength,
@@ -498,11 +498,19 @@ public enum CalcPipeline {
             let kernelValue = try kernel.evaluate(expression)
             let verifierValue = try verifier.evaluate(expression)
             guard kernelValue == verifierValue else {
-                return (expression, "", false)
+                return (expression, "", false, nil)
             }
-            return (expression, kernelValue.displayFrench(), true)
+            let certificate = CalcCertificate(
+                engine: "nomi-calc/1.1",
+                steps: [CalcCertificate.CertificateStep(
+                    id: "c1", expression: expression,
+                    value: kernelValue.displayFrenchForCertificate(), unit: "", dimension: "")],
+                grounding: "direct",
+                verifier: "agree",
+                status: "verified")
+            return (expression, kernelValue.displayFrench(), true, certificate)
         } catch {
-            return (expression, "", false)
+            return (expression, "", false, nil)
         }
     }
 

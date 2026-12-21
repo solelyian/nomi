@@ -6,7 +6,7 @@ struct MoreView: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Plus")
-                        .font(.system(.largeTitle, design: .serif).weight(.semibold))
+                        .font(.nomi(.largeTitle, weight: .bold))
                         .tracking(-0.7)
                         .foregroundStyle(NomiTheme.ink)
                     Text("Apprentissage, automatisations et réglages")

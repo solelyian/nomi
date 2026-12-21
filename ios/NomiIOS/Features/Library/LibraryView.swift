@@ -31,7 +31,7 @@ struct LibraryView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Fiches et révisions")
-                .font(.system(.largeTitle, design: .serif).weight(.semibold))
+                .font(.nomi(.largeTitle, weight: .bold))
                 .tracking(-0.7)
                 .foregroundStyle(NomiTheme.ink)
             Text("Sources transformées en supports révisables")
@@ -220,7 +220,7 @@ struct StoredSheetDetail: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(sheet.title)
-                .font(.system(.title, design: .serif).weight(.semibold))
+                .font(.nomi(.title, weight: .bold))
                 .tracking(-0.6)
                 .foregroundStyle(NomiTheme.ink)
                 .fixedSize(horizontal: false, vertical: true)

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		2F58DA4B1FE142BFB7E25724 /* Clairiere.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FF6D373C6344B33A43E53FB /* Clairiere.swift */; };
 		0181CA7280F883CFDEB63072 /* LiveTranscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05C6FC9A421C9E8AB2A9EFDF /* LiveTranscriptionView.swift */; };
 		0E3B9D12CC66628FDB8B5573 /* LiveTranscriptionViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89604DCDB2D133222EEA3118 /* LiveTranscriptionViewModel.swift */; };
 		118036D2166FCB797EB30E6B /* AtkinsonHyperlegible-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 003568C56CBFFAF23854D085 /* AtkinsonHyperlegible-Bold.ttf */; };
@@ -38,6 +39,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		9FF6D373C6344B33A43E53FB /* Clairiere.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clairiere.swift; sourceTree = "<group>"; };
 		003568C56CBFFAF23854D085 /* AtkinsonHyperlegible-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AtkinsonHyperlegible-Bold.ttf"; sourceTree = "<group>"; };
 		05C6FC9A421C9E8AB2A9EFDF /* LiveTranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTranscriptionView.swift; sourceTree = "<group>"; };
 		093AC21A7D4EC20738CA739D /* GemmaRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GemmaRuntime.swift; sourceTree = "<group>"; };
@@ -107,7 +109,8 @@
 			children = (
 				0F40FA0E0A5FE9614B42C0A8 /* NomiCommandPalette.swift */,
 				4686E95F33FC49354ECAB971 /* NomiTheme.swift */,
-			);
+			
+				9FF6D373C6344B33A43E53FB /* Clairiere.swift */,);
 			path = DesignSystem;
 			sourceTree = "<group>";
 		};
@@ -371,7 +374,8 @@
 				2FD5BB9F1C7907BAA781406D /* RevisionSheetView.swift in Sources */,
 				7D9400AA2888DEFAD15A72AB /* RoutinesView.swift in Sources */,
 				8A4A5C9848D51C313252C8FC /* SettingsView.swift in Sources */,
-			);
+			
+				2F58DA4B1FE142BFB7E25724 /* Clairiere.swift in Sources */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */

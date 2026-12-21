@@ -143,6 +143,30 @@ public struct Rational: Equatable, Comparable, Hashable, Sendable {
 
     /// Affichage français conforme SPEC 1.3/1.4 : half-up à `places` décimales,
     /// zéros terminaux supprimés, virgule décimale, milliers groupés U+202F.
+    /// Affichage exact si l'expansion décimale termine dans `maxPlaces` chiffres,
+    /// sinon nil — utilisé par les certificats pour ne jamais présenter un arrondi
+    /// comme une égalité.
+    public func displayFrenchExact(maxPlaces: Int = 8) -> String? {
+        var den = denominator
+        var places = 0
+        let two = BigUInt(2), five = BigUInt(5)
+        // Sortie anticipée : au-delà de `maxPlaces` facteurs, l'expansion ne
+        // terminera jamais dans la limite — inutile de diviser davantage.
+        while (den % two).isZero, places <= maxPlaces { den = den / two; places += 1 }
+        var fives = 0
+        while (den % five).isZero, fives <= maxPlaces { den = den / five; fives += 1 }
+        guard den == BigUInt(1) else { return nil }
+        let needed = max(places, fives)
+        guard needed <= maxPlaces else { return nil }
+        return displayFrench(places: max(needed, 0))
+    }
+
+    /// Affichage pour certificat : exact quand possible, sinon arrondi marqué « ≈ ».
+    public func displayFrenchForCertificate() -> String {
+        if let exact = displayFrenchExact() { return exact }
+        return "≈ " + displayFrench()
+    }
+
     public func displayFrench(places: Int = 4) -> String {
         let rounded = roundedHalfUp(places: places)
         let scale = BigUInt.pow(BigUInt(10), places)
