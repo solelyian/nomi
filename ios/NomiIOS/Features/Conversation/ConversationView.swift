@@ -560,7 +560,13 @@ private struct CalcCertificateCard: View {
                             let schemaMode = certificate.verifier == "inverse"
                             ForEach(Array(certificate.steps.enumerated()), id: \.offset) { _, step in
                                 HStack(alignment: .firstTextBaseline) {
-                                    Text(schemaMode ? step.id.replacingOccurrences(of: "_", with: " ") : step.expression)
+                                    // Multi-étapes hors catalogue : une formule peut référencer
+                                    // une étape précédente par son identifiant — il doit rester
+                                    // visible pour que la référence soit définie dans le certificat.
+                                    let label = schemaMode
+                                        ? step.id.replacingOccurrences(of: "_", with: " ")
+                                        : (certificate.steps.count > 1 ? "\(step.id) · \(step.expression)" : step.expression)
+                                    Text(label)
                                         .font(.nomi(.footnote).monospaced())
                                         .foregroundStyle(ClairiereTheme.ink2)
                                         .fixedSize(horizontal: false, vertical: true)
