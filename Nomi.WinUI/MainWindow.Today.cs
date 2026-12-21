@@ -587,9 +587,10 @@ public sealed partial class MainWindow
                 var pillText = Text(At(clock), 11, "NomiAccentInk");
                 pillText.FontWeight = FontWeights.SemiBold;
                 pillText.FontFamily = Mono;
-                var pill = new Border { Background = Palette("NomiAccent"), CornerRadius = new CornerRadius(99), Padding = new Thickness(7, 2, 7, 2), Child = pillText };
+                var pill = new Border { Background = Palette("NomiAccent"), Padding = new Thickness(7, 2, 7, 2), Child = pillText };
                 AutomationProperties.SetAccessibilityView(pill, AccessibilityView.Raw);
                 pill.Measure(infinite);
+                pill.CornerRadius = new CornerRadius(pill.DesiredSize.Height / 2);
                 Put(pill, Math.Clamp(x - pill.DesiredSize.Width / 2, 0, Math.Max(0, width - pill.DesiredSize.Width)), -34 - pill.DesiredSize.Height);
             }
             if (!segs.Any(item => item.Kind is "task" or "meet" or "done"))

@@ -185,7 +185,8 @@ public sealed partial class MainWindow
             text.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
             text.VerticalAlignment = VerticalAlignment.Center;
             row.Children.Add(text);
-            var pebble = new Border { Child = row, Background = Palette("NomiSurface"), BorderBrush = Palette(current ? "NomiLumiere" : "NomiLine"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(99), Padding = new Thickness(8, 5, 11, 5) };
+            var pebble = new Border { Child = row, Background = Palette("NomiSurface"), BorderBrush = Palette(current ? "NomiLumiere" : "NomiLine"), BorderThickness = new Thickness(1), Padding = new Thickness(8, 5, 11, 5) };
+            Capsule(pebble);
             steps.Children.Add(pebble);
             if (current) Reveal(pebble, 10);
         }

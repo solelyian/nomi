@@ -217,13 +217,14 @@ public sealed partial class MainWindow
 
     private Border Pill(string value, string background = "NomiSurface2", string ink = "NomiInk2")
     {
-        return new Border
+        var pill = new Border
         {
             Background = Palette(background),
-            CornerRadius = new CornerRadius(Tokens.RadiusPanel),
             Padding = new Thickness(8, 2, 8, 3),
             Child = new TextBlock { Text = value, FontSize = 11, Foreground = Palette(ink) }
         };
+        Capsule(pill);
+        return pill;
     }
 
     private void FocusQuickAdd() => OpenPalette();
@@ -423,7 +424,7 @@ public sealed partial class MainWindow
                     if (item.Tag as string == id)
                     {
                         list.ScrollIntoView(item);
-                        item.Focus(FocusState.Keyboard);
+                        item.Focus(FocusState.Programmatic);
                         return;
                     }
         }
@@ -468,12 +469,16 @@ public sealed partial class MainWindow
         if (when is not null) meta.Children.Add(Text(overdue ? $"{T("late")} · {when}" : when, 12, overdue ? "NomiAccent" : "NomiInk2"));
         body.Children.Add(meta);
         if (task.Space is { Length: > 0 } space)
-            body.Children.Add(new Border
+        {
+            var tag = new Border
             {
-                CornerRadius = new CornerRadius(99), Padding = new Thickness(8, 1, 8, 1), Background = Palette("NomiSurface2"),
+                Padding = new Thickness(8, 1, 8, 1), Background = Palette("NomiSurface2"),
                 HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 8, 0, 0),
                 Child = Text(Current.Contexts.FirstOrDefault(item => item.Id == space)?.Title ?? space, 11.5, "NomiInk3")
-            });
+            };
+            Capsule(tag);
+            body.Children.Add(tag);
+        }
         if (task.Steps.Count > 0)
         {
             var steps = new ProgressBar { Maximum = task.Steps.Count, Value = task.StepsDone, Height = 3, MinHeight = 3, CornerRadius = new CornerRadius(2), Margin = new Thickness(0, 8, 0, 0) };

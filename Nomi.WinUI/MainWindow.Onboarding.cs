@@ -244,7 +244,7 @@ public sealed partial class MainWindow
             if (onboardingBody is null) return;
             var target = focus is null ? null : FindById(onboardingBody, focus);
             target ??= FindFirstInput(onboardingBody) ?? next;
-            if (target is Control control) control.Focus(FocusState.Keyboard);
+            if (target is Control control) control.Focus(FocusState.Programmatic);
             if (FrameworkElementAutomationPeer.FromElement(heading) is { } peer)
                 peer.RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.ImportantMostRecent, $"{StepTitle(onboardingStep)}. {heading.Text}", "OnboardingStep");
         });

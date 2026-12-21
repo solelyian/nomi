@@ -99,7 +99,8 @@ public sealed partial class MainWindow
             body.Children.Add(previewWaiting);
         }
         var tags = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(12, 11, 12, 0), VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left };
-        var live = new Border { CornerRadius = new CornerRadius(99), Padding = new Thickness(9, 3, 9, 3), Background = Palette(paused ? "NomiSurface2" : "NomiAccent") };
+        var live = new Border { Padding = new Thickness(9, 3, 9, 3), Background = Palette(paused ? "NomiSurface2" : "NomiAccent") };
+        Capsule(live);
         var liveText = Text(T(paused ? "focusPaused" : "sharedLive"), 11.5, paused ? "NomiInk2" : "NomiAccentInk");
         liveText.FontWeight = FontWeights.SemiBold;
         live.Child = liveText;
@@ -107,7 +108,9 @@ public sealed partial class MainWindow
         if (call.Points.LastOrDefault(point => !point.Fixed && point.Window == call.Window) is { } open)
         {
             var look = Text(string.Format(T("callLookHere"), open.Issue.Row), 11.5, "NomiInk");
-            tags.Children.Add(new Border { CornerRadius = new CornerRadius(99), Padding = new Thickness(9, 3, 9, 3), Background = Palette("NomiLumiereSoft"), Child = look });
+            var lookTag = new Border { Padding = new Thickness(9, 3, 9, 3), Background = Palette("NomiLumiereSoft"), Child = look };
+            Capsule(lookTag);
+            tags.Children.Add(lookTag);
         }
         body.Children.Add(tags);
         Grid.SetRow(body, 1);
