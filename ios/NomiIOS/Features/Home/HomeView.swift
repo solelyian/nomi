@@ -107,7 +107,10 @@ struct HomeView: View {
                     start: event.start,
                     end: event.end,
                     title: event.title,
-                    detail: event.location ?? "\(event.start.formatted(date: .omitted, time: .shortened)) – \(event.end.formatted(date: .omitted, time: .shortened))",
+                    detail: {
+                    let range = "\(event.start.formatted(date: .omitted, time: .shortened)) – \(event.end.formatted(date: .omitted, time: .shortened))"
+                    return event.location.map { "\(range) · \($0)" } ?? range
+                }(),
                     kind: .meeting
                 )
             }
