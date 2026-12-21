@@ -150,9 +150,11 @@ public struct Rational: Equatable, Comparable, Hashable, Sendable {
         var den = denominator
         var places = 0
         let two = BigUInt(2), five = BigUInt(5)
-        while (den % two).isZero { den = den / two; places += 1 }
+        // Sortie anticipée : au-delà de `maxPlaces` facteurs, l'expansion ne
+        // terminera jamais dans la limite — inutile de diviser davantage.
+        while (den % two).isZero, places <= maxPlaces { den = den / two; places += 1 }
         var fives = 0
-        while (den % five).isZero { den = den / five; fives += 1 }
+        while (den % five).isZero, fives <= maxPlaces { den = den / five; fives += 1 }
         guard den == BigUInt(1) else { return nil }
         let needed = max(places, fives)
         guard needed <= maxPlaces else { return nil }
