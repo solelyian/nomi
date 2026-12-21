@@ -86,7 +86,7 @@ public sealed partial class MainWindow
         grid.Children.Add(new Border { Padding = new Thickness(12, 8, 12, 8), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(0, 0, 0, 1), Child = bar });
 
         var body = new Grid();
-        previewImage = new ImageBrush { ImageSource = callPreview, Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top, Opacity = paused ? 0.3 : 1 };
+        previewImage = new ImageBrush { ImageSource = callPreview, Stretch = Stretch.Uniform, AlignmentY = AlignmentY.Top, Opacity = paused ? 0.3 : 1 };
         var picture = new Border { CornerRadius = new CornerRadius(0, 0, 15, 15), Background = previewImage };
         AutomationProperties.SetName(picture, string.Format(T("callPreviewName"), call!.Window));
         AutomationProperties.SetAutomationId(picture, "CallPreview");
