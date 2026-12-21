@@ -171,6 +171,8 @@ public sealed partial class MainWindow
         var heading = Text(value, size);
         heading.FontWeight = FontWeights.SemiBold;
         heading.CharacterSpacing = -10;
+        heading.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        heading.LineHeight = Math.Round(size * 1.15);
         AutomationProperties.SetHeadingLevel(heading, size >= tier.Title ? AutomationHeadingLevel.Level1 : AutomationHeadingLevel.Level2);
         return heading;
     }
@@ -257,7 +259,7 @@ public sealed partial class MainWindow
         var titles = new StackPanel();
         titles.Children.Add(Heading(T("board")));
         var sub = Text(T("boardIntro"), tier.Body, "NomiInk2");
-        sub.Margin = new Thickness(0, 4, 0, 0);
+        sub.Margin = new Thickness(0, 6, 0, 0);
         sub.TextWrapping = TextWrapping.WrapWholeWords;
         titles.Children.Add(sub);
         BoardHeader.Children.Add(titles);

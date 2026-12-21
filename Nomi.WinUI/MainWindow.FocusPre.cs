@@ -70,7 +70,7 @@ public sealed partial class MainWindow
         var titles = new StackPanel();
         titles.Children.Add(Heading(T("focus")));
         var sub = Text(T("focusSub"), tier.Body, "NomiInk2");
-        sub.Margin = new Thickness(0, 4, 0, 0);
+        sub.Margin = new Thickness(0, 6, 0, 0);
         sub.TextWrapping = TextWrapping.WrapWholeWords;
         ToolTipService.SetToolTip(sub, T("callPrivacy"));
         AutomationProperties.SetHelpText(sub, T("callPrivacy"));
