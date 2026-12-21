@@ -554,7 +554,10 @@ private struct CalcCertificateCard: View {
                             // schéma comme expression — l'identifiant de sortie est le nom
                             // parlant (« remise », « prix final »). Expression directe :
                             // une seule étape, l'expression est le calcul lui-même.
-                            let schemaMode = certificate.steps.count > 1 || certificate.grounding == "anchored"
+                            // Seule la voie catalogue (« inverse ») nomme ses étapes par
+                            // sortie — les certificats interprétés portent de vraies
+                            // formules dans expression, même ancrées.
+                            let schemaMode = certificate.verifier == "inverse"
                             ForEach(Array(certificate.steps.enumerated()), id: \.offset) { _, step in
                                 HStack(alignment: .firstTextBaseline) {
                                     Text(schemaMode ? step.id.replacingOccurrences(of: "_", with: " ") : step.expression)
