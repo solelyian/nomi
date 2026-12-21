@@ -435,7 +435,7 @@ public struct NomiScreenTitle: View {
                     .foregroundStyle(NomiTheme.ink2)
             }
             Text(title)
-                .font(.system(.largeTitle, design: .serif).weight(.semibold))
+                .font(.nomi(.largeTitle, weight: .bold))
                 .foregroundStyle(NomiTheme.ink)
                 .minimumScaleFactor(0.75)
             if let subtitle {

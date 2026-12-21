@@ -287,7 +287,7 @@ struct OnboardingView: View {
                 .background(NomiTheme.accent, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 .accessibilityHidden(true)
             Text("Bienvenue dans Nomi")
-                .font(.system(.largeTitle, design: .serif).weight(.semibold))
+                .font(.nomi(.largeTitle, weight: .bold))
                 .tracking(-0.8)
                 .foregroundStyle(NomiTheme.ink)
             Text("Un espace de commande personnel pour décider, agir et réviser — local d’abord, sans automatisation silencieuse.")

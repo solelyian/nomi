@@ -486,7 +486,7 @@ public enum CalcPipeline {
     /// Vérification directe de l'expression saisie par l'utilisateur (`80*15/100` ou
     /// `80*15/100 =`) : le calcul est évalué par le noyau, recoupé par le vérificateur,
     /// et la réponse est entièrement mécanique. nil si l'entrée n'est pas une expression.
-    public static func verifyUserExpression(_ text: String) -> (expression: String, display: String, verified: Bool)? {
+    public static func verifyUserExpression(_ text: String) -> (expression: String, display: String, verified: Bool, certificate: CalcCertificate?)? {
         var expression = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if expression.hasSuffix("=") { expression = String(expression.dropLast()).trimmingCharacters(in: .whitespaces) }
         guard !expression.isEmpty, expression.count <= CalcKernel.maxLength,
@@ -498,11 +498,19 @@ public enum CalcPipeline {
             let kernelValue = try kernel.evaluate(expression)
             let verifierValue = try verifier.evaluate(expression)
             guard kernelValue == verifierValue else {
-                return (expression, "", false)
+                return (expression, "", false, nil)
             }
-            return (expression, kernelValue.displayFrench(), true)
+            let certificate = CalcCertificate(
+                engine: "nomi-calc/1.1",
+                steps: [CalcCertificate.CertificateStep(
+                    id: "c1", expression: expression,
+                    value: kernelValue.displayFrench(), unit: "", dimension: "")],
+                grounding: "direct",
+                verifier: "agree",
+                status: "verified")
+            return (expression, kernelValue.displayFrench(), true, certificate)
         } catch {
-            return (expression, "", false)
+            return (expression, "", false, nil)
         }
     }
 

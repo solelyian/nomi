@@ -39,7 +39,7 @@ struct RevisionSheetView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Fiche de révision")
-                .font(.system(.largeTitle, design: .serif).weight(.semibold))
+                .font(.nomi(.largeTitle, weight: .bold))
                 .tracking(-0.7)
                 .foregroundStyle(NomiTheme.ink)
             Text("Source, explication et hypothèse explicitement distinguées")
@@ -163,7 +163,7 @@ struct RevisionSheetView: View {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(sheet.title)
-                        .font(.system(.title2, design: .serif).weight(.semibold))
+                        .font(.nomi(.title2, weight: .bold))
                         .tracking(-0.4)
                         .foregroundStyle(NomiTheme.ink)
                     Text("\(sheet.level.frenchTitle) · \(sheet.format.frenchTitle)")

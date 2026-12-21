@@ -25,7 +25,7 @@ struct SettingsView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Réglages")
-                .font(.system(.largeTitle, design: .serif).weight(.semibold))
+                .font(.nomi(.largeTitle, weight: .bold))
                 .tracking(-0.7)
                 .foregroundStyle(NomiTheme.ink)
             Text("Modèle local, confidentialité et intégrations")

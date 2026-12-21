@@ -165,34 +165,39 @@ struct ConversationView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 13)
                     .padding(.vertical, 10)
-                    .background(NomiTheme.accentSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(NomiTheme.accent.opacity(0.09), lineWidth: 0.7))
+                    .background(NomiTheme.surface2, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(NomiTheme.line.opacity(0.8), lineWidth: 0.8))
             }
             .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Vous")
             .accessibilityValue(message.text)
         } else {
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    NomiOrb(size: 22)
+                    Text("Nomi")
+                        .font(.nomi(.subheadline, weight: .bold))
+                        .foregroundStyle(ClairiereTheme.ink)
+                    Spacer(minLength: 0)
+                    Text("sur cet appareil")
+                        .font(.nomi(.caption))
+                        .foregroundStyle(ClairiereTheme.ink3)
+                }
                 Text(markdownAttributed(message.text))
                     .font(.nomi(.body))
                     .foregroundStyle(NomiTheme.ink)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                 if let verification = message.verification {
-                    HStack(spacing: 5) {
-                        Circle()
-                            .fill(verification.status == .verified ? NomiTheme.success : NomiTheme.warning)
-                            .frame(width: 5, height: 5)
-                        Text(verification.status == .verified ? "calcul vérifié localement" : "calcul non vérifié")
-                            .font(.nomi(.caption, weight: .semibold))
-                            .foregroundStyle(verification.status == .verified ? NomiTheme.success : NomiTheme.warning)
-                    }
+                    CalcCertificateCard(verification: verification)
                 }
             }
-            .padding(.leading, 2)
-            .padding(.trailing, horizontalSizeClass == .regular ? 72 : 18)
+            .padding(16)
+            .padding(.trailing, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .clairiereCard()
+            .padding(.trailing, horizontalSizeClass == .regular ? 72 : 8)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Nomi")
             .accessibilityValue(message.text)
@@ -201,12 +206,9 @@ struct ConversationView: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
-            Text("✳︎")
-                .font(.system(size: 36, weight: .regular))
-                .foregroundStyle(NomiTheme.accent)
-                .accessibilityHidden(true)
+            NomiOrb(size: 54)
             Text("Bonjour.")
-                .font(.system(.title, design: .serif).weight(.regular))
+                .font(.nomi(.title, weight: .bold))
                 .tracking(-0.5)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(NomiTheme.ink)
@@ -338,7 +340,7 @@ struct ConversationView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Nomi")
-                    .font(.system(.title2, design: .serif).weight(.semibold))
+                    .font(.nomi(.title2, weight: .bold))
                     .foregroundStyle(NomiTheme.ink)
                 Spacer()
                 Button {
@@ -462,5 +464,127 @@ struct ConversationView: View {
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.20)) {
             threadLibraryPresented = false
         }
+    }
+}
+
+
+/// Certificat de calcul — carte pliable, signature du langage :
+/// mousse pour le vérifié, ambre pour l'interprété, lignes mono, jamais imitable par du texte.
+private struct CalcCertificateCard: View {
+    let verification: CalculationVerification
+    @State private var expanded = false
+
+    private var isVerified: Bool { verification.status == .verified }
+
+    private var title: String {
+        switch verification.status {
+        case .verified: return "Vérifié par deux moteurs indépendants"
+        case .interpreted: return "Interprété — exact, mais à contrôler"
+        case .mismatch: return "Désaccord entre les moteurs"
+        case .unsupported: return "Calcul non vérifié"
+        case .invalid: return "Expression invalide"
+        }
+    }
+
+    private var tint: Color { isVerified ? ClairiereTheme.mousse : ClairiereTheme.ambre }
+    private var tintSoft: Color { isVerified ? ClairiereTheme.mousseSoft : ClairiereTheme.ambreSoft }
+
+    private struct CertificatePayload: Decodable {
+        struct Step: Decodable {
+            let expression: String
+            let value: String
+            let unit: String
+        }
+        let steps: [Step]
+        let verifier: String
+    }
+
+    private var decodedCertificate: CertificatePayload? {
+        guard let certificate = verification.certificate, !certificate.isEmpty,
+              let data = certificate.data(using: .utf8) else { return nil }
+        return try? JSONDecoder().decode(CertificatePayload.self, from: data)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { expanded.toggle() }
+            } label: {
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle().fill(tint).frame(width: 16, height: 16)
+                        Image(systemName: isVerified ? "checkmark" : "diamond")
+                            .font(.system(size: 8, weight: .black))
+                            .foregroundStyle(.white)
+                    }
+                    Text(title)
+                        .font(.nomi(.footnote, weight: .bold))
+                        .foregroundStyle(tint)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(tint.opacity(0.7))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityHint(expanded ? "Replier le détail du calcul" : "Déplier le détail du calcul")
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let certificate = decodedCertificate, !certificate.steps.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(Array(certificate.steps.enumerated()), id: \.offset) { _, step in
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(step.expression)
+                                        .font(.nomi(.footnote).monospaced())
+                                        .foregroundStyle(ClairiereTheme.ink2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 8)
+                                    Text("= \(step.value)\(step.unit.isEmpty ? "" : " " + step.unit)")
+                                        .font(.nomi(.footnote, weight: .bold).monospaced())
+                                        .foregroundStyle(ClairiereTheme.ink)
+                                }
+                            }
+                            Text("contre-calcul indépendant · \(certificate.verifier == "agree" ? "accord des deux moteurs" : certificate.verifier)")
+                                .font(.nomi(.caption))
+                                .foregroundStyle(ClairiereTheme.ink3)
+                                .padding(.top, 2)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } else if !verification.expression.isEmpty {
+                        Text(verification.expression)
+                            .font(.nomi(.footnote).monospaced())
+                            .foregroundStyle(ClairiereTheme.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if !verification.message.isEmpty {
+                        Text(verification.message)
+                            .font(.nomi(.caption).monospaced())
+                            .foregroundStyle(ClairiereTheme.ink3)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .overlay(alignment: .top) {
+                                Rectangle().fill(ClairiereTheme.line).frame(height: 1)
+                            }
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .background(tintSoft.opacity(0.5), in: RoundedRectangle(cornerRadius: ClairiereTheme.innerRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: ClairiereTheme.innerRadius, style: .continuous).strokeBorder(ClairiereTheme.line, lineWidth: 1))
     }
 }

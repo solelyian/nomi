@@ -24,9 +24,9 @@ struct FocusView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Focus")
-                .font(.system(.largeTitle, design: .serif).weight(.semibold))
-                .tracking(-0.7)
-                .foregroundStyle(NomiTheme.ink)
+                .font(.nomi(.largeTitle, weight: .bold))
+                .tracking(-0.8)
+                .foregroundStyle(ClairiereTheme.ink)
             Text("Minuteur local · objectif, pause et notes explicites")
                 .font(.nomi(.caption))
                 .foregroundStyle(NomiTheme.ink2)
@@ -38,26 +38,37 @@ struct FocusView: View {
             sectionLabel(state.focusSession == nil ? "Nouveau focus" : "Session active", detail: state.focusSession?.status.frenchTitle.uppercased() ?? "LOCAL")
             if let session = state.focusSession {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    VStack(alignment: .leading, spacing: 13) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(duration(session, at: context.date))
-                                .font(.system(.largeTitle, design: .monospaced).weight(.light))
-                                .tracking(-1.2)
-                                .foregroundStyle(NomiTheme.ink)
-                                .minimumScaleFactor(0.72)
-                            Spacer()
-                            Text(session.status == .running ? "EN COURS" : "PAUSE")
-                                .font(.caption2.monospaced().weight(.bold))
-                                .foregroundStyle(session.status == .running ? NomiTheme.accent : NomiTheme.warning)
-                        }
+                    VStack(spacing: 18) {
+                        Text(session.status == .running ? "EN COURS" : "PAUSE")
+                            .font(.nomi(.footnote, weight: .bold))
+                            .tracking(1.4)
+                            .foregroundStyle(session.status == .running ? ClairiereTheme.braise : ClairiereTheme.ambre)
+                        Text(duration(session, at: context.date))
+                            .font(.system(size: 64, weight: .semibold, design: .monospaced))
+                            .tracking(-2)
+                            .foregroundStyle(ClairiereTheme.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.4)
+                            .frame(maxWidth: .infinity)
                         Text(session.objective)
                             .font(.nomi(.subheadline, weight: .semibold))
-                            .foregroundStyle(NomiTheme.ink)
+                            .foregroundStyle(ClairiereTheme.ink2)
+                            .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        Capsule()
-                            .fill(session.status == .running ? NomiTheme.accent.opacity(0.72) : NomiTheme.warning.opacity(0.42))
-                            .frame(height: 3)
-                            .accessibilityHidden(true)
+                            .frame(maxWidth: .infinity)
+                        Button {
+                            session.status == .running ? state.pauseFocus() : state.resumeFocus()
+                        } label: {
+                            Image(systemName: session.status == .running ? "pause.fill" : "play.fill")
+                                .font(.system(size: 24, weight: .semibold))
+                                .foregroundStyle(ClairiereTheme.ink)
+                                .frame(width: 76, height: 76)
+                                .background(ClairiereTheme.surface2, in: Circle())
+                                .overlay(Circle().stroke(ClairiereTheme.line, lineWidth: 1))
+                                .shadow(color: Color(red: 0.3, green: 0.25, blue: 0.15).opacity(0.12), radius: 8, y: 3)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(session.status == .running ? "Mettre en pause" : "Reprendre")
                         TextField("Notes de contexte à conserver", text: $notes, axis: .vertical)
                             .textFieldStyle(.plain)
                             .font(.nomi(.subheadline))
@@ -65,24 +76,20 @@ struct FocusView: View {
                             .frame(minHeight: 44)
                             .background(NomiTheme.surface2.opacity(0.45), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(NomiTheme.line.opacity(0.68), lineWidth: 0.7))
-                        HStack(spacing: 8) {
-                            if session.status == .running {
-                                Button("Pause", systemImage: "pause.fill") { state.pauseFocus() }
-                                    .buttonStyle(.nomiSecondary)
-                            } else {
-                                Button("Reprendre", systemImage: "play.fill") { state.resumeFocus() }
-                                    .buttonStyle(.nomiSecondary)
-                            }
-                            Button("Terminer", systemImage: "checkmark") {
-                                state.finishFocus(notes: notes)
-                                notes = ""
-                            }
-                            .buttonStyle(.nomiPrimary)
+                        Button {
+                            state.finishFocus(notes: notes)
+                            notes = ""
+                        } label: {
+                            Label("Terminer le focus", systemImage: "checkmark")
+                                .frame(maxWidth: .infinity)
                         }
+                        .buttonStyle(.clairierePrimary)
                     }
-                    .padding(14)
-                    .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.8))
+                    .padding(22)
+                    .clairiereCard()
+                    .overlay(alignment: .top) {
+                        LumiereEdge().clipShape(RoundedRectangle(cornerRadius: ClairiereTheme.cardRadius, style: .continuous))
+                    }
                 }
             } else {
                 HStack(spacing: 9) {

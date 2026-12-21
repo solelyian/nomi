@@ -38,7 +38,7 @@ struct BoardView: View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Tableau")
-                    .font(.system(.largeTitle, design: .serif).weight(.semibold))
+                    .font(.nomi(.largeTitle, weight: .bold))
                     .tracking(-0.7)
                     .foregroundStyle(NomiTheme.ink)
                 Text(openCountLabel)
