@@ -358,6 +358,12 @@ public sealed partial class MainWindow
     private void ChangeWindow(WindowChoice choice)
     {
         if (call is null) return;
+        if (choice.Handle != IntPtr.Zero && !WindowCapture.Exists(choice.Handle))
+        {
+            focusMessage = Label("focusClosed");
+            Refresh();
+            return;
+        }
         focusWindow = choice;
         call.Window = WindowName(choice);
         call.Forget();
