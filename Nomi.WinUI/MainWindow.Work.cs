@@ -232,9 +232,11 @@ public sealed partial class MainWindow
     private void Move(WorkTask task, string column, double? order = null)
     {
         var running = task.RunningSince is not null;
+        var wasDone = task.Column == Columns.Done;
         board.Move(task, column, Now);
         if (column == Columns.Doing) board.Start(task, Now);
         if (order is { } value) { task.Order = value; board.Save(); }
+        if (column == Columns.Done && !wasDone) Chime("done");
         if (column == Columns.Done && task.Origin != "routine") CheckRoutines(Triggers.TaskDone);
         if (column != Columns.Done || !running) return;
         var finished = string.Format(CultureInfo.CurrentCulture, T("taskFinished"), task.Title, Minutes(task.SpentSeconds / 60));

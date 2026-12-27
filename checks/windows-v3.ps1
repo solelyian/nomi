@@ -70,16 +70,16 @@ foreach ($theme in 1, 0) {
         [void](WaitFor $process "VisionStatus" 30)
         Capture $process "artifacts/ui-v3-focus-$name.png"
         Invoke (WaitFor $process "NavRoutines" 30)
-        [void](WaitFor $process "AgendaCard" 30)
+        [void](WaitFor $process "RoutineComposer" 30)
         if ($theme -eq 1) {
             $phrase = WaitFor $process "RoutinePhrase" 30
             $phrase.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("Every Monday after lunch, prepare the team meeting 20 min then send the notes")
-            Invoke (WaitFor $process "RoutineUnderstand" 30)
-            [void](WaitFor $process "RoutinePreview" 30)
+            [void](WaitFor $process "RoutineChips" 30)
+            Start-Sleep -Milliseconds 500
             Capture $process "artifacts/ui-v3-routine-preview.png"
             $routinesFile = Join-Path $env:LOCALAPPDATA "Nyne\Nomi\routines.json"
             if (Test-Path $routinesFile) { throw "A routine was saved before confirmation." }
-            Invoke (WaitFor $process "RoutineSave" 30)
+            Invoke (WaitFor $process "RoutineCreate" 30)
             [void](WaitFor $process "RoutineCard" 30)
             Start-Sleep -Seconds 1
             if (!(Test-Path $routinesFile)) { throw "Routine was not saved locally." }

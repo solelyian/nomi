@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Shapes;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -42,29 +43,19 @@ public sealed partial class MainWindow
         if (onboarding is not null) Root.Children.Remove(onboarding);
         ClosePalette();
         CloseSheet();
-        onboarding = new Grid { Background = Palette("NomiCanvas"), Padding = new Thickness(0, 40, 0, 0) };
+        onboarding = new Grid { Background = Veil() };
         AutomationProperties.SetAutomationId(onboarding, "Onboarding");
-        Grid.SetRowSpan(onboarding, 16);
+        Grid.SetRow(onboarding, 1);
+        Grid.SetRowSpan(onboarding, 15);
         Grid.SetColumnSpan(onboarding, 16);
-        onboarding.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280) });
-        onboarding.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        onboarding.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        onboarding.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-        onboardingRail = new StackPanel { Spacing = 4, Padding = new Thickness(32, 28, 20, 28) };
-        var rail = new Border { Background = Palette("NomiSurface2"), Child = new ScrollViewer { Content = onboardingRail } };
-        Grid.SetRowSpan(rail, 2);
-        onboarding.Children.Add(rail);
-
-        onboardingBody = new StackPanel { Spacing = 16, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(56, 40, 56, 32) };
-        var scroll = new ScrollViewer { Content = onboardingBody, HorizontalScrollMode = ScrollMode.Disabled };
-        Grid.SetColumn(scroll, 1);
-        onboarding.Children.Add(scroll);
-
-        onboardingFooter = new Grid { Padding = new Thickness(56, 14, 40, 22), ColumnSpacing = 10 };
-        Grid.SetColumn(onboardingFooter, 1);
-        Grid.SetRow(onboardingFooter, 1);
-        onboarding.Children.Add(onboardingFooter);
+        onboardingBody = new StackPanel { Spacing = 14 };
+        onboardingRail = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
+        onboardingFooter = new Grid { ColumnSpacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
+        var column = new StackPanel { Spacing = 14, MaxWidth = 620, Margin = new Thickness(32), VerticalAlignment = VerticalAlignment.Center };
+        column.Children.Add(onboardingBody);
+        column.Children.Add(onboardingRail);
+        column.Children.Add(onboardingFooter);
+        onboarding.Children.Add(new ScrollViewer { Content = column, HorizontalScrollMode = ScrollMode.Disabled });
 
         onboarding.KeyDown += OnboardingKey;
         Root.Children.Add(onboarding);
@@ -137,40 +128,26 @@ public sealed partial class MainWindow
     private void BuildOnboarding(string? focus = null)
     {
         if (onboarding is null || onboardingBody is null || onboardingRail is null || onboardingFooter is null) return;
-        onboarding.Background = Palette("NomiCanvas");
+        onboarding.Background = Veil();
         welcomeResources.Bar = null;
         welcomeResources.Status = null;
         var index = Onboarding.Index(onboardingStep);
 
         onboardingRail.Children.Clear();
-        var brand = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 0, 0, 24) };
-        var logo = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "nomi-512.png");
-        if (System.IO.File.Exists(logo)) brand.Children.Add(new Image { Source = new BitmapImage(new Uri(logo)), Width = 28, Height = 28 });
-        var name = Text("Nomi", tier.Heading);
-        name.FontWeight = FontWeights.SemiBold;
-        name.VerticalAlignment = VerticalAlignment.Center;
-        brand.Children.Add(name);
-        onboardingRail.Children.Add(brand);
-        var list = new StackPanel { Spacing = 2 };
-        AutomationProperties.SetName(list, T("oobeSteps"));
+        AutomationProperties.SetName(onboardingRail, $"{T("oobeSteps")} {index + 1} / {Onboarding.Steps.Length}");
         for (var i = 0; i < Onboarding.Steps.Length; i++)
         {
             var step = Onboarding.Steps[i];
             var state = i < index ? T("oobeStepDone") : i == index ? T("oobeStepCurrent") : T("oobeStepNext");
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            row.Children.Add(new FontIcon
+            var dot = new Border
             {
-                Glyph = i < index ? "\uE73E" : i == index ? "\uE915" : "\uEA3A",
-                FontSize = i == index ? 10 : 12,
-                Width = 16,
-                Foreground = Palette(i <= index ? "NomiAccent" : "NomiInk3")
-            });
-            var label = Text(StepTitle(step), tier.Body, i == index ? "NomiInk" : i < index ? "NomiInk2" : "NomiInk3");
-            if (i == index) label.FontWeight = FontWeights.SemiBold;
-            row.Children.Add(label);
+                Width = i == index ? 24 : 8, Height = 8, CornerRadius = new CornerRadius(4), VerticalAlignment = VerticalAlignment.Center,
+                Background = Palette(i == index ? "NomiAccent" : "NomiLineStrong")
+            };
             if (i < index)
             {
-                var jump = new Button { Content = row, Style = (Style)Application.Current.Resources["NomiGhost"], HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
+                var jump = new Button { Content = dot, Style = (Style)Application.Current.Resources["NomiGhost"], Padding = new Thickness(2), MinWidth = 0, MinHeight = 0 };
+                ToolTipService.SetToolTip(jump, StepTitle(step));
                 AutomationProperties.SetName(jump, $"{StepTitle(step)}, {state}");
                 AutomationProperties.SetAutomationId(jump, $"OnboardingRail_{step}");
                 jump.Click += (_, _) => GoToOnboarding(step);
@@ -178,20 +155,24 @@ public sealed partial class MainWindow
             }
             else
             {
-                var holder = new Border { Padding = new Thickness(11, 7, 11, 7), Child = row };
-                AutomationProperties.SetName(holder, $"{StepTitle(step)}, {state}");
-                onboardingRail.Children.Add(holder);
+                dot.Margin = new Thickness(2);
+                AutomationProperties.SetName(dot, $"{StepTitle(step)}, {state}");
+                onboardingRail.Children.Add(dot);
             }
         }
 
         onboardingBody.Children.Clear();
-        onboardingBody.MaxWidth = onboardingStep == "model" ? 1000 : 640;
-        var eyebrow = Eyebrow(StepTitle(onboardingStep));
-        onboardingBody.Children.Add(eyebrow);
-        var heading = Heading(T($"oobe-{onboardingStep}Title"));
+        if (onboardingStep is Onboarding.Welcome or Onboarding.Tasks) onboardingBody.Children.Add(Sun(onboardingStep == Onboarding.Welcome ? 96 : 64));
+        var heading = Heading(T($"oobe-{onboardingStep}Title"), tier.Title * 1.1);
+        heading.TextAlignment = TextAlignment.Center;
+        heading.HorizontalAlignment = HorizontalAlignment.Center;
         AutomationProperties.SetAutomationId(heading, $"OnboardingStep_{onboardingStep}");
         onboardingBody.Children.Add(heading);
-        onboardingBody.Children.Add(Text(T($"oobe-{onboardingStep}Intro"), tier.Body, "NomiInk2"));
+        var intro = Text(T($"oobe-{onboardingStep}Intro"), tier.Body, "NomiInk2");
+        intro.TextAlignment = TextAlignment.Center;
+        intro.HorizontalAlignment = HorizontalAlignment.Center;
+        intro.TextWrapping = TextWrapping.WrapWholeWords;
+        onboardingBody.Children.Add(intro);
         switch (onboardingStep)
         {
             case Onboarding.Welcome: BuildWelcomeStep(); break;
@@ -208,7 +189,7 @@ public sealed partial class MainWindow
 
         onboardingFooter.Children.Clear();
         onboardingFooter.ColumnDefinitions.Clear();
-        foreach (var width in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
+        foreach (var width in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto })
             onboardingFooter.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
         void Add(Button button, int column) { Grid.SetColumn(button, column); onboardingFooter.Children.Add(button); }
         if (Onboarding.Previous(onboardingStep) is { } previous)
@@ -248,6 +229,24 @@ public sealed partial class MainWindow
             if (FrameworkElementAutomationPeer.FromElement(heading) is { } peer)
                 peer.RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.ImportantMostRecent, $"{StepTitle(onboardingStep)}. {heading.Text}", "OnboardingStep");
         });
+    }
+
+    private AcrylicBrush Veil()
+    {
+        var canvas = Palette("NomiCanvas") is SolidColorBrush solid ? solid.Color : Microsoft.UI.Colors.White;
+        return new AcrylicBrush { TintColor = canvas, TintOpacity = 0.7, TintLuminosityOpacity = 0.9, FallbackColor = canvas };
+    }
+
+    private Ellipse Sun(double size)
+    {
+        static Windows.UI.Color Of(Brush brush) => brush is SolidColorBrush solid ? solid.Color : Microsoft.UI.Colors.Orange;
+        var light = new RadialGradientBrush { Center = new Windows.Foundation.Point(0.38, 0.34), GradientOrigin = new Windows.Foundation.Point(0.38, 0.34), RadiusX = 0.9, RadiusY = 0.9 };
+        light.GradientStops.Add(new GradientStop { Color = Microsoft.UI.Colors.White, Offset = 0 });
+        light.GradientStops.Add(new GradientStop { Color = Of(Palette("NomiLumiere")), Offset = 0.38 });
+        light.GradientStops.Add(new GradientStop { Color = Of(Palette("NomiAccent")), Offset = 1 });
+        var sun = new Ellipse { Width = size, Height = size, Fill = light, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8) };
+        AutomationProperties.SetAccessibilityView(sun, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+        return sun;
     }
 
     private static FrameworkElement? FindById(DependencyObject root, string id)
@@ -292,6 +291,11 @@ public sealed partial class MainWindow
         if (help.Length > 0) header.Children.Add(Text(help, tier.Label, "NomiInk3"));
         var choice = new RadioButtons { Header = header, MaxColumns = Math.Min(options.Length, 3), SelectedIndex = selected };
         foreach (var option in options) choice.Items.Add(option);
+        foreach (var state in new[] { "", "PointerOver", "Pressed" })
+        {
+            choice.Resources[$"RadioButtonOuterEllipseCheckedStroke{state}"] = Palette("NomiAccent");
+            choice.Resources[$"RadioButtonOuterEllipseCheckedFill{state}"] = Palette("NomiAccent");
+        }
         AutomationProperties.SetName(choice, label);
         AutomationProperties.SetAutomationId(choice, id);
         choice.SelectionChanged += (_, _) =>
@@ -330,7 +334,9 @@ public sealed partial class MainWindow
     {
         var tagline = Text(T("oobeTagline"), tier.Heading, "NomiAccent");
         tagline.FontWeight = FontWeights.SemiBold;
-        onboardingBody!.Children.Insert(2, tagline);
+        tagline.TextAlignment = TextAlignment.Center;
+        tagline.HorizontalAlignment = HorizontalAlignment.Center;
+        onboardingBody!.Children.Insert(onboardingBody.Children.Count - 1, tagline);
         OnboardingChoice("OnboardingLanguage", T("language"), T("oobeLanguageHelp"), Languages.Names, Languages.IndexOf(language), value =>
         {
             CancelGeneration();

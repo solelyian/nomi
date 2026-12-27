@@ -25,12 +25,22 @@ public sealed partial class MainWindow
         MainArea.SizeChanged += (_, _) => FitCommand();
         Root.SizeChanged += (_, args) =>
         {
-            var next = Tokens.For(args.NewSize.Width);
+            var next = Scaled(Tokens.For(args.NewSize.Width));
             if (next == tier) return;
             tier = next;
             asideOpen = false;
             historyShown = next.Name == Tokens.Wide.Name;
             Refresh();
+        };
+    }
+
+    private Tier Scaled(Tier basis)
+    {
+        var k = profile.TextScale / 100.0;
+        return k == 1 ? basis : basis with
+        {
+            Title = basis.Title * k, Heading = basis.Heading * k, Body = basis.Body * k, Small = basis.Small * k,
+            Label = basis.Label * k, Figure = basis.Figure * k, Icon = basis.Icon * k
         };
     }
 

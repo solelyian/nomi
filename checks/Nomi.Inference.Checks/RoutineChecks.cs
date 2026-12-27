@@ -93,6 +93,13 @@ END:VCALENDAR
                 && parsed.Routine.Steps.Count == 2 && parsed.Routine.Steps[0].Minutes == 20 && parsed.Routine.Steps[1].Minutes == 10,
                 $"{language} routine example is read: {example} -> {parsed.Routine.Trigger} | {string.Join(",", parsed.Routine.Days)} | {string.Join(" / ", parsed.Routine.Steps.Select(step => step.Title + " " + step.Minutes))}");
             Check(TaskPhrase.Parse(example, DateTimeOffset.Now, Day.Default, [], language).Recurring, $"{language} routine example is offered as a routine from quick add");
+            var samples = Catalog.For(language).Labels["routineExamples"].Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            Check(samples.Length == 3 && samples[0] == example, $"{language} routine examples start with the hint example");
+            foreach (var sample in samples.Skip(1))
+            {
+                var read = RoutinePhrase.Parse(sample, language);
+                Check(read.Understood && read.Routine.Steps.Count == 2, $"{language} routine example is understood: {sample} -> {read.Routine.Trigger} | {string.Join(",", read.Routine.Days)} | {string.Join(" / ", read.Routine.Steps.Select(step => step.Title))}");
+            }
         }
 
         var day = Day.Default;

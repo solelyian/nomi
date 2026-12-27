@@ -379,6 +379,7 @@ public sealed partial class MainWindow
     {
         if (call is not { } ended) return;
         ended.End(Now);
+        Chime("end");
         var lasted = ended.Duration(Now);
         var mini = callMini is not null;
         StopFocus();

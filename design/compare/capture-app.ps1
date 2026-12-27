@@ -47,6 +47,12 @@ if ($Demo) {
         @{ Title = "Plan de la semaine"; Column = "todo"; Estimate = 90; Order = 5; Created = (At 8); Space = "Organisation" }
     ) | ConvertTo-Json
     Write-NomiFile (Join-Path $folder "tasks.json") $seed $app
+    $routineSeed = @(
+        @{ Name = "Début de journée"; Trigger = "day-start"; Days = @(1, 2, 3, 4, 5); Steps = @(@{ Title = "ouvrir l'agenda"; Minutes = 5 }, @{ Title = "trier les courriels"; Minutes = 15 }); Enabled = $true; Created = (At -72) },
+        @{ Name = "Après une réunion"; Trigger = "after-meeting"; Days = @(1, 2, 3, 4, 5); Steps = @(@{ Title = "résumer la transcription"; Minutes = 10 }, @{ Title = "proposer les tâches"; Minutes = 5 }); Enabled = $true; Created = (At -48) },
+        @{ Name = "Fin de semaine"; Trigger = "day-end"; Days = @(5); Steps = @(@{ Title = "bilan de la semaine"; Minutes = 20 }, @{ Title = "préparer lundi"; Minutes = 15 }); Enabled = $false; Created = (At -24) }
+    ) | ConvertTo-Json -Depth 4
+    Write-NomiFile (Join-Path $folder "routines.json") $routineSeed $app
     $answer = "Il vous reste 11 h 30 de travail libre cette semaine, pauses comprises. Le jeudi est le jour le plus dégagé : 4 h d'un seul tenant."
     $certificate = @{ Engine = "exact"; Steps = @(); Grounding = "agenda"; Verifier = "independent"; Status = "verified" } | ConvertTo-Json -Compress
     function Thread($id, $title, $hours, $question, $reply) {
@@ -93,7 +99,8 @@ foreach ($theme in "light", "dark") {
             }
             foreach ($view in $Views) {
                 $base, $state = $view -split "-", 2
-                Nav $process ("Nav" + $base.Substring(0, 1).ToUpper() + $base.Substring(1))
+                if ($base -eq "welcome") { Nav $process "NavSettings"; Start-Sleep -Seconds 1; Nav $process "ReplayOnboarding" }
+                else { Nav $process $(if ($base -eq "transcription") { "NavTranscript" } else { "Nav" + $base.Substring(0, 1).ToUpper() + $base.Substring(1) }) }
                 Start-Sleep -Seconds 2
                 if ($state -eq "call" -and -not $calling) {
                     Nav $process "FocusStart"
