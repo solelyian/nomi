@@ -174,17 +174,15 @@ public sealed partial class MainWindow
     {
         if (transcriptLines.Count == 0) return;
         var name = $"{T("transcriptLines")}.txt";
-        nomiDocuments.RemoveAll(document => document.Name == name);
-        if (nomiDocuments.Count >= DocumentText.MaxFiles)
-        {
-            transcriptMessage = Label("document-limit");
-            RefreshTranscript();
-            return;
-        }
         var text = TranscriptText();
-        var truncated = text.Length > DocumentText.MaxCharacters;
-        nomiDocuments.Add(new AttachedDocument(name, truncated ? text[..DocumentText.MaxCharacters] : text, truncated));
-        await SendNomi(T(prompt));
+        var draft = nomiDocuments.Where(document => document.Name != name).ToList();
+        nomiDocuments.Clear();
+        nomiDocuments.Add(new AttachedDocument(name, text[..Math.Min(text.Length, DocumentText.MaxCharacters)], text.Length > DocumentText.MaxCharacters));
+        var sending = SendNomi(T(prompt));
+        nomiDocuments.RemoveAll(document => document.Name == name);
+        nomiDocuments.InsertRange(0, draft);
+        if (view == "nomi") BuildNomi();
+        await sending;
     }
 
     private string TranscriptText() =>
