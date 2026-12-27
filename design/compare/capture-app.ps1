@@ -99,7 +99,8 @@ foreach ($theme in "light", "dark") {
             }
             foreach ($view in $Views) {
                 $base, $state = $view -split "-", 2
-                Nav $process $(if ($base -eq "transcription") { "NavTranscript" } else { "Nav" + $base.Substring(0, 1).ToUpper() + $base.Substring(1) })
+                if ($base -eq "welcome") { Nav $process "NavSettings"; Start-Sleep -Seconds 1; Nav $process "ReplayOnboarding" }
+                else { Nav $process $(if ($base -eq "transcription") { "NavTranscript" } else { "Nav" + $base.Substring(0, 1).ToUpper() + $base.Substring(1) }) }
                 Start-Sleep -Seconds 2
                 if ($state -eq "call" -and -not $calling) {
                     Nav $process "FocusStart"

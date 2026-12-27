@@ -70,7 +70,7 @@ foreach ($theme in 1, 0) {
         [void](WaitFor $process "VisionStatus" 30)
         Capture $process "artifacts/ui-v3-focus-$name.png"
         Invoke (WaitFor $process "NavRoutines" 30)
-        [void](WaitFor $process "AgendaCard" 30)
+        [void](WaitFor $process "RoutineComposer" 30)
         if ($theme -eq 1) {
             $phrase = WaitFor $process "RoutinePhrase" 30
             $phrase.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue("Every Monday after lunch, prepare the team meeting 20 min then send the notes")

@@ -100,6 +100,7 @@ public sealed partial class MainWindow
         var state = nomiVerified ? "verified" : thinking ? "thinking" : nomiFailed ? "error" : nomiProposing ? "proposing" : "rest";
         if (state == lisiereState) return;
         lisiereState = state;
+        if (state == "proposing") Chime("proposition");
         UpdatePresence();
         breathe?.Stop();
         breathe = null;

@@ -66,6 +66,8 @@ public sealed class Profile
     public string Spacing { get; set; } = "standard";
     public string Motion { get; set; } = "system";
     public string Contrast { get; set; } = "standard";
+    public int TextScale { get; set; } = 100;
+    public bool Sounds { get; set; }
     public bool Onboarded { get; set; }
     public string OnboardingStep { get; set; } = Onboarding.Steps[0];
     public List<DayOfWeek> WorkingDays { get; set; } = [.. Day.Weekdays];
@@ -105,6 +107,7 @@ public sealed class Profile
         if (Spacing is not ("standard" or "airy")) Spacing = "standard";
         if (Motion is not ("system" or "reduced")) Motion = "system";
         if (Contrast is not ("standard" or "strong")) Contrast = "standard";
+        TextScale = Math.Clamp((int)Math.Round(TextScale / 5.0) * 5, 90, 130);
         if (!Day.Valid || !new Day(DayStart, LunchStart, LunchEnd, DayEnd).Valid)
             (DayStart, LunchStart, LunchEnd, DayEnd) = (Day.Default.Start, Day.Default.LunchStart, Day.Default.LunchEnd, Day.Default.End);
         Corrections = Corrections.Where(item => !string.IsNullOrWhiteSpace(item)).Select(item => item.Trim()).Distinct().Take(20).ToList();

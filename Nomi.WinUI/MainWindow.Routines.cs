@@ -216,8 +216,9 @@ public sealed partial class MainWindow
         AutomationProperties.SetAutomationId(box, "RoutinePhrase");
         stack.Children.Add(box);
         var chips = new WrapPanel { Spacing = 6, Margin = new Thickness(0, 6, 0, 16), MinHeight = 28 };
-        AutomationProperties.SetAutomationId(chips, "RoutineChips");
-        AutomationProperties.SetLiveSetting(chips, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        var chipsHost = new Border { Child = chips };
+        Mark(chipsHost, "RoutineChips", T("routineUnderstood"));
+        AutomationProperties.SetLiveSetting(chipsHost.Child, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
         void Chips()
         {
             chips.Children.Clear();
@@ -236,7 +237,7 @@ public sealed partial class MainWindow
         }
         Chips();
         box.TextChanged += (_, _) => { routinePhrase = box.Text; Chips(); };
-        stack.Children.Add(chips);
+        stack.Children.Add(chipsHost);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var create = Primary(T("routineCreate"), "RoutineCreate");
         void Create()

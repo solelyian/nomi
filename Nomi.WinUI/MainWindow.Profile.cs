@@ -75,6 +75,7 @@ public sealed partial class MainWindow
     private void ChangeProfile(Action change)
     {
         change();
+        if (Root.ActualWidth > 0) tier = Scaled(Tokens.For(Root.ActualWidth));
         SaveProfile();
         ApplyReading();
         ApplyPresence();
@@ -109,6 +110,67 @@ public sealed partial class MainWindow
         BuildData();
     }
 
+    private void AddTextSize()
+    {
+        var scale = new Slider
+        {
+            Minimum = 90, Maximum = 130, StepFrequency = 5, SmallChange = 5, LargeChange = 10, Value = profile.TextScale,
+            Width = 160, VerticalAlignment = VerticalAlignment.Center
+        };
+        foreach (var state in new[] { "", "PointerOver", "Pressed" })
+        {
+            scale.Resources[$"SliderTrackValueFill{state}"] = Palette("NomiAccent");
+            scale.Resources[$"SliderThumbBackground{state}"] = Palette("NomiAccent");
+        }
+        AutomationProperties.SetName(scale, T("textSize"));
+        AutomationProperties.SetHelpText(scale, T("textSizeHelp"));
+        AutomationProperties.SetAutomationId(scale, "SettingsTextSize");
+        var shown = Text($"{profile.TextScale} %", tier.Label, "NomiInk2");
+        shown.FontFamily = (FontFamily)Application.Current.Resources["NomiMono"];
+        shown.MinWidth = 44;
+        shown.VerticalAlignment = VerticalAlignment.Center;
+        var pair = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        pair.Children.Add(scale);
+        pair.Children.Add(shown);
+        var apply = DispatcherQueue.CreateTimer();
+        apply.Interval = TimeSpan.FromMilliseconds(450);
+        apply.IsRepeating = false;
+        apply.Tick += (_, _) =>
+        {
+            if ((int)scale.Value == profile.TextScale) return;
+            ChangeProfile(() => profile.TextScale = (int)scale.Value);
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (FindById(SettingsBody, "SettingsTextSize") is Control control) control.Focus(FocusState.Programmatic);
+            });
+        };
+        scale.ValueChanged += (_, args) =>
+        {
+            if (updating) return;
+            shown.Text = $"{(int)args.NewValue} %";
+            apply.Stop();
+            apply.Start();
+        };
+        SettingsAdd(SettingRow(T("textSize"), T("textSizeHelp"), pair));
+    }
+
+    private Windows.Media.Playback.MediaPlayer? chimePlayer;
+
+    private void Chime(string kind)
+    {
+        if (!profile.Sounds) return;
+        var file = kind switch { "done" => "Windows Proximity Notification.wav", "end" => "Speech Off.wav", _ => "Windows Notify System Generic.wav" };
+        var path = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Media", file);
+        if (!System.IO.File.Exists(path)) return;
+        try
+        {
+            chimePlayer ??= new Windows.Media.Playback.MediaPlayer { Volume = 0.4 };
+            chimePlayer.Source = Windows.Media.Core.MediaSource.CreateFromUri(new Uri(path));
+            chimePlayer.Play();
+        }
+        catch (Exception) { }
+    }
+
     private void BuildReadingSettings()
     {
         SettingsSection(T("settingsAccessibility"));
@@ -116,8 +178,8 @@ public sealed partial class MainWindow
             on => ChangeProfile(() => profile.Motion = on ? "reduced" : "system"));
         AddSwitch(T("strongContrast"), T("contrastHelp"), profile.Contrast == "strong",
             on => ChangeProfile(() => profile.Contrast = on ? "strong" : "standard"));
-        AddSwitch(T("airySpacing"), T("spacingHelp"), profile.Spacing == "airy",
-            on => ChangeProfile(() => profile.Spacing = on ? "airy" : "standard"));
+        AddTextSize();
+        AddSwitch(T("sounds"), T("soundsHelp"), profile.Sounds, on => ChangeProfile(() => profile.Sounds = on), "SettingsSounds");
         BuildModelSettings();
     }
 
@@ -131,7 +193,6 @@ public sealed partial class MainWindow
                 : item.Busy ? T("resGetting")
                 : string.Format(CultureInfo.CurrentCulture, T("resToGet"), Gigabytes(item.Bytes));
             var state = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            state.Children.Add(Text(where, tier.Label, "NomiInk3"));
             state.Children.Add(new Ellipse
             {
                 Width = 7, Height = 7, VerticalAlignment = VerticalAlignment.Center,
@@ -139,7 +200,8 @@ public sealed partial class MainWindow
             });
             AutomationProperties.SetAutomationId(state, $"SettingsResource_{item.Id}");
             AutomationProperties.SetName(state, $"{item.Name} : {where}");
-            SettingsAdd(SettingRow(item.Name, T(item.Id switch { "vision" => "resVisionRole", "speech" => "resSpeechRole", _ => "resReasoningRole" }), state));
+            var role = T(item.Id switch { "vision" => "resVisionName", "speech" => "resSpeechName", _ => "resReasoningName" });
+            SettingsAdd(SettingRow($"{item.Name.Split(" · ")[0]} · {role}", where, state));
         }
         if (items.All(item => item.Present) || ResourcesState(items) == LocalResources.Busy) return;
         var download = Chip(ResourcesAction(items), "NomiChip", "\uE896", "SettingsDownload");

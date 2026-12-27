@@ -1392,6 +1392,8 @@ public sealed partial class MainWindow : Window
             SaveProfile();
             Refresh();
         });
+        AddSwitch(T("airySpacing"), T("spacingHelp"), profile.Spacing == "airy",
+            on => ChangeProfile(() => profile.Spacing = on ? "airy" : "standard"));
         var themeIndex = Root.RequestedTheme switch { ElementTheme.Light => 1, ElementTheme.Dark => 2, _ => 0 };
         AddSetting(T("theme"), T("themeHelp"), [T("themeSystem"), T("themeLight"), T("themeDark")], themeIndex, value =>
         {
@@ -1442,7 +1444,9 @@ public sealed partial class MainWindow : Window
         agenda.BorderThickness = new Thickness(0);
         agenda.Padding = new Thickness(0);
         agenda.Margin = new Thickness(0);
-        if (agenda.Child is Panel { Children.Count: > 0 } panel) panel.Children.RemoveAt(0);
+        var content = agenda.Child as Panel;
+        if (content is Region { Children.Count: 1 } region && region.Children[0] is Panel inner) content = inner;
+        if (content is { Children.Count: > 0 }) content.Children.RemoveAt(0);
         SettingsAdd(agenda);
     }
 
