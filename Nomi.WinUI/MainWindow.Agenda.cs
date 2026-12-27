@@ -176,8 +176,8 @@ public sealed partial class MainWindow
 
     private void BuildUpdates()
     {
-        AddSetting(T("updatesSetting"), T("updatesHelp"), [T("on"), T("off")], profile.CheckUpdates ? 0 : 1,
-            value => ChangeProfile(() => profile.CheckUpdates = value == 0));
+        AddSwitch(T("updatesSetting"), T("updatesHelp"), profile.CheckUpdates,
+            value => ChangeProfile(() => profile.CheckUpdates = value));
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var check = Chip(T("updateCheck"), "NomiChip", "\uE895", "UpdatesCheck");
         check.Click += async (_, _) => await CheckForUpdates(true);
@@ -187,7 +187,7 @@ public sealed partial class MainWindow
         open.Click += async (_, _) => await Launcher.LaunchUriAsync(newer ? latest!.Page : new Uri(ReleasesUrl));
         row.Children.Add(check);
         row.Children.Add(open);
-        SettingsBody.Children.Add(row);
+        SettingsAdd(row);
         var status = updateStatus.Length > 0 ? updateStatus
             : profile.UpdateChecked is { } at ? string.Format(CultureInfo.CurrentCulture, T("updateLast"), Languages.Get(language).MonthDayTime(at))
             : "";
@@ -196,7 +196,7 @@ public sealed partial class MainWindow
             var text = Text(status, tier.Small, newer ? "NomiAccent" : "NomiInk3");
             AutomationProperties.SetAutomationId(text, "UpdatesStatus");
             AutomationProperties.SetLiveSetting(text, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
-            SettingsBody.Children.Add(text);
+            SettingsAdd(text);
         }
     }
 

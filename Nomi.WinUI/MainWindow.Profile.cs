@@ -6,6 +6,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 using Windows.Storage.Pickers;
 using Windows.System;
 
@@ -43,12 +44,32 @@ public sealed partial class MainWindow
 
     private void SettingsSection(string title, string? help = null)
     {
-        var heading = Text(title, tier.Body + 2);
+        var heading = Text(title, tier.Heading);
         heading.FontWeight = FontWeights.SemiBold;
-        heading.Margin = new Thickness(0, 14, 0, 0);
+        heading.Margin = new Thickness(0, settingsContent.Children.Count == 0 ? 0 : tier.Gap * 1.5, 0, help is null ? 10 : 4);
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level2);
-        SettingsBody.Children.Add(heading);
-        if (help is not null) SettingsBody.Children.Add(Text(help, tier.Label, "NomiInk2"));
+        settingsContent.Children.Add(heading);
+        if (help is not null)
+        {
+            var note = Text(help, tier.Label, "NomiInk2");
+            note.TextWrapping = TextWrapping.WrapWholeWords;
+            note.Margin = new Thickness(0, 0, 0, 10);
+            settingsContent.Children.Add(note);
+        }
+        settingsRows = new StackPanel();
+        settingsContent.Children.Add(new Border
+        {
+            Background = Palette("NomiSurface"), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14), Child = settingsRows
+        });
+        var link = new Button
+        {
+            Content = title, Style = (Style)Application.Current.Resources["NomiGhost"], HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Left, Padding = new Thickness(10, 8, 10, 8), FontSize = tier.Label,
+            Foreground = Palette("NomiInk3"), MinHeight = 0
+        };
+        link.Click += (_, _) => heading.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0, AnimationDesired = motion });
+        settingsNav.Children.Add(link);
     }
 
     private void ChangeProfile(Action change)
@@ -66,7 +87,7 @@ public sealed partial class MainWindow
         var modes = NumberModes.All;
         AddSetting(T("numbers"), T("numbersHelp"), [.. modes.Select(NumberModeName)], Array.IndexOf(modes, profile.Numbers),
             value => ChangeProfile(() => profile.Numbers = modes[value]));
-        SettingsBody.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("numbersExample"),
+        SettingsAdd(Text(string.Format(CultureInfo.CurrentCulture, T("numbersExample"),
             Readable.Clock(profile.Day.At(Now, profile.Day.LunchEnd).AddMinutes(20), profile.Day.At(Now, profile.Day.LunchStart), profile.Numbers, language, profile.Day),
             Readable.Duration(40, profile.Numbers, language)), tier.Small, "NomiInk3"));
 
@@ -77,47 +98,79 @@ public sealed partial class MainWindow
         AddTime(T("dayEnd"), profile.DayEnd, value => profile.DayEnd = value);
         AddSetting(T("stepSize"), T("stepSizeHelp"), [T("stepSmall"), T("stepMedium")], profile.StepSize == "medium" ? 1 : 0,
             value => ChangeProfile(() => profile.StepSize = value == 1 ? "medium" : "small"));
-        AddSetting(T("calm"), T("calmHelp"), [T("on"), T("off")], profile.Calm ? 0 : 1,
-            value => ChangeProfile(() => profile.Calm = value == 0));
-        AddSetting(T("chain"), T("chainHelp"), [T("on"), T("off")], profile.Chain ? 0 : 1,
-            value => ChangeProfile(() => profile.Chain = value == 0));
+        AddSwitch(T("calm"), T("calmHelp"), profile.Calm,
+            value => ChangeProfile(() => profile.Calm = value));
+        AddSwitch(T("chain"), T("chainHelp"), profile.Chain,
+            value => ChangeProfile(() => profile.Chain = value));
 
-        SettingsSection(T("readingSection"), T("readingSectionHelp"));
-        AddSetting(T("spacing"), T("spacingHelp"), [T("spacingStandard"), T("spacingAiry")], profile.Spacing == "airy" ? 1 : 0,
-            value => ChangeProfile(() => profile.Spacing = value == 1 ? "airy" : "standard"));
-        AddSetting(T("contrast"), T("contrastHelp"), [T("contrastStandard"), T("contrastStrong")], profile.Contrast == "strong" ? 1 : 0,
-            value => ChangeProfile(() => profile.Contrast = value == 1 ? "strong" : "standard"));
-        AddSetting(T("motionSetting"), T("motionHelp"), [T("motionSystem"), T("motionReduced")], profile.Motion == "reduced" ? 1 : 0,
-            value => ChangeProfile(() => profile.Motion = value == 1 ? "reduced" : "system"));
-
+        BuildAgendaSettings();
         BuildPresence();
         BuildMemory();
         BuildData();
     }
 
+    private void BuildReadingSettings()
+    {
+        SettingsSection(T("settingsAccessibility"));
+        AddSwitch(T("reducedMotion"), T("motionHelp"), profile.Motion == "reduced",
+            on => ChangeProfile(() => profile.Motion = on ? "reduced" : "system"));
+        AddSwitch(T("strongContrast"), T("contrastHelp"), profile.Contrast == "strong",
+            on => ChangeProfile(() => profile.Contrast = on ? "strong" : "standard"));
+        AddSwitch(T("airySpacing"), T("spacingHelp"), profile.Spacing == "airy",
+            on => ChangeProfile(() => profile.Spacing = on ? "airy" : "standard"));
+        BuildModelSettings();
+    }
+
+    private void BuildModelSettings()
+    {
+        SettingsSection(T("settingsModels"));
+        var items = ResourceItems();
+        foreach (var item in items)
+        {
+            var where = item.Present ? T("resOnComputer")
+                : item.Busy ? T("resGetting")
+                : string.Format(CultureInfo.CurrentCulture, T("resToGet"), Gigabytes(item.Bytes));
+            var state = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+            state.Children.Add(Text(where, tier.Label, "NomiInk3"));
+            state.Children.Add(new Ellipse
+            {
+                Width = 7, Height = 7, VerticalAlignment = VerticalAlignment.Center,
+                Fill = Palette(item.Present ? "NomiOk" : item.Busy ? "NomiAccent" : "NomiLineStrong")
+            });
+            AutomationProperties.SetAutomationId(state, $"SettingsResource_{item.Id}");
+            AutomationProperties.SetName(state, $"{item.Name} : {where}");
+            SettingsAdd(SettingRow(item.Name, T(item.Id switch { "vision" => "resVisionRole", "speech" => "resSpeechRole", _ => "resReasoningRole" }), state));
+        }
+        if (items.All(item => item.Present) || ResourcesState(items) == LocalResources.Busy) return;
+        var download = Chip(ResourcesAction(items), "NomiChip", "\uE896", "SettingsDownload");
+        download.HorizontalAlignment = HorizontalAlignment.Left;
+        download.Click += (_, _) => _ = PrepareResources();
+        SettingsAdd(SettingRow(T("oobe-modelTitle"), ResourcesStatus(items), download));
+    }
+
     private void BuildPresence()
     {
         SettingsSection(T("presenceSection"), T("presenceSectionHelp"));
-        AddSetting(T("keepRunning"), T("keepRunningHelp"), [T("on"), T("off")], profile.KeepRunning ? 0 : 1,
-            value => ChangeProfile(() => profile.KeepRunning = value == 0));
-        AddSetting(T("startWithWindows"), T("startWithWindowsHelp"), [T("on"), T("off")], AutoStart.Enabled ? 0 : 1,
-            value => { AutoStart.Set(value == 0); Refresh(); });
-        AddSetting(T("captureShortcut"), T("captureShortcutHelp"), [T("on"), T("off")], profile.CaptureHotKey ? 0 : 1,
-            value => ChangeProfile(() => profile.CaptureHotKey = value == 0));
-        if (hotKeyTaken) SettingsBody.Children.Add(Text(T("captureShortcutTaken"), tier.Small, "NomiAccent"));
-        AddSetting(T("dueReminders"), T("dueRemindersHelp"), [T("on"), T("off")], profile.DueReminders ? 0 : 1,
-            value => ChangeProfile(() => profile.DueReminders = value == 0));
+        AddSwitch(T("keepRunning"), T("keepRunningHelp"), profile.KeepRunning,
+            value => ChangeProfile(() => profile.KeepRunning = value));
+        AddSwitch(T("startWithWindows"), T("startWithWindowsHelp"), AutoStart.Enabled,
+            value => { AutoStart.Set(value); Refresh(); });
+        AddSwitch(T("captureShortcut"), T("captureShortcutHelp"), profile.CaptureHotKey,
+            value => ChangeProfile(() => profile.CaptureHotKey = value));
+        if (hotKeyTaken) SettingsAdd(Text(T("captureShortcutTaken"), tier.Small, "NomiAccent"));
+        AddSwitch(T("dueReminders"), T("dueRemindersHelp"), profile.DueReminders,
+            value => ChangeProfile(() => profile.DueReminders = value));
         if (profile.DueReminders)
             AddSetting(T("reminderLead"), T("reminderLeadHelp"), [T("reminderLeadStart"), T("reminderLeadQuarter"), T("reminderLeadHour")],
                 Math.Max(0, Array.IndexOf(ReminderLeads.All, profile.ReminderLead)), value => ChangeProfile(() => profile.ReminderLead = ReminderLeads.All[value]));
         if (!profile.KeepRunning) return;
-        AddSetting(T("notifications"), T("notificationsHelp"), [T("on"), T("off")], profile.Notifications ? 0 : 1,
-            value => ChangeProfile(() => profile.Notifications = value == 0));
+        AddSwitch(T("notifications"), T("notificationsHelp"), profile.Notifications,
+            value => ChangeProfile(() => profile.Notifications = value));
     }
 
     private void AddTime(string label, TimeSpan value, Action<TimeSpan> changed)
     {
-        var card = new Border { Style = (Style)Application.Current.Resources["NomiCard"], Padding = new Thickness(18, 10, 18, 10) };
+        var card = new Border();
         var grid = new Grid { ColumnSpacing = 16 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -144,7 +197,7 @@ public sealed partial class MainWindow
         Grid.SetColumn(picker, 1);
         grid.Children.Add(picker);
         card.Child = grid;
-        SettingsBody.Children.Add(card);
+        SettingsAdd(card);
     }
 
     private static string Hm(TimeSpan time) => time.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
@@ -242,9 +295,9 @@ public sealed partial class MainWindow
             board.Dismissed.Clear();
         });
         stack.Children.Add(forget);
-        var card = new Border { Style = (Style)Application.Current.Resources["NomiCard"], Padding = new Thickness(18, 14, 18, 14), Child = stack };
+        var card = new Border { Child = stack };
         AutomationProperties.SetAutomationId(card, "Memory");
-        SettingsBody.Children.Add(card);
+        SettingsAdd(card);
     }
 
     private void BuildData()
@@ -257,7 +310,7 @@ public sealed partial class MainWindow
         erase.Click += async (_, _) => await DeleteData();
         row.Children.Add(export);
         row.Children.Add(erase);
-        SettingsBody.Children.Add(row);
+        SettingsAdd(row);
 
         SettingsSection(T("aboutSection"));
         var links = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
@@ -267,9 +320,9 @@ public sealed partial class MainWindow
         var replay = Chip(T("oobeReplay"), "NomiChip", "", "ReplayOnboarding");
         replay.Click += (_, _) => ShowOnboarding(true);
         links.Children.Add(replay);
-        SettingsBody.Children.Add(links);
+        SettingsAdd(links);
         BuildUpdates();
-        SettingsBody.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("version"),
+        SettingsAdd(Text(string.Format(CultureInfo.CurrentCulture, T("version"),
             typeof(App).Assembly.GetName().Version?.ToString(3) ?? "—"), tier.Small, "NomiInk3"));
     }
 

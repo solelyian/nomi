@@ -282,11 +282,11 @@
                     <StackPanel x:Name="SpacesBody" Spacing="14" MaxWidth="820" HorizontalAlignment="Left" Padding="4,4,4,8" />
                 </ScrollViewer>
                 <ScrollViewer x:Name="RoutinesPanel" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="RoutinesBody" Spacing="14" MaxWidth="760" HorizontalAlignment="Left" Padding="4,4,4,8" />
+                    <StackPanel x:Name="RoutinesBody" Spacing="14" HorizontalAlignment="Stretch" Padding="0,0,0,8" />
                 </ScrollViewer>
                 <Grid x:Name="NomiPanel" Visibility="Collapsed" />
                 <ScrollViewer x:Name="SettingsPanel" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="SettingsBody" Spacing="14" MaxWidth="620" HorizontalAlignment="Left" Padding="4,4,4,8" />
+                    <StackPanel x:Name="SettingsBody" Spacing="14" HorizontalAlignment="Stretch" Padding="0,0,0,8" />
                 </ScrollViewer>
                 <ScrollViewer x:Name="TodayPanel" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel x:Name="TodayBody" HorizontalAlignment="Stretch" Padding="0,0,0,110" />
@@ -303,7 +303,7 @@
                     <StackPanel x:Name="FocusBody" Spacing="12" HorizontalAlignment="Stretch" Padding="4,0,4,10" />
                 </ScrollViewer>
                 <ScrollViewer x:Name="TranscriptPanel" Visibility="Collapsed" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="TranscriptBody" Spacing="14" MaxWidth="760" HorizontalAlignment="Left" Padding="4,4,4,8" />
+                    <StackPanel x:Name="TranscriptBody" Spacing="14" HorizontalAlignment="Stretch" Padding="0,0,0,8" />
                 </ScrollViewer>
                 </Grid>
 

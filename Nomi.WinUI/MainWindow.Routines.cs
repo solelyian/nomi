@@ -134,49 +134,29 @@ public sealed partial class MainWindow
         }
     }
 
+    private bool routinePhraseSeeded;
+    private int routineExample;
+
+    private string[] RoutineExamples() => T("routineExamples").Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
     private void BuildRoutines()
     {
         RoutinesBody.Children.Clear();
-        var titles = new StackPanel { Spacing = 4 };
-        titles.Children.Add(Eyebrow(T("routinesEyebrow")));
-        titles.Children.Add(Heading(T("routines")));
-        titles.Children.Add(Text(T("routinesIntro"), tier.Body, "NomiInk2"));
-        RoutinesBody.Children.Add(titles);
-
-        var compose = new StackPanel { Spacing = 10 };
-        compose.Children.Add(Eyebrow(T("routineNew")));
-        var box = new TextBox { Text = routinePhrase, PlaceholderText = T("routinePhraseHint"), TextWrapping = TextWrapping.Wrap };
-        AutomationProperties.SetName(box, T("routineNew"));
-        AutomationProperties.SetAutomationId(box, "RoutinePhrase");
-        box.TextChanged += (_, _) => routinePhrase = box.Text;
-        var understand = Primary(T("routineUnderstand"), "RoutineUnderstand");
-        void Understand()
+        if (!routinePhraseSeeded)
         {
-            routinePhrase = box.Text.Trim();
-            if (routinePhrase.Length == 0) return;
-            routineDraft = RoutinePhrase.Parse(routinePhrase, language);
-            Refresh();
+            routinePhraseSeeded = true;
+            if (routinePhrase.Length == 0 && RoutineExamples() is [var first, ..]) routinePhrase = first;
         }
-        box.KeyDown += (_, args) =>
-        {
-            if (args.Key != VirtualKey.Enter) return;
-            args.Handled = true;
-            Understand();
-        };
-        understand.Click += (_, _) => Understand();
-        var row = new Grid { ColumnSpacing = 8 };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(box);
-        Grid.SetColumn(understand, 1);
-        understand.VerticalAlignment = VerticalAlignment.Top;
-        row.Children.Add(understand);
-        compose.Children.Add(row);
-        compose.Children.Add(Text(T("routinePhraseExamples"), tier.Small, "NomiInk3"));
-        if (routineDraft is { } draft) compose.Children.Add(RoutinePreview(draft));
-        var composer = Glass(compose, 18);
-        Mark(composer, "RoutineComposer", T("routineNew"));
-        RoutinesBody.Children.Add(composer);
+        var titles = new StackPanel { Spacing = 6 };
+        titles.Children.Add(Heading(T("routines")));
+        var intro = Text(T("routinesIntro"), tier.Body, "NomiInk2");
+        intro.TextWrapping = TextWrapping.WrapWholeWords;
+        intro.MaxWidth = tier.Body * 48;
+        intro.HorizontalAlignment = HorizontalAlignment.Left;
+        titles.Children.Add(intro);
+        titles.Margin = new Thickness(0, 0, 0, 6);
+        RoutinesBody.Children.Add(titles);
+        RoutinesBody.Children.Add(RoutineComposer());
 
         if (routineDraft is null && RoutineStore.Suggest(board.Tasks, routines.Items, Now) is { } suggested
             && !board.Dismissed.Contains($"routine:{RoutineStore.Key(suggested.Name)}"))
@@ -197,16 +177,136 @@ public sealed partial class MainWindow
             RoutinesBody.Children.Add(card);
         }
 
-        RoutinesBody.Children.Add(Eyebrow(T("routinesSaved")));
+        var list = new StackPanel { Spacing = 10 };
+        AutomationProperties.SetName(list, T("routinesSaved"));
         if (routines.Items.Count == 0)
         {
-            var empty = Glass(Text(T("routinesEmpty"), tier.Label, "NomiInk2"), 18);
+            var note = Text(T("routinesEmpty"), tier.Label, "NomiInk2");
+            note.TextWrapping = TextWrapping.WrapWholeWords;
+            var empty = new Border { Background = Palette("NomiSurface"), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 14, 16, 14), Child = note };
             Mark(empty, "RoutinesEmpty", T("routinesEmpty"));
-            RoutinesBody.Children.Add(empty);
+            list.Children.Add(empty);
         }
         foreach (var routine in routines.Items.OrderBy(item => Array.IndexOf(Triggers.All, item.Trigger)).ThenBy(item => item.Created))
-            RoutinesBody.Children.Add(RoutineCard(routine));
-        RoutinesBody.Children.Add(AgendaCard());
+            list.Children.Add(RoutineCard(routine));
+        RoutinesBody.Children.Add(list);
+    }
+
+    private UIElement RoutineComposer()
+    {
+        var stack = new StackPanel();
+        stack.Children.Add(Brow(T("routineNew"), "NomiAccent"));
+        var size = tier.Heading * 1.05;
+        var clear = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        var box = new TextBox
+        {
+            Text = routinePhrase, PlaceholderText = T("routinePhraseHint"), TextWrapping = TextWrapping.Wrap, AcceptsReturn = true, IsSpellCheckEnabled = false,
+            FontSize = size, FontWeight = FontWeights.Medium, Padding = new Thickness(0), MinHeight = 0, Height = Math.Ceiling(size * 1.35 * 2 + 4),
+            BorderThickness = new Thickness(0), Background = clear, Margin = new Thickness(0, 5, 0, 6)
+        };
+        foreach (var state in new[] { "", "PointerOver", "Focused", "Disabled" })
+        {
+            box.Resources[$"TextControlBackground{state}"] = clear;
+            box.Resources[$"TextControlBorderBrush{state}"] = clear;
+        }
+        box.Resources["TextControlForegroundFocused"] = Palette("NomiInk");
+        box.Resources["TextControlForegroundPointerOver"] = Palette("NomiInk");
+        AutomationProperties.SetName(box, T("routineNew"));
+        AutomationProperties.SetHelpText(box, T("routinePhraseExamples"));
+        AutomationProperties.SetAutomationId(box, "RoutinePhrase");
+        stack.Children.Add(box);
+        var chips = new WrapPanel { Spacing = 6, Margin = new Thickness(0, 6, 0, 16), MinHeight = 28 };
+        AutomationProperties.SetAutomationId(chips, "RoutineChips");
+        AutomationProperties.SetLiveSetting(chips, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        void Chips()
+        {
+            chips.Children.Clear();
+            var text = box.Text.Trim();
+            if (text.Length == 0) return;
+            var parsed = RoutinePhrase.Parse(text, language);
+            if (parsed.HasTrigger) chips.Children.Add(RoutineChip(T("routineWhen"), TriggerName(parsed.Routine.Trigger), true));
+            if (parsed.Understood) chips.Children.Add(RoutineChip(T("routineDays"), DaysText(parsed.Routine.Days), true));
+            for (var index = 0; index < parsed.Routine.Steps.Count; index++)
+                chips.Children.Add(RoutineChip($"{index + 1} ·", parsed.Routine.Steps[index].Title, false));
+            if (parsed.Understood) return;
+            var hint = Text(T(parsed.HasTrigger ? "routineNeedAction" : "routinePhraseExamples"), 12, "NomiInk3");
+            hint.TextWrapping = TextWrapping.WrapWholeWords;
+            hint.VerticalAlignment = VerticalAlignment.Center;
+            chips.Children.Add(hint);
+        }
+        Chips();
+        box.TextChanged += (_, _) => { routinePhrase = box.Text; Chips(); };
+        stack.Children.Add(chips);
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var create = Primary(T("routineCreate"), "RoutineCreate");
+        void Create()
+        {
+            var text = box.Text.Trim();
+            if (text.Length == 0) return;
+            routinePhrase = text;
+            var parsed = RoutinePhrase.Parse(text, language);
+            if (parsed.Understood) SaveRoutine(parsed.Routine);
+            else { routineDraft = parsed; Refresh(); }
+        }
+        create.Click += (_, _) => Create();
+        box.PreviewKeyDown += (_, args) =>
+        {
+            if (args.Key != VirtualKey.Enter || Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down)) return;
+            args.Handled = true;
+            Create();
+        };
+        var example = Chip(T("routineExample"), "NomiGhost", null, "RoutineExample");
+        example.Click += (_, _) =>
+        {
+            var examples = RoutineExamples();
+            if (examples.Length == 0) return;
+            routineExample = (routineExample + 1) % examples.Length;
+            box.Text = examples[routineExample];
+        };
+        actions.Children.Add(create);
+        actions.Children.Add(example);
+        HeroButtons(actions);
+        stack.Children.Add(actions);
+        if (routineDraft is { } draft)
+        {
+            var preview = RoutinePreview(draft);
+            preview.Margin = new Thickness(0, 16, 0, 0);
+            stack.Children.Add(preview);
+        }
+        return LitCard(stack, "RoutineComposer", T("routineNew"), new Thickness(24, 22, 24, 22));
+    }
+
+    private Border RoutineChip(string label, string value, bool when)
+    {
+        var text = new TextBlock { FontSize = 12, Foreground = Palette("NomiInk"), VerticalAlignment = VerticalAlignment.Center };
+        text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = label + "\u2002", Foreground = Palette("NomiInk3") });
+        text.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = value, FontWeight = FontWeights.SemiBold });
+        var chip = new Border
+        {
+            Child = text, Padding = new Thickness(10, 4, 10, 4), BorderThickness = new Thickness(1),
+            Background = Palette(when ? "NomiAccentSoft" : "NomiSurface2"),
+            BorderBrush = when ? new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent) : Palette("NomiLine")
+        };
+        Capsule(chip);
+        return chip;
+    }
+
+    private void SaveRoutine(Routine routine)
+    {
+        var index = routines.Items.FindIndex(item => item.Id == routine.Id);
+        var added = index < 0;
+        if (added) routines.Items.Add(routine);
+        else routines.Items[index] = routine;
+        routines.Save();
+        routineDraft = null;
+        routinePhrase = "";
+        Refresh();
+        ShowToast(string.Format(CultureInfo.CurrentCulture, T("routineSaved"), routine.Name), added ? T("undo") : null, added ? () =>
+        {
+            routines.Items.Remove(routine);
+            routines.Save();
+            Refresh();
+        } : null);
     }
 
     private Border RoutinePreview(PhraseResult draft)
@@ -260,17 +360,7 @@ public sealed partial class MainWindow
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         var save = Primary(T("routineSave"), "RoutineSave");
         save.IsEnabled = draft.HasName && (draft.HasTrigger || trigger.SelectedIndex >= 0);
-        save.Click += (_, _) =>
-        {
-            var index = routines.Items.FindIndex(item => item.Id == routine.Id);
-            if (index >= 0) routines.Items[index] = routine;
-            else routines.Items.Add(routine);
-            routines.Save();
-            routineDraft = null;
-            routinePhrase = "";
-            Refresh();
-            ShowToast(string.Format(CultureInfo.CurrentCulture, T("routineSaved"), routine.Name), null, null);
-        };
+        save.Click += (_, _) => SaveRoutine(routine);
         var discard = Chip(T("routineDiscard"), "NomiGhost", null, "RoutineDiscard");
         discard.Click += (_, _) => { routineDraft = null; Refresh(); };
         buttons.Children.Add(save);
@@ -286,64 +376,92 @@ public sealed partial class MainWindow
 
     private Border RoutineCard(Routine routine)
     {
-        var stack = new StackPanel { Spacing = 6 };
-        var head = new Grid { ColumnSpacing = 12 };
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var titles = new StackPanel { Spacing = 2 };
+        var grid = new Grid { ColumnSpacing = 12 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Opacity = routine.Enabled ? 1 : 0.6 };
         var name = Text(routine.Name, tier.Body);
         name.FontWeight = FontWeights.SemiBold;
+        name.Margin = new Thickness(0, 0, 0, 3);
         titles.Children.Add(name);
-        titles.Children.Add(Text(RoutineSentence(routine), tier.Label, "NomiInk2"));
-        head.Children.Add(titles);
-        var toggle = new ToggleSwitch { IsOn = routine.Enabled, OnContent = T("on"), OffContent = T("off"), MinWidth = 0 };
+        var parts = new List<string> { TriggerName(routine.Trigger), DaysText(routine.Days) };
+        if (routine.Steps.Count > 0) parts.Add(string.Join(", ", routine.Steps.Take(6).Select(step => step.Title)));
+        if (routine.Document is { } document) parts.Add(Path.GetFileName(document));
+        var detail = Text(string.Join(" · ", parts), tier.Label, "NomiInk3");
+        detail.TextWrapping = TextWrapping.WrapWholeWords;
+        titles.Children.Add(detail);
+        grid.Children.Add(titles);
+        var more = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE712", FontSize = 14 }, Style = (Style)Application.Current.Resources["NomiGhost"],
+            Padding = new Thickness(8), MinHeight = 0, VerticalAlignment = VerticalAlignment.Center, Flyout = RoutineMenu(routine)
+        };
+        AutomationProperties.SetName(more, string.Format(CultureInfo.CurrentCulture, T("routineMore"), routine.Name));
+        AutomationProperties.SetAutomationId(more, "RoutineMore");
+        ToolTipService.SetToolTip(more, routine.LastRun is { } last
+            ? string.Format(CultureInfo.CurrentCulture, T("routineLast"), last.Date == Now.Date ? At(last) : Languages.Get(language).Day(last))
+            : T("routineNever"));
+        Grid.SetColumn(more, 1);
+        grid.Children.Add(more);
+        var toggle = new ToggleSwitch { IsOn = routine.Enabled, OnContent = null, OffContent = null, MinWidth = 0, Margin = new Thickness(0, 0, -10, 0), VerticalAlignment = VerticalAlignment.Center };
         AutomationProperties.SetName(toggle, string.Format(CultureInfo.CurrentCulture, T("routineEnabled"), routine.Name));
         AutomationProperties.SetAutomationId(toggle, "RoutineEnabled");
-        toggle.Toggled += (_, _) => { if (updating) return; routine.Enabled = toggle.IsOn; routines.Save(); };
-        Grid.SetColumn(toggle, 1);
-        head.Children.Add(toggle);
-        stack.Children.Add(head);
-        foreach (var step in routine.Steps.Take(6)) stack.Children.Add(Text($"• {step.Title} — {Minutes(step.Minutes)}", tier.Label, "NomiInk2"));
-        if (routine.Document is { } document) stack.Children.Add(Text(string.Format(CultureInfo.CurrentCulture, T("routineDocumentReady"), Path.GetFileName(document)), tier.Small, "NomiInk3"));
-        stack.Children.Add(Text(routine.LastRun is { } last
-            ? string.Format(CultureInfo.CurrentCulture, T("routineLast"), last.Date == Now.Date ? At(last) : Languages.Get(language).Day(last))
-            : T("routineNever"), tier.Small, "NomiInk3"));
-        stack.Children.Add(RoutineButtons(routine));
-        var card = Glass(stack, 18);
+        foreach (var state in new[] { "", "PointerOver", "Pressed" })
+        {
+            toggle.Resources[$"ToggleSwitchFillOn{state}"] = Palette("NomiAccent");
+            toggle.Resources[$"ToggleSwitchStrokeOn{state}"] = Palette("NomiAccent");
+        }
+        toggle.Toggled += (_, _) =>
+        {
+            if (updating) return;
+            routine.Enabled = toggle.IsOn;
+            titles.Opacity = toggle.IsOn ? 1 : 0.6;
+            routines.Save();
+        };
+        Grid.SetColumn(toggle, 2);
+        grid.Children.Add(toggle);
+        var card = new Border
+        {
+            Background = Palette("NomiSurface"), BorderBrush = Palette("NomiLine"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(16, 14, 16, 14), Child = grid, ContextFlyout = RoutineMenu(routine)
+        };
         Mark(card, "RoutineCard", routine.Name);
         return card;
     }
 
-    private StackPanel RoutineButtons(Routine routine)
+    private MenuFlyout RoutineMenu(Routine routine)
     {
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        var run = Chip(T("routineRun"), "NomiChip", "\uE768", "RoutineRun");
-        run.Click += async (_, _) => await StartRoutine(routine);
-        var edit = Chip(T("routineEdit"), "NomiChip", "\uE70F", "RoutineEdit");
-        edit.Click += (_, _) => { routineDraft = new(Clone(routine), true, true); routinePhrase = ""; Refresh(); RoutinesPanel.ChangeView(null, 0, null); };
-        var link = Chip(routine.Document is null ? T("routineDocument") : T("routineDocumentRemove"), "NomiGhost", "\uE8A5", "RoutineDocument");
-        link.Click += async (_, _) =>
+        var menu = new MenuFlyout();
+        void Item(string text, string glyph, string id, Action act)
+        {
+            var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+            AutomationProperties.SetAutomationId(item, id);
+            item.Click += (_, _) => act();
+            menu.Items.Add(item);
+        }
+        Item(T("routineRun"), "\uE768", "RoutineRun", () => _ = StartRoutine(routine));
+        Item(T("routineEdit"), "\uE70F", "RoutineEdit", () => { routineDraft = new(Clone(routine), true, true); routinePhrase = ""; Refresh(); RoutinesPanel.ChangeView(null, 0, null); });
+        Item(routine.Document is null ? T("routineDocument") : T("routineDocumentRemove"), "\uE8A5", "RoutineDocument", () =>
         {
             if (routine.Document is not null) { routine.Document = null; routines.Save(); Refresh(); return; }
-            await PickRoutineDocument(routine);
-        };
-        var delete = Chip(T("routineDelete"), "NomiGhost", "\uE74D", "RoutineDelete");
-        delete.Click += (_, _) =>
+            _ = PickRoutineDocument(routine);
+        });
+        Item(T("routineDelete"), "\uE74D", "RoutineDelete", () =>
         {
-            var index = routines.Items.IndexOf(routine);
-            routines.Items.Remove(routine);
-            routines.Save();
-            if (readyRoutine == routine) readyRoutine = null;
-            Refresh();
-            ShowToast(string.Format(CultureInfo.CurrentCulture, T("routineDeleted"), routine.Name), T("undo"), () =>
-            {
-                routines.Items.Insert(Math.Clamp(index, 0, routines.Items.Count), routine);
+                var index = routines.Items.IndexOf(routine);
+                routines.Items.Remove(routine);
                 routines.Save();
+                if (readyRoutine == routine) readyRoutine = null;
                 Refresh();
-            });
-        };
-        foreach (var button in new[] { run, edit, link, delete }) buttons.Children.Add(button);
-        return buttons;
+                ShowToast(string.Format(CultureInfo.CurrentCulture, T("routineDeleted"), routine.Name), T("undo"), () =>
+                {
+                    routines.Items.Insert(Math.Clamp(index, 0, routines.Items.Count), routine);
+                    routines.Save();
+                    Refresh();
+                });
+        });
+        return menu;
     }
 
     private async Task PickRoutineDocument(Routine routine)

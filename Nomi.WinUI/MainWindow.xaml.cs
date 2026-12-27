@@ -1358,14 +1358,33 @@ public sealed partial class MainWindow : Window
         SpacesBody.Children.Add(Text(T("spacesHelp"), tier.Small, "NomiInk3"));
     }
 
+    private StackPanel settingsContent = new();
+    private StackPanel settingsNav = new();
+    private StackPanel? settingsRows;
+
     private void BuildSettings()
     {
         SettingsBody.Children.Clear();
-        var heading = Text(T("preferences"), tier.Heading + 2);
-        heading.FontWeight = FontWeights.SemiBold;
-        AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
-        SettingsBody.Children.Add(heading);
-        SettingsBody.Children.Add(Text(T("preferencesIntro"), tier.Body, "NomiInk2"));
+        settingsRows = null;
+        var titles = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 0, 6) };
+        titles.Children.Add(Heading(T("preferences")));
+        titles.Children.Add(Text(T("preferencesIntro"), tier.Body, "NomiInk2"));
+        SettingsBody.Children.Add(titles);
+        var side = tier.RailLabels;
+        var layout = new Grid { ColumnSpacing = side ? tier.Gap * 1.5 : 0 };
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(side ? 200 : 0) });
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MaxWidth = side ? 980 - 200 - tier.Gap * 1.5 : 980 });
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        settingsNav = new StackPanel { Spacing = 2, Visibility = side ? Visibility.Visible : Visibility.Collapsed };
+        AutomationProperties.SetName(settingsNav, T("preferences"));
+        settingsContent = new StackPanel();
+        Grid.SetColumn(settingsContent, 1);
+        layout.Children.Add(settingsNav);
+        layout.Children.Add(settingsContent);
+        SettingsBody.Children.Add(layout);
+
+        BuildReadingSettings();
+        SettingsSection(T("settingsGeneral"));
         AddSetting(T("language"), T("languageHelp"), Languages.Names, Languages.IndexOf(language), id: "LanguageSetting", changed: value =>
         {
             CancelGeneration();
@@ -1388,12 +1407,8 @@ public sealed partial class MainWindow : Window
             SummaryToggle.IsChecked = summary;
         });
         BuildAdaptationSettings();
+        SettingsSection(T("shortcutsTitle"), T("shortcutsHelp"));
         var keys = new StackPanel { Spacing = 8 };
-        var keysTitle = Text(T("shortcutsTitle"), tier.Body);
-        keysTitle.FontWeight = FontWeights.SemiBold;
-        AutomationProperties.SetHeadingLevel(keysTitle, AutomationHeadingLevel.Level2);
-        keys.Children.Add(keysTitle);
-        keys.Children.Add(Text(T("shortcutsHelp"), tier.Small, "NomiInk3"));
         foreach (var (label, combo) in new[]
         {
             (T("send"), "Ctrl ↵"), (T("shortcutPalette"), "Ctrl K"), (T("shortcutView"), "Ctrl 1–6"), (T("shortcutAction"), "Alt 1–6"),
@@ -1410,32 +1425,82 @@ public sealed partial class MainWindow : Window
             });
             keys.Children.Add(row);
         }
-        SettingsBody.Children.Add(new Border { Style = (Style)Application.Current.Resources["NomiCard"], Padding = new Thickness(18, 14, 18, 14), Child = keys });
-        SettingsBody.Children.Add(Text(T("nativePreferences"), tier.Small, "NomiInk3"));
-        SettingsBody.Children.Add(Text(T("nativeLocalNotice"), tier.Small, "NomiInk3"));
+        SettingsAdd(keys);
+        settingsRows = null;
+        var native = Text(T("nativePreferences"), tier.Small, "NomiInk3");
+        native.Margin = new Thickness(0, tier.Gap, 0, 0);
+        SettingsAdd(native);
+        SettingsAdd(Text(T("nativeLocalNotice"), tier.Small, "NomiInk3"));
+    }
+
+    private void BuildAgendaSettings()
+    {
+        SettingsSection(T("agendaTitle"));
+        var agenda = AgendaCard();
+        agenda.Style = null;
+        agenda.Background = null;
+        agenda.BorderThickness = new Thickness(0);
+        agenda.Padding = new Thickness(0);
+        agenda.Margin = new Thickness(0);
+        if (agenda.Child is Panel { Children.Count: > 0 } panel) panel.Children.RemoveAt(0);
+        SettingsAdd(agenda);
+    }
+
+    private void SettingsAdd(FrameworkElement element)
+    {
+        if (settingsRows is null) { settingsContent.Children.Add(element); return; }
+        settingsRows.Children.Add(new Border
+        {
+            Child = element, Padding = new Thickness(16, 14, 16, 14), BorderBrush = Palette("NomiLine"),
+            BorderThickness = new Thickness(0, settingsRows.Children.Count == 0 ? 0 : 1, 0, 0)
+        });
+    }
+
+    private Grid SettingRow(string label, string help, FrameworkElement control)
+    {
+        var grid = new Grid { ColumnSpacing = 16 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        var title = Text(label, tier.Body);
+        title.FontWeight = FontWeights.Medium;
+        text.Children.Add(title);
+        if (help.Length > 0)
+        {
+            var note = Text(help, tier.Label, "NomiInk3");
+            note.TextWrapping = TextWrapping.WrapWholeWords;
+            text.Children.Add(note);
+        }
+        grid.Children.Add(text);
+        control.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(control, 1);
+        grid.Children.Add(control);
+        return grid;
     }
 
     private void AddSetting(string label, string help, string[] options, int selected, Action<int> changed, string? id = null)
     {
-        var card = new Border { Style = (Style)Application.Current.Resources["NomiCard"], Padding = new Thickness(18, 14, 18, 14) };
-        var grid = new Grid { ColumnSpacing = 16 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var text = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center };
-        var title = Text(label, tier.Body);
-        title.FontWeight = FontWeights.SemiBold;
-        text.Children.Add(title);
-        text.Children.Add(Text(help, tier.Small, "NomiInk3"));
-        grid.Children.Add(text);
-        var select = new ComboBox { ItemsSource = options, SelectedIndex = selected, MinWidth = 170, VerticalAlignment = VerticalAlignment.Center };
+        var select = new ComboBox { ItemsSource = options, SelectedIndex = selected, MinWidth = 170 };
         AutomationProperties.SetName(select, label);
         AutomationProperties.SetHelpText(select, help);
         if (id is not null) AutomationProperties.SetAutomationId(select, id);
         select.SelectionChanged += (_, _) => { if (!updating) changed(select.SelectedIndex); };
-        Grid.SetColumn(select, 1);
-        grid.Children.Add(select);
-        card.Child = grid;
-        SettingsBody.Children.Add(card);
+        SettingsAdd(SettingRow(label, help, select));
+    }
+
+    private void AddSwitch(string label, string help, bool on, Action<bool> changed, string? id = null)
+    {
+        var toggle = new ToggleSwitch { IsOn = on, OnContent = null, OffContent = null, MinWidth = 0, Margin = new Thickness(0, 0, -10, 0) };
+        foreach (var state in new[] { "", "PointerOver", "Pressed" })
+        {
+            toggle.Resources[$"ToggleSwitchFillOn{state}"] = Palette("NomiAccent");
+            toggle.Resources[$"ToggleSwitchStrokeOn{state}"] = Palette("NomiAccent");
+        }
+        AutomationProperties.SetName(toggle, label);
+        AutomationProperties.SetHelpText(toggle, help);
+        if (id is not null) AutomationProperties.SetAutomationId(toggle, id);
+        toggle.Toggled += (_, _) => { if (!updating) changed(toggle.IsOn); };
+        SettingsAdd(SettingRow(label, help, toggle));
     }
 
     private static string Normalize(string value)

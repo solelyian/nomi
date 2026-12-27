@@ -214,16 +214,7 @@ public sealed partial class MainWindow
         else if (anyDone) { eyebrow = T("heroDoneEyebrow"); title = T("heroDoneTitle"); lead = T("heroDoneLead"); dot = "NomiSage"; }
         else { eyebrow = T("heroFreeEyebrow"); title = T("heroFreeTitle"); lead = T("heroFreeLead"); }
 
-        var brow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(-4, 0, 0, 0) };
-        var mark = new Grid { Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center };
-        if (!HighContrast) mark.Children.Add(new Ellipse { Width = 16, Height = 16, Fill = Tint(dot, 0.16) });
-        mark.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = Palette(dot) });
-        brow.Children.Add(mark);
-        var browText = Text(eyebrow, tier.Label, dot);
-        browText.FontWeight = FontWeights.SemiBold;
-        browText.VerticalAlignment = VerticalAlignment.Center;
-        brow.Children.Add(browText);
-        stack.Children.Add(brow);
+        stack.Children.Add(Brow(eyebrow, dot));
         var name = Text(title, tier.Heading * 1.35);
         name.FontWeight = FontWeights.SemiBold;
         name.CharacterSpacing = -10;
@@ -267,17 +258,7 @@ public sealed partial class MainWindow
             var later = Chip(T("heroLater"), "NomiGhost", null, "ActiveLater");
             later.Click += (_, _) => Later(task);
             actions.Children.Add(later);
-            foreach (var button in actions.Children.OfType<Button>())
-            {
-                button.FontSize = tier.Body;
-                button.Padding = new Thickness(16, 9, 16, 9);
-                if (button.Content is string caption) button.Content = new TextBlock { Text = caption };
-                foreach (var line in button.Content is Panel panel ? panel.Children.OfType<TextBlock>() : button.Content is TextBlock only ? [only] : [])
-                {
-                    line.LineHeight = Line(tier.Body, NormalLine);
-                    line.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
-                }
-            }
+            HeroButtons(actions);
         }
         else
         {
@@ -297,6 +278,40 @@ public sealed partial class MainWindow
         }
         stack.Children.Add(actions);
 
+        return LitCard(stack, "ActiveTask", T("activeTask"));
+    }
+
+    private StackPanel Brow(string text, string dot)
+    {
+        var brow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(-4, 0, 0, 0) };
+        var mark = new Grid { Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center };
+        if (!HighContrast) mark.Children.Add(new Ellipse { Width = 16, Height = 16, Fill = Tint(dot, 0.16) });
+        mark.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = Palette(dot) });
+        brow.Children.Add(mark);
+        var browText = Text(text, tier.Label, dot);
+        browText.FontWeight = FontWeights.SemiBold;
+        browText.VerticalAlignment = VerticalAlignment.Center;
+        brow.Children.Add(browText);
+        return brow;
+    }
+
+    private void HeroButtons(Panel actions)
+    {
+        foreach (var button in actions.Children.OfType<Button>())
+        {
+            button.FontSize = tier.Body;
+            button.Padding = new Thickness(16, 9, 16, 9);
+            if (button.Content is string caption) button.Content = new TextBlock { Text = caption };
+            foreach (var line in button.Content is Panel panel ? panel.Children.OfType<TextBlock>() : button.Content is TextBlock only ? [only] : [])
+            {
+                line.LineHeight = Line(tier.Body, NormalLine);
+                line.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+            }
+        }
+    }
+
+    private UIElement LitCard(UIElement stack, string id, string name, Thickness? padding = null)
+    {
         var inner = new Grid();
         if (!HighContrast)
         {
@@ -321,10 +336,10 @@ public sealed partial class MainWindow
         inner.SizeChanged += (_, args) => inner.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(-32, -30, args.NewSize.Width + 64, args.NewSize.Height + 58) };
         var card = new Border
         {
-            CornerRadius = new CornerRadius(20), Padding = new Thickness(32, 30, 32, 28), Background = Palette("NomiSurface"),
+            CornerRadius = new CornerRadius(20), Padding = padding ?? new Thickness(32, 30, 32, 28), Background = Palette("NomiSurface"),
             BorderBrush = HighContrast ? Palette("NomiLine") : Tint("NomiLumiere", 0.5), BorderThickness = new Thickness(1), Child = inner
         };
-        Mark(card, "ActiveTask", T("activeTask"));
+        Mark(card, id, name);
         if (HighContrast) return card;
         var lift = new Grid { IsHitTestVisible = false, Margin = new Thickness(6) };
         var compositor = ElementCompositionPreview.GetElementVisual(lift).Compositor;
