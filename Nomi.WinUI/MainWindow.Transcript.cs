@@ -177,7 +177,11 @@ public sealed partial class MainWindow
         var text = TranscriptText();
         var draft = nomiDocuments.Where(document => document.Name != name).ToList();
         nomiDocuments.Clear();
-        nomiDocuments.Add(new AttachedDocument(name, text[..Math.Min(text.Length, DocumentText.MaxCharacters)], text.Length > DocumentText.MaxCharacters));
+        var budget = DocumentText.MaxTotal - System.Text.Encoding.UTF8.GetByteCount(T(prompt)) - 1_000;
+        var cut = Math.Min(text.Length, DocumentText.MaxCharacters);
+        while (cut > 0 && System.Text.Encoding.UTF8.GetByteCount(text.AsSpan(0, cut)) > budget) cut -= Math.Max(1, cut / 20);
+        if (cut > 0 && char.IsHighSurrogate(text[cut - 1])) cut--;
+        nomiDocuments.Add(new AttachedDocument(name, text[..cut], cut < text.Length));
         var sending = SendNomi(T(prompt));
         nomiDocuments.RemoveAll(document => document.Name == name);
         nomiDocuments.InsertRange(0, draft);
