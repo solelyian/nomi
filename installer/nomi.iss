@@ -30,8 +30,8 @@ DisableProgramGroupPage=yes
 MinVersion=10.0.18362
 
 [Languages]
-Name: "french"; MessagesFile: "compiler:Languages\French.isl"
-Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "french"; MessagesFile: "compiler:Languages\French.isl"; LicenseFile: "..\EULA.md"
+Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "..\EULA.en.md"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

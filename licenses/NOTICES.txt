@@ -1,12 +1,32 @@
-Nomi includes LLamaSharp 0.26.0 (SciSharp STACK) and its llama.cpp CPU backend.
-Their MIT licenses are in LLamaSharp.txt and llama.cpp.txt.
-Source: https://github.com/SciSharp/LLamaSharp/tree/b5cd28ec93f67bf72171d08d985420c17d13ad3d
+Nomi is proprietary software of Nyne Technologies, distributed under the Nomi
+End User License Agreement (EULA.md, EULA.en.md). The third-party components
+below keep their own licenses, which prevail where they grant more rights.
 
-The optional Qwen3 4B Instruct 2507 model download is licensed under Apache-2.0.
-License: Qwen3.txt
-Original model: https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507
-Quantized model: https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF
-The exact revision and SHA-256 are recorded in content/local-model.json.
+Nomi includes LLamaSharp 0.30.0 (SciSharp STACK) and its llama.cpp CPU backend.
+Their MIT licenses are in LLamaSharp.txt and llama.cpp.txt.
+Source: https://github.com/SciSharp/LLamaSharp
+
+Nomi includes Whisper.net 1.9.1 and its whisper.cpp runtime, under the MIT
+license. Source: https://github.com/sandrohanea/whisper.net
+
+Nomi includes PdfPig 0.1.11 (Apache-2.0, https://github.com/UglyToad/PdfPig),
+ExcelDataReader 3.7.0 (MIT, https://github.com/ExcelDataReader/ExcelDataReader)
+and NAudio.WinMM 2.2.1 (MIT, https://github.com/naudio/NAudio).
+
+Nomi includes the Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono
+fonts by the Braille Institute of America, under the SIL Open Font License 1.1.
+Licenses: atkinson-hyperlegible-next-OFL.txt, atkinson-hyperlegible-mono-OFL.txt
+
+Models downloaded on request (exact file, revision and SHA-256 are recorded in
+content/local-model.json, content/vision-model.json, content/vision-projector.json
+and content/speech-model.json):
+- Qwen3 8B, Apache-2.0 (license: Qwen3.txt). https://huggingface.co/Qwen/Qwen3-8B
+- Gemma 4 E4B and its vision projector, Apache-2.0.
+  https://huggingface.co/google/gemma-4-E4B-it
+- Whisper small, MIT. https://github.com/openai/whisper
+
+Nomi uses the Windows App SDK and Microsoft .NET libraries, copyright Microsoft
+Corporation, under their respective licenses.
 
 The Windows installer includes Microsoft Visual C++ runtime DLLs from the
 Visual Studio REDIST list for app-local deployment. These files are copyright
