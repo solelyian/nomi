@@ -113,7 +113,7 @@ public sealed partial class MainWindow
         agendaBusy = true;
         agendaFetched = Now;
         var stale = false;
-        if (manual && view == "routines") Refresh();
+        if (manual && view is "routines" or "settings") Refresh();
         try
         {
             using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(20));
@@ -142,7 +142,7 @@ public sealed partial class MainWindow
             await RefreshAgenda(true);
             return;
         }
-        if (view == "routines" && !FocusInside(RoutinesBody)) Refresh();
+        if (view is "routines" or "settings" && (manual || !FocusInside(view == "settings" ? SettingsBody : RoutinesBody))) Refresh();
     }
 
     private Version CurrentVersion => typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 0);
