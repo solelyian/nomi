@@ -32,11 +32,11 @@ refusée, annulée ou oubliée.
 
 ## Une IA locale
 
-| Rôle | Modèle | Licence |
-|---|---|---|
-| Raisonnement et texte | Qwen3 8B (Q4_K_M, environ 5 Go) | Apache-2.0 |
-| Vision et documents | Gemma 4 E4B (Q4_K_M et projecteur de vision, environ 6 Go) | Apache-2.0 |
-| Voix | Whisper small (environ 0,5 Go) | MIT |
+| Rôle                  | Modèle                                                     | Licence    |
+| --------------------- | ---------------------------------------------------------- | ---------- |
+| Raisonnement et texte | Qwen3 8B (Q4_K_M, environ 5 Go)                            | Apache-2.0 |
+| Vision et documents   | Gemma 4 E4B (Q4_K_M et projecteur de vision, environ 6 Go) | Apache-2.0 |
+| Voix                  | Whisper small (environ 0,5 Go)                             | MIT        |
 
 Les modèles sont téléchargés une seule fois, à votre demande, depuis Hugging
 Face. Leur empreinte SHA-256 est vérifiée avant tout usage. Nomi fonctionne
@@ -75,11 +75,13 @@ l'application : il n'y a ni serveur, ni compte, ni clé API à configurer.
 ## Installer Nomi
 
 **Configuration requise :**
+
 - Windows 10 version 1903 ou ultérieure, ou Windows 11, en x64 ;
 - 16 Go de mémoire conseillés, 8 Go au minimum ;
 - environ 12 Go d'espace libre pour les modèles.
 
 **Installation :**
+
 1. Téléchargez `Nomi-Setup-<version>.exe` depuis les
    [Releases](https://github.com/solelyian/nomi/releases).
 2. Lancez-le et acceptez le [contrat de licence](EULA.md).
@@ -104,16 +106,16 @@ vérifications, dépannage) est dans [docs/technique.md](docs/technique.md).
 
 ## Organisation du dépôt
 
-| Dossier | Contenu |
-|---|---|
-| `Nomi.WinUI/` | L'application Windows (C#, WinUI 3, Windows App SDK) |
-| `content/` | Textes des 15 langues, consignes et modèles épinglés |
-| `checks/` | Tests JavaScript, C# et d'interface Windows |
+| Dossier                | Contenu                                                 |
+| ---------------------- | ------------------------------------------------------- |
+| `Nomi.WinUI/`          | L'application Windows (C#, WinUI 3, Windows App SDK)    |
+| `content/`             | Textes des 15 langues, consignes et modèles épinglés    |
+| `checks/`              | Tests JavaScript, C# et d'interface Windows             |
 | `design/`, `design.md` | Clairière, le langage de conception de Nomi, et sa démo |
-| `installer/` | L'installateur Inno Setup |
-| `ios/` | Le prototype iPhone et iPad |
-| `server-api/` | Le serveur de comptes et de forfaits, en préparation |
-| `preview/`, `server/` | L'aperçu navigateur, pour le développement |
+| `installer/`           | L'installateur Inno Setup                               |
+| `ios/`                 | Le prototype iPhone et iPad                             |
+| `server-api/`          | Le serveur de comptes et de forfaits, en préparation    |
+| `preview/`, `server/`  | L'aperçu navigateur, pour le développement              |
 
 ## Licence
 
