@@ -21,7 +21,8 @@ public sealed partial class MainWindow
     private DateTimeOffset? transcriptStarted;
     private TextBlock? transcriptClock;
     private bool transcriptRunning;
-    private bool transcriptBusy;
+    private int transcriptSegments;
+    private bool transcriptBusy => transcriptSegments > 0;
     private string transcriptMessage = "";
 
     private readonly List<Border> transcriptWave = [];
@@ -103,7 +104,7 @@ public sealed partial class MainWindow
         summarize.Click += async (_, _) => await AskTranscript("transcriptSummarizePrompt");
         var tasks = Chip(T("transcriptTasks"), "NomiChip", null, "TranscriptTasks");
         tasks.Click += async (_, _) => await AskTranscript("transcriptTasksPrompt");
-        summarize.IsEnabled = tasks.IsEnabled = transcriptLines.Count > 0 && !transcriptRunning;
+        summarize.IsEnabled = tasks.IsEnabled = transcriptLines.Count > 0 && !transcriptRunning && !transcriptBusy;
         actions.Children.Add(summarize);
         actions.Children.Add(tasks);
         HeroButtons(actions);
@@ -264,10 +265,14 @@ public sealed partial class MainWindow
 
     private async Task TranscriptSegment(float[] samples)
     {
+        if (transcriptStarted is null)
+        {
+            Array.Clear(samples);
+            return;
+        }
         try
         {
-            if (transcriptStarted is null) return;
-            transcriptBusy = true;
+            transcriptSegments++;
             RefreshTranscript();
             var text = await speech.TranscribeAsync(samples, language, transcriptRun?.Token ?? CancellationToken.None);
             if (text.Length > 0 && transcriptStarted is { } started) transcriptLines.Add(new(Now - started, text));
@@ -279,7 +284,7 @@ public sealed partial class MainWindow
         }
         finally
         {
-            transcriptBusy = false;
+            transcriptSegments--;
             Array.Clear(samples);
         }
         RefreshTranscript();
