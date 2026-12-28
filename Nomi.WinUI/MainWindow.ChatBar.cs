@@ -92,7 +92,7 @@ public sealed partial class MainWindow
         if (args.Key == VirtualKey.Enter && !InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down))
         {
             args.Handled = true;
-            await SubmitChat();
+            if (nomiRun is null) await SubmitChat();
         }
         else if (args.Key == VirtualKey.Escape && nomiRun is not null)
         {
