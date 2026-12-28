@@ -51,6 +51,12 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
                 var active = await db.RefreshTokens.AnyAsync(t => t.UserId == userId && t.FamilyId == session && t.RevokedAt == null && t.ExpiresAt > now);
                 if (!active) context.Fail("session_revoked");
             },
+            OnChallenge = async context =>
+            {
+                context.HandleResponse();
+                var code = context.AuthenticateFailure?.Message == "session_revoked" ? "session_revoked" : "unauthorized";
+                await Problems.Unauthorized(code).ExecuteAsync(context.HttpContext);
+            },
         };
     });
 builder.Services.AddAuthorization();

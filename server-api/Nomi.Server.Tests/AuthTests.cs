@@ -104,8 +104,9 @@ public class AuthTests(NomiApiFactory factory) : IClassFixture<NomiApiFactory>
 
         var email = NewEmail();
         var tokens = await _client.Register(email);
+        var sent = factory.Emails.Sent(email);
         Assert.Equal(HttpStatusCode.Accepted, (await _client.PostAsJsonAsync("/v1/auth/password/forgot", new { email })).StatusCode);
-        var code = factory.Emails.CodeFor(email);
+        var code = await factory.Emails.NextCodeAsync(email, sent);
 
         var reset = await _client.PostAsJsonAsync("/v1/auth/password/reset", new { email, code, newPassword = "nouveau-mot-de-passe" });
         Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
@@ -143,6 +144,8 @@ public class AuthTests(NomiApiFactory factory) : IClassFixture<NomiApiFactory>
     {
         var tokens = await _client.Register(NewEmail());
         Assert.Equal(HttpStatusCode.NoContent, (await _client.Send(HttpMethod.Post, "/v1/auth/logout", tokens.AccessToken)).StatusCode);
+        Assert.Equal("session_revoked", await (await _client.Send(HttpMethod.Get, "/v1/account", tokens.AccessToken)).ProblemCode());
+        Assert.Equal("unauthorized", await (await _client.Send(HttpMethod.Get, "/v1/account", null)).ProblemCode());
         Assert.Equal(HttpStatusCode.Unauthorized, (await _client.PostAsJsonAsync("/v1/auth/refresh", new { refreshToken = tokens.RefreshToken })).StatusCode);
     }
 }
