@@ -1,5 +1,17 @@
-# Reproduction locale de la production : API + PostgreSQL.
+# Reproduction locale de la production : API + PostgreSQL + job de migration.
 # Usage : cp .env.example .env, renseigner les valeurs, puis docker compose up --build
+x-api: &api
+  build: .
+  environment: &env
+    ASPNETCORE_ENVIRONMENT: Production
+    ConnectionStrings__NomiDb: Host=db;Database=nomi;Username=nomi;Password=${DB_PASSWORD:?renseigner dans .env}
+    Auth__SigningKey: ${SIGNING_KEY:?renseigner dans .env — 32+ caractères aléatoires}
+    Email__From: ${EMAIL_FROM:-Nomi <no-reply@localhost>}
+    Email__Smtp__Host: ${SMTP_HOST:?renseigner dans .env}
+    Email__Smtp__Port: ${SMTP_PORT:-587}
+    Email__Smtp__Username: ${SMTP_USERNAME:-}
+    Email__Smtp__Password: ${SMTP_PASSWORD:-}
+
 services:
   db:
     image: postgres:17-alpine
@@ -16,16 +28,21 @@ services:
       timeout: 3s
       retries: 10
 
-  api:
-    build: .
-    restart: unless-stopped
+  # Migrations appliquées une fois, avant l'API — jamais par les instances elles-mêmes.
+  migrate:
+    <<: *api
+    command: ["migrate"]
+    restart: "no"
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__NomiDb: Host=db;Database=nomi;Username=nomi;Password=${DB_PASSWORD:?renseigner dans .env}
-      Auth__SigningKey: ${SIGNING_KEY:?renseigner dans .env — 32+ caractères aléatoires}
+
+  api:
+    <<: *api
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "8080:8080"
 
