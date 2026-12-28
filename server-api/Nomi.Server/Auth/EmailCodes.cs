@@ -57,7 +57,12 @@ public class EmailCodes(NomiDbContext db, IEmailSender sender, TimeProvider cloc
         var used = await db.EmailCodes
             .Where(c => c.Id == current.Id && c.UsedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAt, now), cancellationToken);
-        return used == 1;
+        if (used != 1) return false;
+        // Deux émissions simultanées peuvent laisser un code plus ancien : il ne doit pas redevenir valable.
+        await db.EmailCodes
+            .Where(c => c.UserId == user.Id && c.Purpose == purpose && c.UsedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.UsedAt, now), cancellationToken);
+        return true;
     }
 
     private static string Scope(User user, CodePurpose purpose) => $"{purpose}:{user.Id}";
