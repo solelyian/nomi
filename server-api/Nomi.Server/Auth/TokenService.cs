@@ -18,7 +18,69 @@ public class TokenService(IConfiguration configuration, IHostEnvironment environ
     public const string Audience = "nomi-app";
     public const string SessionClaim = "sid";
 
-    public async Task<TokenPair> IssueAsync(User user, string? device, Guid? familyId = null, RefreshToken? replaces = null)
+    /// `expectedPasswordHash` : la connexion n'aboutit que si le mot de passe vérifié est
+    /// toujours celui du compte au moment d'émettre (pas de session après une réinitialisation).
+    public Task<TokenPair?> IssueAsync(User user, string? device, string? expectedPasswordHash = null) =>
+        Serialized(user.Id, async () =>
+        {
+            if (expectedPasswordHash is not null &&
+                !await db.Users.AnyAsync(u => u.Id == user.Id && u.PasswordHash == expectedPasswordHash && u.DisabledAt == null))
+                return null;
+            return await IssueCoreAsync(user, device, null, null);
+        });
+
+    /// Rotation stricte : le jeton présenté est révoqué et remplacé dans la même transaction.
+    /// Un jeton déjà tourné qui revient signale un vol — toute la session est alors révoquée.
+    public async Task<RefreshOutcome> RotateAsync(string presented, string? device)
+    {
+        var hash = Hash(presented);
+        var owner = await db.RefreshTokens.AsNoTracking().Where(t => t.TokenHash == hash).Select(t => (Guid?)t.UserId).FirstOrDefaultAsync();
+        if (owner is not { } userId) return new RefreshOutcome(null, null, false);
+        return await Serialized(userId, async () =>
+        {
+            var now = clock.GetUtcNow();
+            var claimed = await db.RefreshTokens
+                .Where(t => t.TokenHash == hash && t.RevokedAt == null && t.ExpiresAt > now)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+            var stored = await db.RefreshTokens.Include(t => t.User).FirstAsync(t => t.TokenHash == hash);
+            if (claimed == 0)
+            {
+                var reused = stored.ReplacedById is not null;
+                if (reused) await RevokeCoreAsync(userId, stored.FamilyId, null);
+                return new RefreshOutcome(null, null, reused);
+            }
+            if (stored.User is not { DisabledAt: null } user) return new RefreshOutcome(null, null, false);
+            return new RefreshOutcome(await IssueCoreAsync(user, device ?? stored.Device, stored.FamilyId, stored), user, false);
+        });
+    }
+
+    public Task<int> RevokeFamilyAsync(Guid userId, Guid familyId) =>
+        Serialized(userId, () => RevokeCoreAsync(userId, familyId, null));
+
+    public Task<int> RevokeAllAsync(Guid userId, Guid? except = null) =>
+        Serialized(userId, () => RevokeCoreAsync(userId, null, except));
+
+    private Task<int> RevokeCoreAsync(Guid userId, Guid? familyId, Guid? except)
+    {
+        var now = clock.GetUtcNow();
+        return db.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null && (familyId == null || t.FamilyId == familyId) && t.FamilyId != except)
+            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
+    }
+
+    /// Verrou transactionnel par compte : émission, rotation et révocation d'un même compte
+    /// passent l'une après l'autre, donc une révocation ne peut pas manquer un jeton en cours d'émission.
+    private async Task<T> Serialized<T>(Guid userId, Func<Task<T>> work)
+    {
+        var owned = db.Database.CurrentTransaction is null;
+        await using var transaction = owned ? await db.Database.BeginTransactionAsync() : null;
+        await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({userId.ToString()}, 0))");
+        var result = await work();
+        if (transaction is not null) await transaction.CommitAsync();
+        return result;
+    }
+
+    private async Task<TokenPair> IssueCoreAsync(User user, string? device, Guid? familyId, RefreshToken? replaces)
     {
         var now = clock.GetUtcNow();
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
@@ -51,40 +113,6 @@ public class TokenService(IConfiguration configuration, IHostEnvironment environ
         return new TokenPair(new JwtSecurityTokenHandler().WriteToken(jwt), token, AccessTokenMinutes * 60, entity.FamilyId);
     }
 
-    /// Rotation stricte : le jeton présenté est révoqué de façon atomique. Un jeton déjà
-    /// tourné qui revient signale un vol — toute la session est alors révoquée.
-    public async Task<RefreshOutcome> RotateAsync(string presented, string? device)
-    {
-        var now = clock.GetUtcNow();
-        var hash = Hash(presented);
-        var claimed = await db.RefreshTokens
-            .Where(t => t.TokenHash == hash && t.RevokedAt == null && t.ExpiresAt > now)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
-        var stored = await db.RefreshTokens.Include(t => t.User).FirstOrDefaultAsync(t => t.TokenHash == hash);
-        if (claimed == 0)
-        {
-            if (stored?.ReplacedById is not null) await RevokeFamilyAsync(stored.UserId, stored.FamilyId);
-            return new RefreshOutcome(null, null, stored?.ReplacedById is not null);
-        }
-        if (stored?.User is not { DisabledAt: null } user) return new RefreshOutcome(null, null, false);
-        return new RefreshOutcome(await IssueAsync(user, device ?? stored.Device, stored.FamilyId, stored), user, false);
-    }
-
-    public Task<int> RevokeFamilyAsync(Guid userId, Guid familyId)
-    {
-        var now = clock.GetUtcNow();
-        return db.RefreshTokens
-            .Where(t => t.UserId == userId && t.FamilyId == familyId && t.RevokedAt == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
-    }
-
-    public Task<int> RevokeAllAsync(Guid userId, Guid? except = null)
-    {
-        var now = clock.GetUtcNow();
-        return db.RefreshTokens
-            .Where(t => t.UserId == userId && t.RevokedAt == null && t.FamilyId != except)
-            .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now));
-    }
 
     public static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 

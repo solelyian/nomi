@@ -65,7 +65,7 @@ public static class AuthEndpoints
         {
             return EmailTaken();
         }
-        var pair = await tokens.IssueAsync(user, Input.Device(context));
+        var pair = (await tokens.IssueAsync(user, Input.Device(context)))!;
         await transaction.CommitAsync();
         await codes.IssueAsync(user, CodePurpose.VerifyEmail);
         return Results.Created("/v1/account", Response(pair, user, now));
@@ -77,7 +77,8 @@ public static class AuthEndpoints
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
         var valid = PasswordHasher.Verify(request.Password ?? "", user?.PasswordHash ?? DummyHash.Value);
         if (user is null || !valid || user.DisabledAt is not null) return Problems.Unauthorized("invalid_credentials");
-        var pair = await tokens.IssueAsync(user, Input.Device(context));
+        var pair = await tokens.IssueAsync(user, Input.Device(context), expectedPasswordHash: user.PasswordHash);
+        if (pair is null) return Problems.Unauthorized("invalid_credentials");
         return Results.Ok(Response(pair, user, clock.GetUtcNow()));
     }
 
@@ -114,12 +115,25 @@ public static class AuthEndpoints
         return Results.Accepted();
     }
 
-    /// Toujours 202 : la réponse ne révèle pas si l'adresse a un compte.
-    private static async Task<IResult> Forgot(ForgotRequest request, NomiDbContext db, EmailCodes codes)
+    /// Toujours 202, tout de suite : la recherche du compte, l'écriture du code et l'envoi
+    /// se font après la réponse, donc ni son contenu ni sa durée ne révèlent si l'adresse a un compte.
+    private static IResult Forgot(ForgotRequest request, IServiceScopeFactory scopes, ILoggerFactory loggers)
     {
         var email = Input.Email(request.Email);
-        var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email && u.DisabledAt == null);
-        if (user is not null) await codes.IssueAsync(user, CodePurpose.ResetPassword);
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                var db = scope.ServiceProvider.GetRequiredService<NomiDbContext>();
+                var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email && u.DisabledAt == null);
+                if (user is not null) await scope.ServiceProvider.GetRequiredService<EmailCodes>().IssueAsync(user, CodePurpose.ResetPassword);
+            }
+            catch (Exception e)
+            {
+                loggers.CreateLogger("Nomi.Server.Auth").LogError(e, "Code de réinitialisation non émis");
+            }
+        });
         return Results.Accepted();
     }
 

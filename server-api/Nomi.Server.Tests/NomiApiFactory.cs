@@ -62,10 +62,23 @@ public partial class CapturingEmailSender : IEmailSender
     public Task SendAsync(string to, string subject, string body, CancellationToken cancellationToken = default)
     {
         _last[to] = body;
+        _sent.AddOrUpdate(to, 1, (_, count) => count + 1);
         return Task.CompletedTask;
     }
 
+    private readonly ConcurrentDictionary<string, int> _sent = new();
+
     public string CodeFor(string email) => CodePattern().Match(_last[email]).Value;
+
+    public int Sent(string email) => _sent.GetValueOrDefault(email);
+
+    /// Certains envois partent après la réponse (mot de passe oublié) : attendre le suivant.
+    public async Task<string> NextCodeAsync(string email, int after)
+    {
+        for (var i = 0; i < 100 && Sent(email) <= after; i++) await Task.Delay(50);
+        Assert.True(Sent(email) > after, "aucun email reçu");
+        return CodeFor(email);
+    }
 
     [GeneratedRegex("[0-9A-Z]{5}-[0-9A-Z]{5}")]
     private static partial Regex CodePattern();
