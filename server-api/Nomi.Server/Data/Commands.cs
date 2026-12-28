@@ -18,9 +18,7 @@ public static class Commands
                 Console.WriteLine("Migrations appliquées.");
                 return 0;
             case "invite":
-                var uses = Option(args, "--uses", 1);
-                var days = Option(args, "--days", 30);
-                if (uses is < 1 or > 10000 || days is < 1 or > 365)
+                if (Option(args, "--uses", 1) is not int uses || uses is < 1 or > 10000 || Option(args, "--days", 30) is not int days || days is < 1 or > 365)
                 {
                     Console.Error.WriteLine("invite [--uses 1-10000] [--days 1-365]");
                     return 2;
@@ -43,9 +41,11 @@ public static class Commands
         }
     }
 
-    private static int Option(string[] args, string name, int fallback)
+    /// Absente : valeur par défaut. Présente mais illisible : null, la commande refuse.
+    private static int? Option(string[] args, string name, int fallback)
     {
         var index = Array.IndexOf(args, name);
-        return index >= 0 && index + 1 < args.Length && int.TryParse(args[index + 1], out var value) ? value : fallback;
+        if (index < 0) return fallback;
+        return index + 1 < args.Length && int.TryParse(args[index + 1], out var value) ? value : null;
     }
 }
