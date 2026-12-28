@@ -71,6 +71,7 @@ public class AccountTests(NomiApiFactory factory) : IClassFixture<NomiApiFactory
         Assert.DoesNotContain(tokens.RefreshToken, body);
         using var document = JsonDocument.Parse(body);
         Assert.True(document.RootElement.TryGetProperty("sessions", out _));
+        Assert.True(document.RootElement.GetProperty("security").TryGetProperty("emailVerifiedAt", out _));
     }
 
     [Fact]

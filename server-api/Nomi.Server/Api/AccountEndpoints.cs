@@ -88,6 +88,7 @@ public static class AccountEndpoints
         {
             exportedAt = now,
             account = View(user, now),
+            security = new { user.EmailVerifiedAt, user.PasswordChangedAt },
             sessions = await db.RefreshTokens.AsNoTracking().Where(t => t.UserId == userId)
                 .OrderBy(t => t.CreatedAt)
                 .Select(t => new { session = t.FamilyId, t.Device, t.CreatedAt, t.ExpiresAt, t.RevokedAt })
