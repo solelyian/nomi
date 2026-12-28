@@ -7,35 +7,57 @@ on:
   pull_request:
     paths: ['server-api/**', '.github/workflows/server.yml']
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: nomi
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U nomi"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      NOMI_TEST_DB: Host=localhost;Username=nomi;Password=ci-only;Database=postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: '11.0.x'
 
       - name: Build
-        run: dotnet build server-api/Nomi.Server/Nomi.Server.csproj -c Release --nologo
+        run: dotnet build server-api/Nomi.Server.Tests/Nomi.Server.Tests.csproj -c Release --nologo -warnaserror
 
-      - name: Test
-        run: dotnet test server-api/Nomi.Server.Tests/Nomi.Server.Tests.csproj -c Release --nologo
+      - name: Test (PostgreSQL 17)
+        run: dotnet test server-api/Nomi.Server.Tests/Nomi.Server.Tests.csproj -c Release --nologo --no-build
 
-      - name: Migration SQL idempotente (revue de schéma)
+      - name: Migrations à jour et script idempotent
         run: |
-          dotnet tool install -g dotnet-ef
+          dotnet tool install -g dotnet-ef --version 11.0.1
           export PATH="$HOME/.dotnet/tools:$PATH"
           cd server-api/Nomi.Server
-          ConnectionStrings__NomiDb="Host=localhost;Database=nomi;Username=nomi;Password=x" \
-            dotnet ef migrations script --idempotent --output /tmp/migrations.sql
+          export ConnectionStrings__NomiDb="Host=localhost;Database=nomi;Username=nomi;Password=x"
+          dotnet ef migrations has-pending-model-changes
+          dotnet ef migrations script --idempotent --output /tmp/migrations.sql
           test -s /tmp/migrations.sql && echo "script de migration généré ($(wc -l < /tmp/migrations.sql) lignes)"
+
+      - name: Dépendances vulnérables
+        run: |
+          dotnet list server-api/Nomi.Server/Nomi.Server.csproj package --vulnerable --include-transitive | tee /tmp/vulnerable.txt
+          ! grep -q '>' /tmp/vulnerable.txt
 
   docker:
     runs-on: ubuntu-latest
     needs: build-and-test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build image Docker
         run: docker build -t nomi-server:ci server-api/

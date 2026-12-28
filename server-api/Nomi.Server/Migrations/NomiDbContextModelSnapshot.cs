@@ -16,7 +16,7 @@ partial class NomiDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221114757_InitialCreate";
+    public override string LastMigrationId => "20261228150153_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,75 @@ partial class NomiDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+        modelBuilder.Entity("Nomi.Server.Data.BetaInvite", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("CodeHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("MaxUses")
+                    .HasColumnType("integer");
+
+                b.Property<int>("Uses")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CodeHash")
+                    .IsUnique();
+
+                b.ToTable("BetaInvites");
+            });
+
+        modelBuilder.Entity("Nomi.Server.Data.EmailCode", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer");
+
+                b.Property<string>("CodeHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Purpose")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ExpiresAt");
+
+                b.HasIndex("UserId", "Purpose");
+
+                b.ToTable("EmailCodes");
+            });
+
         modelBuilder.Entity("Nomi.Server.Data.RefreshToken", b =>
             {
                 b.Property<Guid>("Id")
@@ -36,8 +105,15 @@ partial class NomiDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("Device")
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
                 b.Property<DateTimeOffset>("ExpiresAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("FamilyId")
+                    .HasColumnType("uuid");
 
                 b.Property<Guid?>("ReplacedById")
                     .HasColumnType("uuid");
@@ -47,17 +123,20 @@ partial class NomiDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("TokenHash")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<Guid>("UserId")
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
 
+                b.HasIndex("ExpiresAt");
+
                 b.HasIndex("TokenHash")
                     .IsUnique();
 
-                b.HasIndex("UserId");
+                b.HasIndex("UserId", "FamilyId");
 
                 b.ToTable("RefreshTokens");
             });
@@ -73,11 +152,13 @@ partial class NomiDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<string>("Meter")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
 
                 b.Property<string>("PeriodKey")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
 
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("timestamp with time zone");
@@ -91,6 +172,49 @@ partial class NomiDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("UsageCounters");
+            });
+
+        modelBuilder.Entity("Nomi.Server.Data.UsageEvent", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Amount")
+                    .HasColumnType("integer");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("IdempotencyKey")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("Meter")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<string>("PeriodKey")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<long>("ResultCount")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CreatedAt");
+
+                b.HasIndex("UserId", "IdempotencyKey")
+                    .IsUnique();
+
+                b.ToTable("UsageEvents");
             });
 
         modelBuilder.Entity("Nomi.Server.Data.User", b =>
@@ -113,9 +237,21 @@ partial class NomiDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(320)
                     .HasColumnType("character varying(320)");
 
+                b.Property<DateTimeOffset?>("EmailVerifiedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Locale")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)");
+
+                b.Property<DateTimeOffset?>("PasswordChangedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("PasswordHash")
                     .IsRequired()
-                    .HasColumnType("text");
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)");
 
                 b.Property<int>("Plan")
                     .HasColumnType("integer");
@@ -126,6 +262,17 @@ partial class NomiDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Users");
+            });
+
+        modelBuilder.Entity("Nomi.Server.Data.EmailCode", b =>
+            {
+                b.HasOne("Nomi.Server.Data.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("Nomi.Server.Data.RefreshToken", b =>
@@ -140,6 +287,17 @@ partial class NomiDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Nomi.Server.Data.UsageCounter", b =>
+            {
+                b.HasOne("Nomi.Server.Data.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Nomi.Server.Data.UsageEvent", b =>
             {
                 b.HasOne("Nomi.Server.Data.User", "User")
                     .WithMany()
