@@ -327,6 +327,34 @@
                         </Border>
                     </Grid>
                 </Button>
+                <Border x:Name="ChatBar" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Width="680" Margin="0,0,0,22"
+                        CornerRadius="16" Padding="16,6,8,6" BorderThickness="1"
+                        Background="{ThemeResource NomiGlassStrong}" BorderBrush="{ThemeResource NomiGlassEdge}"
+                        Shadow="{StaticResource NomiShadow}" Translation="0,0,24">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Ellipse x:Name="ChatOrb" Width="22" Height="22" VerticalAlignment="Bottom" Margin="0,0,0,12" AutomationProperties.AccessibilityView="Raw" />
+                        <TextBox x:Name="ChatBox" Grid.Column="1" AutomationProperties.AutomationId="ChatBox" AcceptsReturn="True" TextWrapping="Wrap"
+                                 MaxLength="4000" MinHeight="0" MaxHeight="168" BorderThickness="0" Background="Transparent" Padding="2,10,2,10"
+                                 VerticalAlignment="Center" Foreground="{ThemeResource NomiInk}" PlaceholderForeground="{ThemeResource NomiInk3}"
+                                 PreviewKeyDown="ChatBoxKeyDown" TextChanged="ChatBoxChanged">
+                            <TextBox.Resources>
+                                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                                <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                            </TextBox.Resources>
+                        </TextBox>
+                        <ContentControl x:Name="ChatAttachSlot" Grid.Column="2" VerticalAlignment="Bottom" Margin="0,0,0,5" IsTabStop="False" />
+                        <ContentControl x:Name="ChatSendSlot" Grid.Column="3" VerticalAlignment="Bottom" Margin="0,0,0,3" IsTabStop="False" />
+                    </Grid>
+                </Border>
             </Grid>
 
             <Border x:Name="AsideScrim" Grid.Column="1" Grid.ColumnSpan="2" Background="Transparent" Visibility="Collapsed" Canvas.ZIndex="19" Tapped="AsideScrimTapped" />

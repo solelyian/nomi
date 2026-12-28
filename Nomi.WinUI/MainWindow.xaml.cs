@@ -341,6 +341,8 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(CommandButton, T("openCommand"));
         ToolTipService.SetToolTip(CommandButton, T("openCommand"));
         CommandText.Text = T("commandBar");
+        ChatBox.PlaceholderText = T("chatPlaceholder");
+        AutomationProperties.SetName(ChatBox, T("askNomi"));
         LocalText.Text = T("localOffline");
         PaintOrbs();
         UpdatePresence();
@@ -382,6 +384,7 @@ public sealed partial class MainWindow : Window
         AutomationProperties.SetName(PaletteResults, T("search"));
         if (presence is not null && presenceLanguage != language) ApplyPresence();
         LayOut();
+        MorphCommandBar();
         updating = false;
     }
 
@@ -511,7 +514,7 @@ public sealed partial class MainWindow : Window
             return brush;
         }
         TitleLogo.Fill = HighContrast ? Palette("NomiAccent") : Orb((lumiere, 0), (braise, 1));
-        CommandOrb.Fill = HighContrast ? Palette("NomiAccent") : Orb((Color.FromArgb(230, 255, 255, 255), 0), (lumiere, 0.35), (braise, 1));
+        CommandOrb.Fill = ChatOrb.Fill = HighContrast ? Palette("NomiAccent") : Orb((Color.FromArgb(230, 255, 255, 255), 0), (lumiere, 0.35), (braise, 1));
     }
 
     private Button NavButton(string label, string icon, bool selected, string? shortcut)

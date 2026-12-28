@@ -46,10 +46,6 @@ public sealed partial class MainWindow
         row.Children.Add(pills);
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         var running = nomiRun is not null;
-        var attach = RowTool("\uE723", T("nomiAttach"), "NomiAttach");
-        attach.IsEnabled = !running;
-        attach.Click += async (_, _) => await AttachNomiDocuments();
-        tools.Children.Add(attach);
         var count = ChatContextNow().Count;
         var seen = chatHidden ? T("chatHidden") : string.Format(CultureInfo.CurrentCulture, T(count == 1 ? "nomiTasksVisibleOne" : "nomiTasksVisible"), count);
         var sees = RowTool(chatHidden ? "\uE72E" : "\uE8FD", $"{seen} · {(chatHidden ? T("chatShow") : T("chatHide"))}", "NomiContext");
@@ -73,19 +69,15 @@ public sealed partial class MainWindow
         {
             foreach (var tool in AnswerTools(answer)) tools.Children.Add(tool);
         }
-        if (running || answer is { Role: "nomi" })
+        if (!running && answer is { Role: "nomi" })
         {
             var replay = new Button
             {
-                Content = running ? T("stop") : T("nomiReplay"), Style = (Style)Application.Current.Resources["NomiGhost"], FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.Medium,
+                Content = T("nomiReplay"), Style = (Style)Application.Current.Resources["NomiGhost"], FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.Medium,
                 Padding = new Thickness(10, 5, 10, 5), MinHeight = 0, CornerRadius = new CornerRadius(Tokens.RadiusControl), Foreground = Palette("NomiInk"), Margin = new Thickness(4, 0, 0, 0)
             };
-            AutomationProperties.SetAutomationId(replay, running ? "NomiStop" : "NomiRegenerate");
-            replay.Click += async (_, _) =>
-            {
-                if (nomiRun is not null) nomiRun.Cancel();
-                else if (answer is not null) await Regenerate(answer);
-            };
+            AutomationProperties.SetAutomationId(replay, "NomiRegenerate");
+            replay.Click += async (_, _) => { if (nomiRun is null) await Regenerate(answer); };
             tools.Children.Add(replay);
         }
         Grid.SetColumn(tools, 2);

@@ -17,13 +17,13 @@ function WaitFor($process, $id, $seconds) {
     throw "Timed out waiting for $id"
 }
 function Ask($process, $question) {
-    Invoke (WaitFor $process "CommandButton" 10)
-    $search = WaitFor $process "PaletteSearch" 10
-    $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($question)
-    $item = WaitFor $process "PaletteAskNomi" 10
-    $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    $search.SetFocus()
-    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+    if (Find $process "CommandButton") { throw "The Nomi page kept the command bar instead of the conversation bar." }
+    $box = WaitFor $process "ChatBox" 10
+    $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($question)
+    Start-Sleep -Milliseconds 300
+    $send = WaitFor $process "ChatSend" 10
+    if (!$send.Current.IsEnabled) { throw "The send button stayed disabled after typing." }
+    Invoke $send
 }
 function Invoke($element) {
     $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()

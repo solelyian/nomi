@@ -71,6 +71,7 @@ public sealed partial class MainWindow
         Grid.SetRow(body, 1);
         Grid.SetColumn(body, 1);
         NomiPanel.Children.Add(body);
+        RefreshChatBar();
     }
 
     private void NomiKeys()
