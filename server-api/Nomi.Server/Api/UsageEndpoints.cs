@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using Nomi.Server.Auth;
 using Nomi.Server.Data;
 using Nomi.Server.Quotas;
@@ -13,7 +15,12 @@ public static class UsageEndpoints
         var group = v1.MapGroup("").RequireAuthorization().RequireRateLimiting("user").WithTags("Usage");
         group.MapGet("/entitlements", Entitlements);
         group.MapGet("/usage", Usage);
-        group.MapPost("/usage", Increment);
+        group.MapPost("/usage", Increment).AddOpenApiOperationTransformer((operation, _, _) =>
+        {
+            foreach (var parameter in operation.Parameters ?? [])
+                if (parameter is OpenApiParameter { Name: "Idempotency-Key" } header) header.Required = true;
+            return Task.CompletedTask;
+        });
     }
 
     private static async Task<IResult> Entitlements(ClaimsPrincipal principal, NomiDbContext db, TimeProvider clock)
@@ -45,7 +52,7 @@ public static class UsageEndpoints
     /// Incrément atomique : un seul UPSERT conditionnel, sans lecture préalable,
     /// donc deux requêtes simultanées ne peuvent pas dépasser le quota ensemble.
     /// Les quotas « fixed » (routines) acceptent un montant négatif à la suppression.
-    private static async Task<IResult> Increment(UsageIncrement request, HttpContext context, ClaimsPrincipal principal, NomiDbContext db, TimeProvider clock)
+    private static async Task<IResult> Increment(UsageIncrement request, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, ClaimsPrincipal principal, NomiDbContext db, TimeProvider clock)
     {
         var userId = principal.UserId();
         var meter = PlanQuotas.Find(request.Meter ?? "");
@@ -53,7 +60,7 @@ public static class UsageEndpoints
         var amount = request.Amount;
         if (amount is 0 or > 1000 or < -1000 || (amount < 0 && meter.Period != PlanQuotas.Period.Fixed))
             return Problems.Invalid("amount", "Montant invalide.");
-        var key = context.Request.Headers["Idempotency-Key"].ToString();
+        var key = idempotencyKey ?? "";
         if (!Input.IdempotencyKey().IsMatch(key))
             return Problems.Invalid("Idempotency-Key", "8 à 64 caractères parmi A-Z, a-z, 0-9, - et _.");
 

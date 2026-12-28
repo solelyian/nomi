@@ -103,6 +103,16 @@ public class UsageTests(NomiApiFactory factory) : IClassFixture<NomiApiFactory>
     }
 
     [Fact]
+    public async Task OpenApi_documents_the_required_idempotency_header()
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(await _client.GetStringAsync("/openapi/v1.json"));
+        var parameters = document.RootElement.GetProperty("paths").GetProperty("/v1/usage").GetProperty("post").GetProperty("parameters");
+        var header = parameters.EnumerateArray().Single(p => p.GetProperty("name").GetString() == "Idempotency-Key");
+        Assert.Equal("header", header.GetProperty("in").GetString());
+        Assert.True(header.GetProperty("required").GetBoolean());
+    }
+
+    [Fact]
     public async Task Health_endpoints_report_liveness_and_readiness()
     {
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/healthz")).StatusCode);
