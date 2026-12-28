@@ -63,7 +63,7 @@ public sealed partial class MainWindow
         var running = nomiRun is not null;
         AutomationProperties.SetName(chatAttach, T("nomiAttach"));
         ToolTipService.SetToolTip(chatAttach, T("nomiAttach"));
-        chatAttach.IsEnabled = !running;
+        chatAttach.IsEnabled = !running && !(nomiNoModel && openThread is null);
         var label = running ? T("stop") : T("chatSend");
         chatSend.Content = new FontIcon { Glyph = running ? "\uE71A" : "\uE724", FontSize = 14 };
         AutomationProperties.SetName(chatSend, label);
