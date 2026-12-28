@@ -17,13 +17,9 @@ function WaitFor($process, $id, $seconds, [scriptblock]$ok) {
     throw "Timed out waiting for $id"
 }
 function Ask($process, $question) {
-    Invoke (WaitFor $process "CommandButton" 10 { param($e) $e.Current.IsEnabled })
-    $search = WaitFor $process "PaletteSearch" 10 { param($e) $e.Current.IsEnabled }
-    $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($question)
-    $item = WaitFor $process "PaletteAskNomi" 10 { param($e) $true }
-    $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-    $search.SetFocus()
-    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+    $box = WaitFor $process "ChatBox" 10 { param($e) $e.Current.IsEnabled }
+    $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($question)
+    Invoke (WaitFor $process "ChatSend" 10 { param($e) $e.Current.IsEnabled })
 }
 function Invoke($element) {
     $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()

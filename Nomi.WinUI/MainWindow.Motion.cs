@@ -49,7 +49,7 @@ public sealed partial class MainWindow
         element.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler((_, _) => Go(scale, Tokens.ReleaseSpring)), true);
     }
 
-    private void Morph(FrameworkElement pop, FrameworkElement? origin)
+    private void Morph(FrameworkElement pop, FrameworkElement? origin, float depth = 0)
     {
         if (!motion || origin is null) return;
         pop.UpdateLayout();
@@ -74,7 +74,7 @@ public sealed partial class MainWindow
         var shift = Compositor.CreateVector3KeyFrameAnimation();
         var linear = Compositor.CreateLinearEasingFunction();
         for (var i = 0; i < spring.Curve.Length; i++)
-            shift.InsertKeyFrame(i / (float)(spring.Curve.Length - 1), new Vector3(dx, dy, 0) * (1 - spring.Curve[i]), linear);
+            shift.InsertKeyFrame(i / (float)(spring.Curve.Length - 1), new Vector3(dx * (1 - spring.Curve[i]), dy * (1 - spring.Curve[i]), depth), linear);
         shift.Duration = TimeSpan.FromMilliseconds(spring.DurationMs);
         shift.Target = "Translation";
         pop.StartAnimation(shift);

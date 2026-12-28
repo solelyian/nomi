@@ -10,10 +10,12 @@ namespace Nomi;
 public sealed partial class MainWindow
 {
     private ScrollViewer? nomiScroll;
+    private StackPanel? nomiList;
 
     private UIElement NomiThread(ChatThread thread)
     {
-        var list = new StackPanel { Spacing = 16, Padding = new Thickness(0, 0, 0, 96), HorizontalAlignment = HorizontalAlignment.Center };
+        var list = new StackPanel { Spacing = 16, Padding = new Thickness(0, 0, 0, ThreadClearance), HorizontalAlignment = HorizontalAlignment.Center };
+        nomiList = list;
         AutomationProperties.SetName(list, thread.Title);
         foreach (var entry in thread.Items) list.Children.Add(entry.Role == "user" ? UserBubble(entry) : NomiMessage(entry));
         list.Children.Add(NomiComposer());

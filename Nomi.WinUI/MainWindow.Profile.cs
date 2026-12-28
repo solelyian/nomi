@@ -437,6 +437,8 @@ public sealed partial class MainWindow
         history.Clear();
         threads.Clear();
         openThread = null;
+        nomiDocuments.Clear();
+        ChatBox.Text = "";
         SecureFile.Delete(board.FilePath);
         SecureFile.Delete(HistoryStore.FilePath);
         SecureFile.Delete(profileStore.Path);

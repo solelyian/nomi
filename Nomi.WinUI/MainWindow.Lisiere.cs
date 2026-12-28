@@ -67,7 +67,7 @@ public sealed partial class MainWindow
             nomiVerified = false;
             UpdateLisiere();
         };
-        foreach (var element in new FrameworkElement[] { CommandButton, Composer, Toast, PaletteCard, Aside }) Lit(element);
+        foreach (var element in new FrameworkElement[] { CommandButton, ChatBar, Composer, Toast, PaletteCard, Aside }) Lit(element);
     }
 
     private void FlashVerified()

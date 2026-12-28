@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         Views.Margin = view == "today" ? new Thickness(0) : new Thickness(tier.Pad, tier.Pad, tier.Pad, view == "nomi" ? tier.Pad : 110);
         TodayBody.Padding = new Thickness(tier.Pad, tier.Pad, tier.Pad, 110);
         FitCommand();
-        CommandText.FontSize = tier.Body;
+        CommandText.FontSize = ChatBox.FontSize = tier.Body;
         var docked = tier.AsideDocked && AsideWanted;
         AsideColumn.Width = new GridLength(docked ? tier.Aside : 0);
         MainArea.Margin = new Thickness(0);
@@ -66,7 +66,7 @@ public sealed partial class MainWindow
         ScaleText(Body);
     }
 
-    private void FitCommand() => CommandButton.Width = Math.Max(0, Math.Min(680, MainArea.ActualWidth - 2 * tier.Pad));
+    private void FitCommand() => CommandButton.Width = ChatBar.Width = Math.Max(0, Math.Min(680, MainArea.ActualWidth - 2 * tier.Pad));
 
     private void LayOutAsideToggle(bool shown)
     {
