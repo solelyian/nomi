@@ -111,8 +111,8 @@ struct BoardView: View {
             }
             .padding(.horizontal, 11)
             .frame(minHeight: 46)
-            .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.8))
+            .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1, dash: [5, 4])).foregroundStyle(NomiTheme.ink3.opacity(0.5)))
             Text(composerHint)
                 .font(.nomi(.caption2))
                 .foregroundStyle(trimmedPhrase.isEmpty ? NomiTheme.ink3 : NomiTheme.accent)
@@ -156,9 +156,8 @@ struct BoardView: View {
     private var todoSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             sectionLabel("À FAIRE", count: "\(openTasksSorted.count)")
-            VStack(spacing: 0) {
-                ForEach(Array(openTasksSorted.enumerated()), id: \.element.id) { index, task in
-                    if index > 0 { Divider().overlay(NomiTheme.line.opacity(0.6)).padding(.leading, 42) }
+            VStack(spacing: 8) {
+                ForEach(openTasksSorted) { task in
                     BoardTaskRow(
                         task: task,
                         liveFocus: false,
@@ -181,10 +180,10 @@ struct BoardView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(13)
+                    .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.7))
                 }
             }
-            .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.7))
         }
     }
 
@@ -213,9 +212,8 @@ struct BoardView: View {
             .accessibilityLabel(doneExpanded ? "Replier les tâches terminées" : "Déplier les tâches terminées")
 
             if doneExpanded {
-                VStack(spacing: 0) {
-                    ForEach(Array(doneTasks.enumerated()), id: \.element.id) { index, task in
-                        if index > 0 { Divider().overlay(NomiTheme.line.opacity(0.6)).padding(.leading, 42) }
+                VStack(spacing: 8) {
+                    ForEach(doneTasks) { task in
                         BoardTaskRow(
                             task: task,
                             liveFocus: false,
@@ -228,8 +226,6 @@ struct BoardView: View {
                         )
                     }
                 }
-                .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.7))
             }
         }
     }
@@ -264,7 +260,7 @@ private struct BoardTaskRow: View {
     private var isDone: Bool { task.column == .done }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 11) {
             Button(action: toggle) {
                 Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 21, weight: .regular))
@@ -295,7 +291,7 @@ private struct BoardTaskRow: View {
                         }
                     }
                     if let estimate = task.estimateMinutes {
-                        chip("\(estimate) min")
+                        chip(liveFocus ? "\(estimate) min estimées" : "\(estimate) min")
                     }
                     if let dueDate = task.dueDate {
                         dueChip(dueDate)
@@ -311,31 +307,34 @@ private struct BoardTaskRow: View {
                 }
             }
             Spacer(minLength: 6)
-            Menu {
-                Button("Modifier", systemImage: "pencil", action: edit)
-                if !liveFocus {
-                    Button("Démarrer un focus", systemImage: "timer", action: focus)
-                }
-                Button("Diviser en étapes", systemImage: "arrow.branch", action: split)
-                ForEach(WorkColumn.allCases, id: \.self) { column in
-                    Button("Déplacer vers \(column.frenchTitle)") { move(column) }
-                }
-                Button("Supprimer", systemImage: "trash", role: .destructive, action: delete)
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(NomiTheme.ink2)
-                    .frame(width: 30, height: 30)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel("Actions pour \(task.title)")
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 10)
-        .frame(minHeight: 46)
-        .background(liveFocus ? NomiTheme.mousse.opacity(0.05) : Color.clear)
-        .contentShape(Rectangle())
+        .padding(.horizontal, 13)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .fill(liveFocus
+                    ? LinearGradient(colors: [NomiTheme.mousse.opacity(0.08), NomiTheme.surface.opacity(0.97)], startPoint: .top, endPoint: .bottom)
+                    : LinearGradient(colors: [NomiTheme.surface.opacity(0.95), NomiTheme.surface.opacity(0.95)], startPoint: .top, endPoint: .bottom))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .stroke(liveFocus ? NomiTheme.mousse.opacity(0.45) : NomiTheme.line.opacity(0.82), lineWidth: liveFocus ? 1 : 0.8)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         .onTapGesture(perform: edit)
+        .contextMenu {
+            Button("Modifier", systemImage: "pencil", action: edit)
+            if !liveFocus {
+                Button("Démarrer un focus", systemImage: "timer", action: focus)
+            }
+            Button("Diviser en étapes", systemImage: "arrow.branch", action: split)
+            ForEach(WorkColumn.allCases, id: \.self) { column in
+                Button("Déplacer vers \(column.frenchTitle)") { move(column) }
+            }
+            Button("Supprimer", systemImage: "trash", role: .destructive, action: delete)
+        }
+        .accessibilityHint("Appui long pour les actions")
     }
 
     private func chip(_ text: String) -> some View {
