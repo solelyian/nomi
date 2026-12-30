@@ -334,3 +334,29 @@ struct CalcKernel: Sendable {
         return try parser.parse()
     }
 }
+
+
+extension CalcError {
+    /// Raison honnête et lisible, affichée quand une expression est refusée —
+    /// jamais de bascule vers l'IA pour ce qui ressemble à un calcul.
+    var userFacingReason: String {
+        switch self {
+        case .dimensionMismatch:
+            return "les grandeurs ne sont pas de même nature — on ne peut pas les combiner (par exemple des euros et un pourcentage)"
+        case .divisionByZero:
+            return "division par zéro"
+        case .parseError, .parenthesis, .trailing:
+            return "l'expression est mal formée"
+        case .exponent:
+            return "l'exposant est invalide"
+        case .unknownIdentifier(let name):
+            return "« \(name) » n'est pas reconnu — seuls les nombres et les opérateurs sont calculés"
+        case .currencyMixing:
+            return "les monnaies ne peuvent pas être mélangées dans un même calcul"
+        case .overflow, .tooLong, .tooDeep:
+            return "l'expression est trop complexe pour être vérifiée mécaniquement"
+        case .unsupported:
+            return "cette opération n'est pas prise en charge par le calcul mécanique"
+        }
+    }
+}

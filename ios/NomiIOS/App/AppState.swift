@@ -242,8 +242,9 @@ final class AppState: ObservableObject {
         }
 
         // Expression de calcul directe — la réponse est mécanique dans la conversation,
-        // sans jamais passer par le modèle.
-        if let direct = CalcPipeline.verifyUserExpression(trimmed), direct.verified {
+        // sans jamais passer par le modèle ; une expression invalide y est refusée
+        // honnêtement plutôt que confiée à l'IA.
+        if CalcPipeline.verifyUserExpression(trimmed) != .notAnExpression {
             sendMessage(trimmed)
             NotificationCenter.default.post(name: .nomiOpenConversation, object: nil)
             return .sentToConversation
@@ -389,19 +390,35 @@ final class AppState: ObservableObject {
         }
 
         // Expression directe (`80*15/100` ou `… =`) : réponse entièrement mécanique,
-        // recoupée noyau/vérificateur — jamais de passage par le modèle.
-        if let direct = CalcPipeline.verifyUserExpression(trimmed), direct.verified {
-            let answer = "\(direct.expression) = \(direct.display)\n\nCalcul exact, vérifié deux fois sur cet appareil — sans IA."
+        // recoupée noyau/vérificateur — jamais de passage par le modèle. Une expression
+        // invalide est refusée avec sa raison mécanique plutôt que confiée à l'IA.
+        switch CalcPipeline.verifyUserExpression(trimmed) {
+        case .verified(let expression, let display, let certificate):
+            let answer = "\(expression) = \(display)\n\nCalcul exact, vérifié deux fois sur cet appareil — sans IA."
             let verification = CalculationVerification(
-                expression: direct.expression,
+                expression: expression,
                 expected: nil,
                 computed: nil,
                 status: .verified,
                 message: "expression directe — noyau et vérificateur indépendants d'accord, sans IA",
-                certificate: direct.certificate?.jsonString() ?? "")
+                certificate: certificate?.jsonString() ?? "")
             thread.messages.append(ChatMessage(role: .assistant, text: answer, verification: verification))
             replaceThread(thread)
             return
+        case .rejected(let expression, let reason):
+            let answer = "Calcul impossible — \(reason).\n\nAucune réponse n'a été générée par l'IA : ce qui ressemble à un calcul ne passe jamais par le modèle."
+            let verification = CalculationVerification(
+                expression: expression,
+                expected: nil,
+                computed: nil,
+                status: .invalid,
+                message: "expression directe refusée mécaniquement — \(reason)",
+                certificate: nil)
+            thread.messages.append(ChatMessage(role: .assistant, text: answer, verification: verification))
+            replaceThread(thread)
+            return
+        case .notAnExpression:
+            break
         }
 
         let assistantID = UUID()

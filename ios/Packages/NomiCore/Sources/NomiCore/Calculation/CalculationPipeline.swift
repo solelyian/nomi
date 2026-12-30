@@ -483,22 +483,39 @@ public enum CalcPipeline {
         return denominator == BigUInt(1) ? places : 4
     }
 
+    /// Issue de la vérification directe d'une expression saisie (`80*15/100`).
+    /// Tout ce qui ressemble à un calcul aboutit ici — calculé, ou rejeté avec une
+    /// raison mécanique. Jamais de bascule vers le modèle : une expression invalide
+    /// est refusée honnêtement plutôt que confiée à l'IA.
+    public enum DirectExpressionOutcome: Equatable {
+        case notAnExpression
+        case verified(expression: String, display: String, certificate: CalcCertificate?)
+        case rejected(expression: String, reason: String)
+    }
+
     /// Vérification directe de l'expression saisie par l'utilisateur (`80*15/100` ou
     /// `80*15/100 =`) : le calcul est évalué par le noyau, recoupé par le vérificateur,
-    /// et la réponse est entièrement mécanique. nil si l'entrée n'est pas une expression.
-    public static func verifyUserExpression(_ text: String) -> (expression: String, display: String, verified: Bool, certificate: CalcCertificate?)? {
+    /// et la réponse est entièrement mécanique. `.notAnExpression` seulement si l'entrée
+    /// ne ressemble pas à un calcul ; `.rejected` si elle y ressemble mais ne peut pas
+    /// être calculée (expression mal formée, dimensions incompatibles, division par zéro).
+    public static func verifyUserExpression(_ text: String) -> DirectExpressionOutcome {
         var expression = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if expression.hasSuffix("=") { expression = String(expression.dropLast()).trimmingCharacters(in: .whitespaces) }
+        // Une lettre quelconque signifie langage naturel (« combien font 2+2 ? ») —
+        // ce n'est pas une expression directe : le pipeline de schémas la traitera.
+        // Sans lettre, c'est une expression pure : elle est calculée, ou refusée avec
+        // sa raison mécanique — mais ne part jamais vers le modèle.
         guard !expression.isEmpty, expression.count <= CalcKernel.maxLength,
               expression.contains(where: { $0 >= "0" && $0 <= "9" }),
-              expression.contains(where: { "+-*/^%()".contains($0) }) else { return nil }
+              expression.contains(where: { "+-*/^%()".contains($0) }),
+              !expression.contains(where: { $0.isLetter }) else { return .notAnExpression }
         let kernel = CalcKernel()
         let verifier = CalcVerifierEngine()
         do {
             let kernelValue = try kernel.evaluate(expression)
             let verifierValue = try verifier.evaluate(expression)
             guard kernelValue == verifierValue else {
-                return (expression, "", false, nil)
+                return .rejected(expression: expression, reason: "le noyau et le vérificateur ne sont pas d'accord — par sécurité, aucun résultat n'est rendu")
             }
             let certificate = CalcCertificate(
                 engine: "nomi-calc/1.1",
@@ -508,9 +525,11 @@ public enum CalcPipeline {
                 grounding: "direct",
                 verifier: "agree",
                 status: "verified")
-            return (expression, kernelValue.displayFrench(), true, certificate)
+            return .verified(expression: expression, display: kernelValue.displayFrench(), certificate: certificate)
+        } catch let error as CalcError {
+            return .rejected(expression: expression, reason: error.userFacingReason)
         } catch {
-            return (expression, "", false, nil)
+            return .rejected(expression: expression, reason: "l'expression ne peut pas être évaluée mécaniquement")
         }
     }
 
