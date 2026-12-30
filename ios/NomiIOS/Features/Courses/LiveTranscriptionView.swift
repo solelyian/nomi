@@ -28,10 +28,8 @@ private struct LiveTranscriptionContent: View {
         .nomiScreenBackground()
         .nomiChildNavigation()
         .navigationTitle("")
-        .onDisappear { model.stop() }
-        .onReceive(NotificationCenter.default.publisher(for: .nomiCompactTabDidChange)) { notification in
-            if (notification.object as? CompactTab) != .library { model.stop() }
-        }
+        // L'enregistrement continue pendant la navigation : la capsule globale
+        // permet d'y revenir ; seul l'utilisateur arrête la transcription.
     }
 
     private var header: some View {
