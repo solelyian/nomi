@@ -274,4 +274,57 @@ final class SchemaFrictionTests: XCTestCase {
             plan(["prix": rat(45), "taux": rat(55, 100)]), known: [rat(80)])
         XCTAssertNil(friction)
     }
+
+    // MARK: — Expressions directes : jamais de bascule vers l'IA
+
+    func testDirectExpressionVerified() {
+        guard case .verified(let expression, let display, let certificate) = CalcPipeline.verifyUserExpression("80*15/100") else {
+            return XCTFail("expression vérifiée attendue")
+        }
+        XCTAssertEqual(expression, "80*15/100")
+        XCTAssertEqual(display, "12")
+        XCTAssertNotNil(certificate)
+    }
+
+    func testDirectExpressionWithTrailingEquals() {
+        guard case .verified = CalcPipeline.verifyUserExpression("2+2 =") else {
+            return XCTFail("expression avec « = » final vérifiée attendue")
+        }
+    }
+
+    func testDivisionByZeroIsRejectedNotFallingBackToAI() {
+        guard case .rejected(_, let reason) = CalcPipeline.verifyUserExpression("1/0") else {
+            return XCTFail("rejet attendu pour la division par zéro")
+        }
+        XCTAssertTrue(reason.contains("zéro"), "raison inattendue : \(reason)")
+    }
+
+    func testMalformedExpressionIsRejected() {
+        guard case .rejected = CalcPipeline.verifyUserExpression("2+") else {
+            return XCTFail("rejet attendu pour une expression mal formée")
+        }
+    }
+
+    func testNaturalLanguageWithNumbersIsNotAnExpression() {
+        // « combien font 2+2 ? » relève du pipeline de schémas, pas du rejet mécanique
+        guard case .notAnExpression = CalcPipeline.verifyUserExpression("combien font 2+2 ?") else {
+            return XCTFail("le langage naturel ne doit pas être traité comme une expression directe")
+        }
+    }
+
+    func testPlainTextIsNotAnExpression() {
+        guard case .notAnExpression = CalcPipeline.verifyUserExpression("envoyer le compte rendu demain") else {
+            return XCTFail("du texte simple ne doit pas être une expression")
+        }
+    }
+
+    func testDimensionalMismatchIsRejected() {
+        // additionner des euros et un pourcentage nu est dimensionnellement invalide —
+        // rejet mécanique, jamais l'IA
+        let outcome = CalcPipeline.verifyUserExpression("80€+15%")
+        guard case .rejected = outcome else {
+            return XCTFail("rejet attendu pour dimensions incompatibles, obtenu \(outcome)")
+        }
+    }
 }
+
