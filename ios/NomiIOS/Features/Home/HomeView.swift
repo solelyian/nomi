@@ -16,7 +16,12 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 0) {
                 header
                 heroCard.padding(.top, 20)
-                statsRow.padding(.top, 18)
+                if let ready = state.readyRoutine {
+                    readyRoutineCard(ready).padding(.top, 14)
+                }
+                if !todayFinishedSessions.isEmpty || focusMinutesToday > 0 {
+                    statsRow.padding(.top, 18)
+                }
                 if !upcomingItems.isEmpty {
                     ClairiereSectionLabel("Le fil du jour", trailing: Date.now.formatted(date: .omitted, time: .shortened))
                         .padding(.top, 26)
@@ -29,7 +34,9 @@ struct HomeView: View {
                         .padding(.bottom, 10)
                     priorityList
                 }
-                focusSection.padding(.top, 22)
+                if state.focusSession != nil {
+                    focusSection.padding(.top, 22)
+                }
                 Spacer(minLength: 20)
             }
             .padding(.horizontal, 20)
@@ -132,6 +139,16 @@ struct HomeView: View {
                         .foregroundStyle(ClairiereTheme.ink)
                 }
                 Spacer()
+                NavigationLink(value: NomiDetailDestination.settings) {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(ClairiereTheme.ink2)
+                        .frame(width: 34, height: 34)
+                        .background(ClairiereTheme.surface.opacity(0.9), in: Circle())
+                        .overlay(Circle().stroke(ClairiereTheme.line, lineWidth: 0.8))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Réglages")
                 NomiOrb(size: 34)
             }
             Text(summaryLine)
@@ -168,7 +185,7 @@ struct HomeView: View {
                     Button {
                         state.startFocus(objective: task.title)
                     } label: {
-                        Label("Commencer le Focus", systemImage: "play.fill")
+                        Label(task.estimateMinutes.map { "Commencer le focus · \($0) min" } ?? "Commencer le focus", systemImage: "play.fill")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.clairierePrimary)
@@ -343,6 +360,15 @@ struct HomeView: View {
                                 .overlay(Circle().stroke(ClairiereTheme.line, lineWidth: 1))
                         }
                         .buttonStyle(.plain)
+                        NavigationLink(value: NomiDetailDestination.focus) {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(ClairiereTheme.ink3)
+                                .frame(width: 34, height: 50)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Ouvrir l'écran focus")
                     }
                     .padding(.horizontal, 18)
                     .padding(.vertical, 14)
@@ -352,33 +378,88 @@ struct HomeView: View {
         }
     }
 
+    // MARK: — Routine prête (aucune exécution silencieuse)
+
+    private func readyRoutineCard(_ routine: NomiRoutine) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Routine prête")
+                .font(.nomi(.footnote, weight: .bold))
+                .tracking(1.2)
+                .textCase(.uppercase)
+                .foregroundStyle(ClairiereTheme.ambre)
+            Text(routine.name)
+                .font(.nomi(.subheadline, weight: .bold))
+                .foregroundStyle(ClairiereTheme.ink)
+            Text("Aucune exécution silencieuse — à vous de choisir.")
+                .font(.nomi(.caption))
+                .foregroundStyle(ClairiereTheme.ink2)
+            HStack(spacing: 9) {
+                Button("Exécuter") { state.runRoutine(routine) }
+                    .buttonStyle(.clairiereSecondary)
+                Button("Plus tard") { state.snoozeRoutine(routine) }
+                    .buttonStyle(.clairiereGhost)
+                Button("Ignorer") { state.skipRoutine(routine) }
+                    .buttonStyle(.clairiereGhost)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clairiereCard()
+    }
+
     // MARK: — Commande flottante
 
+    @State private var commandText = ""
+
     private var commandInput: some View {
-        Button { state.commandPalettePresented = true } label: {
+        VStack(spacing: 7) {
+            if let confirmation = state.commandConfirmation {
+                Text(confirmation)
+                    .font(.nomi(.footnote, weight: .semibold))
+                    .foregroundStyle(ClairiereTheme.mousse)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(.regularMaterial, in: Capsule())
+                    .overlay(Capsule().strokeBorder(ClairiereTheme.mousse.opacity(0.35), lineWidth: 1))
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
             HStack(spacing: 11) {
-                Text("Créer, chercher ou demander…")
+                TextField("Créer, chercher ou demander…", text: $commandText)
+                    .textFieldStyle(.plain)
                     .font(.nomi(.body))
-                    .foregroundStyle(ClairiereTheme.ink3)
-                Spacer()
-                ZStack {
-                    Circle().fill(ClairiereTheme.braise).frame(width: 40, height: 40)
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(Color.dynamic(light: "FDFAF5", dark: "2A1D16"))
+                    .foregroundStyle(ClairiereTheme.ink)
+                    .submitLabel(.go)
+                    .onSubmit {
+                        let outcome = state.routeCommand(commandText)
+                        if outcome != .ignored { commandText = "" }
+                    }
+                if !commandText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Button {
+                        let outcome = state.routeCommand(commandText)
+                        if outcome != .ignored { commandText = "" }
+                    } label: {
+                        ZStack {
+                            Circle().fill(ClairiereTheme.braise).frame(width: 40, height: 40)
+                            Image(systemName: "arrow.up")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Color.dynamic(light: "FDFAF5", dark: "2A1D16"))
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Envoyer")
                 }
             }
             .padding(.leading, 18)
             .padding(.trailing, 7)
             .padding(.vertical, 7)
         }
-        .buttonStyle(.plain)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(ClairiereTheme.line, lineWidth: 1))
         .shadow(color: Color(red: 0.3, green: 0.25, blue: 0.15).opacity(0.1), radius: 10, y: 4)
         .padding(.horizontal, 16)
         .padding(.bottom, 6)
-        .accessibilityHint("Ouvre la commande universelle")
+        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: state.commandConfirmation)
+        .accessibilityHint("Crée une tâche, lance un focus ou pose une question à Nomi")
     }
 
     private func duration(_ session: FocusSession, at date: Date) -> String {

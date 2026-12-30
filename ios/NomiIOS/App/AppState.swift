@@ -47,7 +47,6 @@ final class AppState: ObservableObject {
     @Published var dayStartHour = 8
     @Published var dayEndHour = 18
     @Published var isGeneratingReply = false
-    @Published var commandPalettePresented = false
 
     let revisionService: any RevisionService
     let demoTranscriptionService: any LiveTranscriptionService
@@ -198,6 +197,87 @@ final class AppState: ObservableObject {
 
     func addTask(from phrase: String) {
         tasks.insert(TaskPhraseParser.parse(phrase), at: 0)
+    }
+
+    // MARK: — Entrée de commande unique (phase 1, navigation repensée)
+
+    enum CommandOutcome: Equatable {
+        case ignored
+        case focusStarted(objective: String)
+        case taskCreated(title: String)
+        case sentToConversation
+    }
+
+    /// Confirmation visible du routage — « aucune interprétation silencieuse » :
+    /// l'utilisateur voit toujours comment sa demande a été comprise.
+    @Published var commandConfirmation: String?
+
+    /// Route une demande tapée dans le champ unique (Aujourd'hui ou ailleurs) :
+    /// calcul exact → conversation mécanique, intention de focus → session lancée,
+    /// tâche structurée → création confirmée, tout le reste → conversation Nomi.
+    /// Les cas ambigus partent en conversation : créer une tâche par erreur serait
+    /// pire que répondre en trop.
+    func routeCommand(_ raw: String) -> CommandOutcome {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return .ignored }
+        let lowered = trimmed.lowercased()
+
+        // Intention de focus explicite : « focus 25 minutes sur la fiche », « se concentrer »…
+        let focusPrefixes = ["focus", "se concentrer", "concentration"]
+        if focusPrefixes.contains(where: { lowered.hasPrefix($0) }) {
+            var objective = trimmed
+            for prefix in focusPrefixes where lowered.hasPrefix(prefix) {
+                objective = String(trimmed.dropFirst(prefix.count))
+            }
+            objective = objective
+                .replacingOccurrences(of: #"(?i)^\s*(sur|de|pendant|,|:)\s*"#, with: "", options: .regularExpression)
+                .replacingOccurrences(of: #"(?i)\d+\s*(minutes|min|heures|h)\b"#, with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if objective.isEmpty, let top = openTasks.sorted(by: { $0.priority > $1.priority }).first {
+                objective = top.title
+            }
+            startFocus(objective: objective)
+            confirm("Focus lancé — « \(objective.isEmpty ? "focus libre" : objective) »")
+            return .focusStarted(objective: objective)
+        }
+
+        // Expression de calcul directe — la réponse est mécanique dans la conversation,
+        // sans jamais passer par le modèle.
+        if let direct = CalcPipeline.verifyUserExpression(trimmed), direct.verified {
+            sendMessage(trimmed)
+            NotificationCenter.default.post(name: .nomiOpenConversation, object: nil)
+            return .sentToConversation
+        }
+
+        // Question explicite → conversation.
+        let questionStarters = ["combien", "quand", "que ", "quoi", "qu'est-ce", "comment", "pourquoi", "est-ce", "qui ", "quel", "quelle", "où"]
+        let isQuestion = trimmed.hasSuffix("?") || questionStarters.contains(where: { lowered.hasPrefix($0) })
+
+        // Tâche structurée : le parseur reconnaît une échéance, une durée ou une priorité —
+        // sans ces marqueurs, on ne crée rien (l'ambiguïté part en conversation).
+        if !isQuestion {
+            let parsed = TaskPhraseParser.parse(trimmed)
+            let structured = parsed.dueDate != nil || parsed.estimateMinutes != nil || parsed.priority != .normal
+            if structured {
+                addTask(from: trimmed)
+                confirm("Tâche créée — « \(parsed.title) »")
+                return .taskCreated(title: parsed.title)
+            }
+        }
+
+        sendMessage(trimmed)
+        NotificationCenter.default.post(name: .nomiOpenConversation, object: nil)
+        return .sentToConversation
+    }
+
+    private func confirm(_ message: String) {
+        commandConfirmation = message
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            await MainActor.run {
+                if self?.commandConfirmation == message { self?.commandConfirmation = nil }
+            }
+        }
     }
 
     func moveTask(_ task: WorkTask, to column: WorkColumn) {
