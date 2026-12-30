@@ -519,15 +519,24 @@ final class AppState: ObservableObject {
                         productivityContext: context,
                         modelURL: modelURL
                     ) { partial in
-                        self.updateAssistantMessage(partial, id: assistantID, threadID: threadID, persistUpdate: false)
+                        // Le flux lui-même est masqué : aucun nombre intraçable ne
+                        // s'affiche, même transitoirement pendant la génération.
+                        self.updateAssistantMessage(CalcPipeline.mask(partial, allowed: questionNumbers).text, id: assistantID, threadID: threadID, persistUpdate: false)
                     }
-                    // Masquage final : tout chiffre intraçable (ni demande, ni petit
-                    // entier structural, ni date) est remplacé — borne inférieure de
-                    // sécurité même hors chemin de calcul vérifié.
+                    // Couche 1 — suppression : si Gemma a produit des nombres
+                    // intraçables, la réponse entière est non fiable par construction.
+                    // Couche 2 — filtre d'affirmations : une prétention de vérification
+                    // ou d'exactitude sans certificat est refusée même sans chiffres.
+                    // Dans les deux cas, rien du texte généré n'est affiché.
                     let masked = CalcPipeline.mask(answer, allowed: questionNumbers)
-                    let finalText = masked.hidden == 0
-                        ? answer
-                        : masked.text + "\n\n\(masked.hidden) nombre\(masked.hidden > 1 ? "s" : "") masqué\(masked.hidden > 1 ? "s" : "") : non vérifiable\(masked.hidden > 1 ? "s" : "") localement."
+                    let finalText: String
+                    if masked.hidden > 0 {
+                        finalText = "Gemma a produit \(masked.hidden) nombre\(masked.hidden > 1 ? "s" : "") impossible\(masked.hidden > 1 ? "s" : "") à vérifier — sa réponse n'est pas affichée, car elle n'aurait pas été fiable.\n\nReformulez votre calcul comme une expression (ex. « 80*15/100 ») et je le calculerai exactement, sans IA."
+                    } else if CalcPipeline.containsVerificationClaim(answer) {
+                        finalText = "Gemma a prétendu vérifier un calcul — aucune vérification n'a eu lieu, et sa réponse n'est pas affichée.\n\nSeuls les calculs accompagnés d'un certificat sont vérifiés, mécaniquement, sur cet appareil."
+                    } else {
+                        finalText = answer
+                    }
                     self.updateAssistantMessage(finalText, id: assistantID, threadID: threadID)
                 }
             } catch {
