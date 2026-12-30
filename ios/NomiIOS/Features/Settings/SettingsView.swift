@@ -8,6 +8,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 gemmaRow
+                routinesRow
                 privacyPanel
                 accessibilityPanel
                 functionalStatePanel
@@ -46,6 +47,37 @@ struct SettingsView: View {
                         .font(.nomi(.subheadline, weight: .medium))
                         .foregroundStyle(NomiTheme.ink)
                     Text(state.gemmaManager.state(for: state.gemmaManager.selectedModel).label)
+                        .font(.nomi(.caption2))
+                        .foregroundStyle(NomiTheme.ink3)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(NomiTheme.ink3)
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.8))
+    }
+
+    private var routinesRow: some View {
+        NavigationLink(value: NomiDetailDestination.routines) {
+            HStack(spacing: 9) {
+                Image(systemName: "repeat")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(NomiTheme.accent)
+                    .frame(width: 24, height: 24)
+                    .background(NomiTheme.accentSoft, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Routines")
+                        .font(.nomi(.subheadline, weight: .medium))
+                        .foregroundStyle(NomiTheme.ink)
+                    Text("Automatisations visibles et contrôlées")
                         .font(.nomi(.caption2))
                         .foregroundStyle(NomiTheme.ink3)
                         .lineLimit(1)

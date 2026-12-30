@@ -30,7 +30,7 @@ private struct LiveTranscriptionContent: View {
         .navigationTitle("")
         .onDisappear { model.stop() }
         .onReceive(NotificationCenter.default.publisher(for: .nomiCompactTabDidChange)) { notification in
-            if (notification.object as? CompactTab) != .more { model.stop() }
+            if (notification.object as? CompactTab) != .library { model.stop() }
         }
     }
 

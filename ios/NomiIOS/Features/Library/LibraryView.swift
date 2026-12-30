@@ -10,7 +10,7 @@ struct LibraryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                creationPanel
+                captureActions
                 sheetsList
                 honestyPanel
             }
@@ -19,7 +19,6 @@ struct LibraryView: View {
             .nomiBottomContentInset()
         }
         .nomiScreenBackground()
-        .nomiChildNavigation()
         .navigationTitle("")
         .sheet(isPresented: $creatingSheet) { NewRevisionSourceView() }
         .sheet(item: $selectedSheet) { sheet in
@@ -30,40 +29,74 @@ struct LibraryView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Fiches et révisions")
-                .font(.nomi(.largeTitle, weight: .bold))
-                .tracking(-0.7)
-                .foregroundStyle(NomiTheme.ink)
-            Text("Sources transformées en supports révisables")
-                .font(.nomi(.caption))
-                .foregroundStyle(NomiTheme.ink2)
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Bibliothèque")
+                        .font(.nomi(.largeTitle, weight: .bold))
+                        .tracking(-0.7)
+                        .foregroundStyle(NomiTheme.ink)
+                    Text("Tout ce que vous gardez — révisable et retrouvable")
+                        .font(.nomi(.caption))
+                        .foregroundStyle(NomiTheme.ink2)
+                }
+                Spacer()
+                NavigationLink(value: NomiDetailDestination.settings) {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(NomiTheme.ink2)
+                        .frame(width: 34, height: 34)
+                        .background(NomiTheme.surface.opacity(0.9), in: Circle())
+                        .overlay(Circle().stroke(NomiTheme.line, lineWidth: 0.8))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Réglages")
+            }
         }
     }
 
-    private var creationPanel: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "doc.text.magnifyingglass")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(NomiTheme.accent)
-                .frame(width: 25, height: 25)
-                .background(NomiTheme.accentSoft, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Créer une fiche")
-                    .font(.nomi(.subheadline, weight: .medium))
-                    .foregroundStyle(NomiTheme.ink)
-                Text("Collez un texte de cours pour en faire une fiche")
-                    .font(.nomi(.caption2))
-                    .foregroundStyle(NomiTheme.ink3)
-                    .lineLimit(1)
+    private var captureActions: some View {
+        HStack(spacing: 10) {
+            NavigationLink(value: NomiDetailDestination.transcript) {
+                HStack(spacing: 8) {
+                    Image(systemName: "waveform.and.mic")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(NomiTheme.accent)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Transcrire")
+                            .font(.nomi(.subheadline, weight: .semibold))
+                            .foregroundStyle(NomiTheme.ink)
+                        Text("Cours ou réunion")
+                            .font(.nomi(.caption2))
+                            .foregroundStyle(NomiTheme.ink3)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(11)
             }
-            Spacer()
-            Button("Nouvelle") { creatingSheet = true }
-                .buttonStyle(.nomiCompact)
+            .buttonStyle(.plain)
+            .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.8))
+            Button { creatingSheet = true } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "doc.text.magnifyingglass")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(NomiTheme.accent)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Nouvelle fiche")
+                            .font(.nomi(.subheadline, weight: .semibold))
+                            .foregroundStyle(NomiTheme.ink)
+                        Text("Texte de cours")
+                            .font(.nomi(.caption2))
+                            .foregroundStyle(NomiTheme.ink3)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(11)
+            }
+            .buttonStyle(.plain)
+            .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.8))
         }
-        .padding(.horizontal, 10)
-        .frame(minHeight: 54)
-        .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.8))
     }
 
     private var sheetsList: some View {

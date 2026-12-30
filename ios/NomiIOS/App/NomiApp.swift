@@ -20,7 +20,7 @@ struct NomiApp: App {
 }
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case today, board, focus, conversation, routines, transcript, library, settings
+    case today, board, conversation, library
 
     var id: String { rawValue }
 
@@ -28,12 +28,8 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .today: "Aujourd'hui"
         case .board: "Tableau"
-        case .focus: "Focus"
         case .conversation: "Nomi"
-        case .routines: "Routines"
-        case .transcript: "Transcription"
-        case .library: "Fiches"
-        case .settings: "Réglages"
+        case .library: "Bibliothèque"
         }
     }
 
@@ -41,12 +37,8 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .today: "sun.max"
         case .board: "checklist"
-        case .focus: "timer"
         case .conversation: "bubble.left.and.bubble.right"
-        case .routines: "repeat"
-        case .transcript: "waveform.and.mic"
         case .library: "rectangle.stack"
-        case .settings: "gearshape"
         }
     }
 
@@ -55,18 +47,14 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .today: HomeView()
         case .board: BoardView()
-        case .focus: FocusView()
         case .conversation: ConversationView()
-        case .routines: RoutinesView()
-        case .transcript: LiveTranscriptionView()
         case .library: LibraryView()
-        case .settings: SettingsView()
         }
     }
 }
 
 enum NomiDetailDestination: Hashable {
-    case routines, transcript, library, settings, gemma
+    case routines, transcript, library, settings, gemma, focus
     case revisionSheet(UUID)
 }
 
@@ -105,6 +93,7 @@ struct RootView: View {
                                 case .library: LibraryView()
                                 case .settings: SettingsView()
                                 case .gemma: GemmaSettingsView()
+                                case .focus: FocusView()
                                 case .revisionSheet(let id):
                                     if let sheet = state.revisionSheets.first(where: { $0.id == id }) {
                                         StoredSheetDetail(sheet: sheet)
@@ -126,25 +115,6 @@ struct RootView: View {
             }
         }
         .nomiTopEdgeProtection()
-        .disabled(state.commandPalettePresented)
-        .accessibilityHidden(state.commandPalettePresented)
-        .background {
-            Button("Ouvrir la commande") { state.commandPalettePresented = true }
-                .keyboardShortcut("k", modifiers: [.command])
-                .opacity(0)
-                .accessibilityHidden(true)
-        }
-        .overlay {
-            if state.commandPalettePresented {
-                NomiCommandPalette(isPresented: Binding(
-                    get: { state.commandPalettePresented },
-                    set: { state.commandPalettePresented = $0 }
-                ))
-                .transition(.opacity.combined(with: .move(edge: .top)))
-                .zIndex(10)
-            }
-        }
-        .animation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.86), value: state.commandPalettePresented)
         .onReceive(NotificationCenter.default.publisher(for: .nomiOpenConversation)) { _ in
             section = .conversation
         }
@@ -165,7 +135,7 @@ struct RootView: View {
 }
 
 enum CompactTab: String, CaseIterable, Identifiable {
-    case today, board, focus, conversation, more
+    case today, board, conversation, library
 
     var id: String { rawValue }
 
@@ -173,9 +143,8 @@ enum CompactTab: String, CaseIterable, Identifiable {
         switch self {
         case .today: "Aujourd'hui"
         case .board: "Tableau"
-        case .focus: "Focus"
         case .conversation: "Nomi"
-        case .more: "Plus"
+        case .library: "Bibliothèque"
         }
     }
 
@@ -183,9 +152,8 @@ enum CompactTab: String, CaseIterable, Identifiable {
         switch self {
         case .today: "sun.max"
         case .board: "checklist"
-        case .focus: "timer"
         case .conversation: "bubble.left.and.bubble.right"
-        case .more: "ellipsis"
+        case .library: "rectangle.stack"
         }
     }
 
@@ -194,9 +162,8 @@ enum CompactTab: String, CaseIterable, Identifiable {
         switch self {
         case .today: HomeView()
         case .board: BoardView()
-        case .focus: FocusView()
         case .conversation: ConversationView()
-        case .more: MoreView()
+        case .library: LibraryView()
         }
     }
 }
@@ -219,6 +186,7 @@ struct RootTabView: View {
                             case .library: LibraryView()
                             case .settings: SettingsView()
                             case .gemma: GemmaSettingsView()
+                            case .focus: FocusView()
                             case .revisionSheet(let id):
                                 if let sheet = state.revisionSheets.first(where: { $0.id == id }) {
                                     StoredSheetDetail(sheet: sheet)
