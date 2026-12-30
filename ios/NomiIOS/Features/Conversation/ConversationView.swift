@@ -485,7 +485,7 @@ private struct CalcCertificateCard: View {
             // (« agree ») pour les expressions directes, inversion exacte et invariants
             // (« inverse ») pour les schémas du catalogue — jamais la même affirmation.
             if let verifier = decodedCertificate?.verifier {
-                return verifier == "inverse" ? "Vérifié par inversion exacte et invariants" : "Vérifié par deux moteurs indépendants"
+                return verifier == "inverse" ? "Vérifié par le calcul inverse" : "Vérifié par deux calculs indépendants"
             }
             return "Vérifié — calcul exact"
         case .interpreted: return "Interprété — exact, mais à contrôler"
@@ -576,7 +576,7 @@ private struct CalcCertificateCard: View {
                                         .foregroundStyle(ClairiereTheme.ink)
                                 }
                             }
-                            Text(certificate.verifier == "agree" ? "contre-calcul indépendant · accord des deux moteurs" : "invariants du schéma · vérification inverse exacte")
+                            Text(certificate.verifier == "agree" ? "recalculé par un second moteur indépendant — même résultat" : "calcul inverse exact · propriétés du calcul respectées")
                                 .font(.nomi(.caption))
                                 .foregroundStyle(ClairiereTheme.ink3)
                                 .padding(.top, 2)

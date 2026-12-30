@@ -32,8 +32,8 @@ struct MoreView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     sectionLabel("État local", detail: "explicite")
                     VStack(alignment: .leading, spacing: 8) {
-                        Label("Gemma 4 est téléchargé à la demande et fonctionne sur appareil.", systemImage: "cpu")
-                        Label("Les fonctions non disponibles restent marquées comme prévues ou simulées.", systemImage: "checkmark.shield")
+                        Label("Gemma 4 se télécharge une fois et répond ensuite sans réseau, sur cet appareil.", systemImage: "cpu")
+                        Label("Ce que Nomi ne sait pas encore faire est annoncé clairement, jamais caché.", systemImage: "checkmark.shield")
                     }
                     .font(.nomi(.caption))
                     .foregroundStyle(NomiTheme.ink2)
