@@ -5,11 +5,30 @@ struct BoardView: View {
     @EnvironmentObject private var state: AppState
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var phrase = ""
-    @State private var selectedColumn: WorkColumn = .todo
     @State private var editingTask: WorkTask?
+    @State private var doneExpanded = false
 
-    private var visibleTasks: [WorkTask] {
-        state.tasks.filter { $0.column == selectedColumn }
+    private var focusLinkedTask: WorkTask? {
+        guard let session = state.focusSession, session.status != .finished else { return nil }
+        return state.tasks.first { $0.column != .done && $0.title == session.objective }
+    }
+
+    private var openTasksSorted: [WorkTask] {
+        state.tasks
+            .filter { $0.column != .done && $0.id != focusLinkedTask?.id }
+            .sorted { lhs, rhs in
+                if lhs.priority != rhs.priority { return lhs.priority > rhs.priority }
+                switch (lhs.dueDate, rhs.dueDate) {
+                case let (l?, r?): return l < r
+                case (_?, nil): return true
+                case (nil, _?): return false
+                default: return lhs.title < rhs.title
+                }
+            }
+    }
+
+    private var doneTasks: [WorkTask] {
+        state.tasks.filter { $0.column == .done }
     }
 
     private var trimmedPhrase: String {
@@ -21,8 +40,9 @@ struct BoardView: View {
             VStack(alignment: .leading, spacing: 14) {
                 header
                 composer
-                columnPicker
-                taskList
+                if focusLinkedTask != nil { inProgressSection }
+                todoSection
+                if !doneTasks.isEmpty { doneSection }
             }
             .padding(.horizontal, 18)
             .padding(.top, 14)
@@ -50,7 +70,13 @@ struct BoardView: View {
     }
 
     private var openCountLabel: String {
-        state.openTasks.count == 1 ? "1 tâche ouverte · organisée par statut" : "\(state.openTasks.count) tâches ouvertes · organisées par statut"
+        var parts: [String] = []
+        let open = openTasksSorted.count
+        parts.append(open == 1 ? "1 à faire" : "\(open) à faire")
+        if focusLinkedTask != nil { parts.append("1 en cours") }
+        let done = doneTasks.count
+        if done > 0 { parts.append(done == 1 ? "1 terminée" : "\(done) terminées") }
+        return parts.joined(separator: " · ")
     }
 
     private var composerHint: String {
@@ -95,35 +121,47 @@ struct BoardView: View {
         }
     }
 
-    private var columnPicker: some View {
-        Picker("Colonne", selection: $selectedColumn) {
-            ForEach(WorkColumn.allCases, id: \.self) { column in
-                Text(column.frenchTitle).tag(column)
-            }
+    private func sectionLabel(_ title: String, count: String, live: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.nomi(.caption2, weight: .bold))
+                .tracking(1.1)
+                .foregroundStyle(live ? NomiTheme.mousse : NomiTheme.ink3)
+            Spacer()
+            Text(count)
+                .font(.caption2.monospaced())
+                .foregroundStyle(NomiTheme.ink3)
         }
-        .pickerStyle(.segmented)
-        .accessibilityLabel("Colonne du tableau")
+        .padding(.horizontal, 1)
     }
 
-    private var taskList: some View {
+    private var inProgressSection: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(selectedColumn.frenchTitle.uppercased())
-                    .font(.nomi(.caption2, weight: .bold))
-                    .tracking(1.1)
-                    .foregroundStyle(NomiTheme.ink3)
-                Spacer()
-                Text("\(visibleTasks.count)")
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(NomiTheme.ink3)
+            sectionLabel("● EN COURS", count: "focus actif", live: true)
+            if let task = focusLinkedTask {
+                BoardTaskRow(
+                    task: task,
+                    liveFocus: true,
+                    toggle: { toggle(task) },
+                    focus: { state.startFocus(objective: task.title) },
+                    edit: { editingTask = task },
+                    move: { column in state.moveTask(task, to: column) },
+                    split: { state.splitTask(task) },
+                    delete: { state.deleteTask(task) }
+                )
             }
-            .padding(.horizontal, 1)
+        }
+    }
 
+    private var todoSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            sectionLabel("À FAIRE", count: "\(openTasksSorted.count)")
             VStack(spacing: 0) {
-                ForEach(Array(visibleTasks.enumerated()), id: \.element.id) { index, task in
+                ForEach(Array(openTasksSorted.enumerated()), id: \.element.id) { index, task in
                     if index > 0 { Divider().overlay(NomiTheme.line.opacity(0.6)).padding(.leading, 42) }
                     BoardTaskRow(
                         task: task,
+                        liveFocus: false,
                         toggle: { toggle(task) },
                         focus: { state.startFocus(objective: task.title) },
                         edit: { editingTask = task },
@@ -132,12 +170,12 @@ struct BoardView: View {
                         delete: { state.deleteTask(task) }
                     )
                 }
-                if visibleTasks.isEmpty {
+                if openTasksSorted.isEmpty {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Aucune tâche")
+                        Text("Aucune tâche à faire")
                             .font(.nomi(.subheadline, weight: .semibold))
                             .foregroundStyle(NomiTheme.ink)
-                        Text("Les tâches \(selectedColumn.frenchTitle.lowercased()) apparaîtront ici.")
+                        Text(focusLinkedTask != nil ? "La tâche en cours est plus haut." : "Ajoutez une tâche ci-dessus ou depuis l'entrée de commande.")
                             .font(.nomi(.caption))
                             .foregroundStyle(NomiTheme.ink3)
                     }
@@ -147,6 +185,52 @@ struct BoardView: View {
             }
             .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.7))
+        }
+    }
+
+    private var doneSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { doneExpanded.toggle() }
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(NomiTheme.mousse)
+                    Text(doneExpanded ? "Terminées" : doneTasks.count == 1 ? "1 terminée" : "\(doneTasks.count) terminées")
+                        .font(.nomi(.subheadline, weight: .medium))
+                        .foregroundStyle(NomiTheme.ink2)
+                    Spacer()
+                    Image(systemName: doneExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(NomiTheme.ink3)
+                }
+                .padding(.horizontal, 13)
+                .padding(.vertical, 10)
+                .background(NomiTheme.surface2.opacity(0.7), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(doneExpanded ? "Replier les tâches terminées" : "Déplier les tâches terminées")
+
+            if doneExpanded {
+                VStack(spacing: 0) {
+                    ForEach(Array(doneTasks.enumerated()), id: \.element.id) { index, task in
+                        if index > 0 { Divider().overlay(NomiTheme.line.opacity(0.6)).padding(.leading, 42) }
+                        BoardTaskRow(
+                            task: task,
+                            liveFocus: false,
+                            toggle: { toggle(task) },
+                            focus: { state.startFocus(objective: task.title) },
+                            edit: { editingTask = task },
+                            move: { column in state.moveTask(task, to: column) },
+                            split: { state.splitTask(task) },
+                            delete: { state.deleteTask(task) }
+                        )
+                    }
+                }
+                .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.7))
+            }
         }
     }
 
@@ -167,7 +251,9 @@ struct BoardView: View {
 }
 
 private struct BoardTaskRow: View {
+    @EnvironmentObject private var state: AppState
     let task: WorkTask
+    let liveFocus: Bool
     let toggle: () -> Void
     let focus: () -> Void
     let edit: () -> Void
@@ -175,35 +261,61 @@ private struct BoardTaskRow: View {
     let split: () -> Void
     let delete: () -> Void
 
+    private var isDone: Bool { task.column == .done }
+
     var body: some View {
-        HStack(spacing: 9) {
+        HStack(alignment: .top, spacing: 10) {
             Button(action: toggle) {
-                Image(systemName: task.column == .done ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(task.priority >= .high ? NomiTheme.accent : NomiTheme.ink2)
-                    .frame(width: 24, height: 24)
-                    .background((task.priority >= .high ? NomiTheme.accentSoft : NomiTheme.surface2.opacity(0.55)), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 21, weight: .regular))
+                    .foregroundStyle(isDone ? NomiTheme.mousse : liveFocus ? NomiTheme.mousse : NomiTheme.ink3)
+                    .padding(.top, 1)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(task.column == .done ? "Rouvrir \(task.title)" : "Terminer \(task.title)")
+            .accessibilityLabel(isDone ? "Rouvrir \(task.title)" : "Terminer \(task.title)")
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(task.title)
-                    .font(.nomi(.subheadline, weight: .medium))
-                    .foregroundStyle(NomiTheme.ink)
-                    .lineLimit(1)
-                Text(metadata)
-                    .font(.nomi(.caption2))
-                    .foregroundStyle(NomiTheme.ink3)
-                    .lineLimit(1)
+                    .font(.nomi(.subheadline, weight: .semibold))
+                    .foregroundStyle(isDone ? NomiTheme.ink3 : NomiTheme.ink)
+                    .strikethrough(isDone, color: NomiTheme.ink3)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 5) {
+                    if liveFocus, let session = state.focusSession {
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            HStack(spacing: 4) {
+                                Circle().fill(NomiTheme.mousse).frame(width: 5, height: 5)
+                                Text(focusElapsed(session, at: context.date))
+                                    .font(.system(.caption2, design: .monospaced).weight(.bold))
+                            }
+                            .foregroundStyle(NomiTheme.mousse)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2.5)
+                            .background(NomiTheme.mousse.opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        }
+                    }
+                    if let estimate = task.estimateMinutes {
+                        chip("\(estimate) min")
+                    }
+                    if let dueDate = task.dueDate {
+                        dueChip(dueDate)
+                    }
+                    if !isDone && task.priority != .normal {
+                        Text(task.priority >= .high ? "P1" : "P2")
+                            .font(.system(.caption2, design: .monospaced).weight(.bold))
+                            .foregroundStyle(task.priority >= .high ? NomiTheme.accent : NomiTheme.warning)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2.5)
+                            .background((task.priority >= .high ? NomiTheme.accent : NomiTheme.warning).opacity(0.12), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    }
+                }
             }
-            Spacer(minLength: 8)
-            Text(task.priority >= .high ? "P1" : "P2")
-                .font(.caption2.monospaced().weight(task.priority >= .high ? .bold : .regular))
-                .foregroundStyle(task.priority >= .high ? NomiTheme.accent : NomiTheme.ink3)
+            Spacer(minLength: 6)
             Menu {
                 Button("Modifier", systemImage: "pencil", action: edit)
-                Button("Démarrer un focus", systemImage: "timer", action: focus)
+                if !liveFocus {
+                    Button("Démarrer un focus", systemImage: "timer", action: focus)
+                }
                 Button("Diviser en étapes", systemImage: "arrow.branch", action: split)
                 ForEach(WorkColumn.allCases, id: \.self) { column in
                     Button("Déplacer vers \(column.frenchTitle)") { move(column) }
@@ -214,19 +326,41 @@ private struct BoardTaskRow: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(NomiTheme.ink2)
                     .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
             }
             .accessibilityLabel("Actions pour \(task.title)")
         }
         .padding(.horizontal, 10)
+        .padding(.vertical, 10)
         .frame(minHeight: 46)
+        .background(liveFocus ? NomiTheme.mousse.opacity(0.05) : Color.clear)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: edit)
     }
 
-    private var metadata: String {
-        var parts: [String] = []
-        if let estimate = task.estimateMinutes { parts.append("\(estimate) min") }
-        if let dueDate = task.dueDate { parts.append(NomiDateCopy.dueLabel(dueDate)) }
-        if !task.notes.isEmpty { parts.append("notes") }
-        return parts.isEmpty ? task.priority.frenchTitle : parts.joined(separator: " · ")
+    private func chip(_ text: String) -> some View {
+        Text(text)
+            .font(.nomi(.caption2))
+            .foregroundStyle(NomiTheme.ink2)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2.5)
+            .background(NomiTheme.surface2, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+    }
+
+    private func dueChip(_ date: Date) -> some View {
+        let late = date < .now && !Calendar.current.isDateInToday(date) && !isDone
+        return Text(late ? "en retard · \(NomiDateCopy.dueLabel(date))" : NomiDateCopy.dueLabel(date))
+            .font(.nomi(.caption2, weight: .semibold))
+            .foregroundStyle(late ? NomiTheme.accent : NomiTheme.warning)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2.5)
+            .background((late ? NomiTheme.accent : NomiTheme.warning).opacity(0.1), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+    }
+
+    private func focusElapsed(_ session: FocusSession, at date: Date) -> String {
+        let activePause = session.status == .paused ? date.timeIntervalSince(session.pausedAt ?? date) : 0
+        let seconds = max(0, Int(date.timeIntervalSince(session.startedAt) - session.pausedSeconds - activePause))
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
     }
 }
 

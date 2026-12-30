@@ -3,6 +3,7 @@ import SwiftUI
 extension Notification.Name {
     static let nomiCompactTabDidChange = Notification.Name("nomi.compactTabDidChange")
     static let nomiOpenConversation = Notification.Name("nomi.openConversation")
+    static let nomiOpenTranscription = Notification.Name("nomi.openTranscription")
 }
 
 @main
@@ -110,6 +111,16 @@ struct RootView: View {
                     }
                 }
                 .background(NomiAmbientBackground())
+                .overlay(alignment: .bottom) {
+                    TranscriptionCapsule()
+                        .padding(.bottom, 24)
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .nomiOpenTranscription)) { _ in
+                    section = .library
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                        detailPath.append(NomiDetailDestination.transcript)
+                    }
+                }
             } else {
                 RootTabView()
             }
@@ -171,11 +182,12 @@ enum CompactTab: String, CaseIterable, Identifiable {
 struct RootTabView: View {
     @EnvironmentObject private var state: AppState
     @State private var selection: CompactTab = .today
+    @State private var libraryPath = NavigationPath()
 
     var body: some View {
         TabView(selection: $selection) {
             ForEach(CompactTab.allCases) { tab in
-                NavigationStack {
+                NavigationStack(path: tab == .library ? $libraryPath : .constant(NavigationPath())) {
                     tab.view
                         .navigationTitle("")
                         .navigationBarTitleDisplayMode(.inline)
@@ -210,6 +222,97 @@ struct RootTabView: View {
         .onReceive(NotificationCenter.default.publisher(for: .nomiOpenConversation)) { _ in
             selection = .conversation
         }
+        .overlay(alignment: .bottom) {
+            TranscriptionCapsule()
+                .padding(.bottom, usesComposer(selection) ? 168 : 96)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .nomiOpenTranscription)) { _ in
+            selection = .library
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                if libraryPath.isEmpty {
+                    libraryPath.append(NomiDetailDestination.transcript)
+                }
+            }
+        }
+    }
+
+    private func usesComposer(_ tab: CompactTab) -> Bool {
+        tab == .today || tab == .conversation
+    }
+}
+
+// MARK: — Capsule transcription globale
+
+struct TranscriptionCapsule: View {
+    @EnvironmentObject private var state: AppState
+
+    var body: some View {
+        TranscriptionCapsuleInner(model: state.liveTranscriptionModel)
+    }
+}
+
+private struct TranscriptionCapsuleInner: View {
+    @ObservedObject var model: LiveTranscriptionViewModel
+
+    var body: some View {
+        if model.state == .recording || model.state == .paused {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                HStack(spacing: 10) {
+                    Circle()
+                        .fill(model.state == .recording ? Color(red: 0.91, green: 0.36, blue: 0.25) : Color(red: 0.91, green: 0.36, blue: 0.25).opacity(0.45))
+                        .frame(width: 9, height: 9)
+                        .overlay(Circle().stroke(Color(red: 0.91, green: 0.36, blue: 0.25).opacity(model.state == .recording ? 0.3 : 0), lineWidth: 4))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(model.state == .recording ? "Transcription en cours" : "Transcription en pause")
+                            .font(.nomi(.subheadline, weight: .semibold))
+                            .foregroundStyle(Color(red: 0.96, green: 0.95, blue: 0.92))
+                        Text("Toucher pour ouvrir")
+                            .font(.nomi(.caption2))
+                            .foregroundStyle(Color(red: 0.96, green: 0.95, blue: 0.92).opacity(0.62))
+                    }
+                    Spacer(minLength: 8)
+                    Text(formatElapsed(model.elapsed, at: context.date))
+                        .font(.system(.subheadline, design: .monospaced))
+                        .foregroundStyle(Color(red: 0.96, green: 0.95, blue: 0.92))
+                    Button {
+                        if model.state == .recording {
+                            model.pause()
+                        } else {
+                            Task { await model.resume() }
+                        }
+                    } label: {
+                        Image(systemName: model.state == .recording ? "pause.fill" : "play.fill")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Color(red: 0.96, green: 0.95, blue: 0.92))
+                            .frame(width: 30, height: 30)
+                            .background(Color.white.opacity(0.14), in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(model.state == .recording ? "Mettre la transcription en pause" : "Reprendre la transcription")
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(Color(red: 0.14, green: 0.13, blue: 0.12).opacity(0.92), in: Capsule(style: .continuous))
+                .shadow(color: .black.opacity(0.3), radius: 11, y: 4)
+                .padding(.horizontal, 14)
+                .contentShape(Capsule())
+                .onTapGesture {
+                    NotificationCenter.default.post(name: .nomiOpenTranscription, object: nil)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Transcription en cours, \(formatElapsed(model.elapsed, at: context.date))")
+                .accessibilityHint("Double-toucher pour ouvrir la transcription")
+            }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    private func formatElapsed(_ value: TimeInterval, at date: Date) -> String {
+        let total = Int(value)
+        if total < 3600 { return String(format: "%02d:%02d", total / 60, total % 60) }
+        return String(format: "%d:%02d:%02d", total / 3600, total % 3600 / 60, total % 60)
     }
 }
 
