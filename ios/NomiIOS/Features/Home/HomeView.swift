@@ -66,9 +66,9 @@ struct HomeView: View {
 
     private var summaryLine: String {
         switch state.openTasks.count {
-        case 0: return "Aucune intention ouverte — la journée est à vous."
-        case 1: return "1 intention ouverte."
-        default: return "\(state.openTasks.count) intentions ouvertes."
+        case 0: return "Aucune tâche ouverte — la journée est à vous."
+        case 1: return "1 tâche ouverte."
+        default: return "\(state.openTasks.count) tâches ouvertes."
         }
     }
 
@@ -192,7 +192,7 @@ struct HomeView: View {
                     .font(.nomi(.title3, weight: .bold))
                     .foregroundStyle(ClairiereTheme.ink)
                     .padding(.top, 10)
-                Text("Utilisez la commande ou le tableau pour créer une intention concrète.")
+                Text("Demandez à Nomi ou ajoutez une tâche depuis le tableau pour commencer.")
                     .font(.nomi(.subheadline))
                     .foregroundStyle(ClairiereTheme.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -212,7 +212,7 @@ struct HomeView: View {
 
     private var statsRow: some View {
         HStack(spacing: 10) {
-            statTile(value: "\(todayFinishedSessions.count)", label: "focus terminés")
+            statTile(value: "\(todayFinishedSessions.count)", label: todayFinishedSessions.count == 1 ? "focus terminé" : "focus terminés")
             statTile(value: focusMinutesToday >= 60 ? "\(focusMinutesToday / 60) h \(focusMinutesToday % 60 > 0 ? "\(focusMinutesToday % 60)" : "")" : "\(focusMinutesToday) min", label: "concentré")
             statTile(value: "\(state.openTasks.count)", label: "à faire", hot: state.openTasks.count > 5)
         }

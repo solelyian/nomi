@@ -63,7 +63,7 @@ struct NomiCommandPalette: View {
                 commandRow(
                     icon: "checklist",
                     title: "Créer une tâche",
-                    detail: trimmedQuery.isEmpty ? "Écrire l’intention dans le champ" : "« \(trimmedQuery) » sera interprétée localement",
+                    detail: trimmedQuery.isEmpty ? "Écrire votre demande dans le champ" : "« \(trimmedQuery) » sera traitée localement",
                     key: "T",
                     enabled: !trimmedQuery.isEmpty,
                     selected: false,

@@ -23,7 +23,7 @@ enum GemmaAvailabilityError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .modelNotInstalled:
-            "Gemma 4 n'est pas encore installé sur cet appareil. Ouvrez Réglages › Gemma 4 local pour télécharger le modèle (2,6 Go recommandé). Le téléchargement utilise le réseau une fois ; les conversations sont ensuite traitées localement."
+            "Je ne peux pas encore répondre à ce genre de demande : le modèle local Gemma 4 n'est pas installé. Ouvrez Réglages › Gemma 4 local pour le télécharger une fois (2,6 Go, de préférence en Wi-Fi) — tout est ensuite traité sur votre iPhone."
         }
     }
 }
@@ -311,7 +311,7 @@ final class AppState: ObservableObject {
         // Expression directe (`80*15/100` ou `… =`) : réponse entièrement mécanique,
         // recoupée noyau/vérificateur — jamais de passage par le modèle.
         if let direct = CalcPipeline.verifyUserExpression(trimmed), direct.verified {
-            let answer = "\(direct.expression) = \(direct.display)\n\nCalcul exact vérifié localement par deux moteurs indépendants, sans IA générative."
+            let answer = "\(direct.expression) = \(direct.display)\n\nCalcul exact, vérifié deux fois sur cet appareil — sans IA."
             let verification = CalculationVerification(
                 expression: direct.expression,
                 expected: nil,
@@ -364,9 +364,6 @@ final class AppState: ObservableObject {
                         if !missing, !composed.isEmpty {
                             let slotsList = schemaPlan.slots.sorted(by: { $0.key < $1.key })
                                 .map { "\($0.key) = \($0.value.displayFrench())" }.joined(separator: ", ")
-                            let outputs = outcome.values.sorted(by: { $0.key < $1.key })
-                                .map { "\($0.key) = \($0.value.displayFrench())" }.joined(separator: ", ")
-                            let audit = "\n\nSchéma « \(schemaPlan.schema) » — slots : \(slotsList)\nRésultats : \(outputs)"
                             let certificate = CalcPipeline.certifySchema(outcome, slots: schemaPlan.slots)
                             let verification = CalculationVerification(
                                 expression: "\(schemaPlan.schema)(\(slotsList))",
@@ -374,7 +371,7 @@ final class AppState: ObservableObject {
                                 message: "schéma du catalogue — invariants et vérification inverse exacts",
                                 certificate: certificate.jsonString())
                             self.updateAssistantMessage(
-                                composed + audit + "\n\nCalcul exact vérifié par le schéma « \(schemaPlan.schema) » du catalogue fermé : invariants de domaine et vérification inverse — le texte est de Gemma, les nombres non.",
+                                composed + "\n\nLes nombres sont calculés et vérifiés sur cet appareil — le détail est dans la preuve ci-dessous ; seul le texte est de Gemma.",
                                 id: assistantID, threadID: threadID)
                             self.setVerification(verification, id: assistantID, threadID: threadID)
                             answered = true
@@ -400,8 +397,6 @@ final class AppState: ObservableObject {
                             let results = CalcPipeline.run(plan.steps, known: questionNumbers)
                             if !results.isEmpty, results.allSatisfy(\.verified),
                                let composed = CalcPipeline.compose(plan.answer, results: results) {
-                                let posed = CalcPipeline.posed(results)
-                                let audit = posed.isEmpty ? "" : "\n\n" + posed.joined(separator: "\n")
                                 let certificate = CalcPipeline.certify(results, grounded: true)
                                 let verification = CalculationVerification(
                                     expression: results.map(\.expression).joined(separator: "; "),
@@ -409,7 +404,7 @@ final class AppState: ObservableObject {
                                     message: "calcul exact hors catalogue — interprété, à contrôler",
                                     certificate: certificate.jsonString())
                                 self.updateAssistantMessage(
-                                    composed + audit + "\n\nChiffres exacts, calculés et recoupés localement — mais ce calcul ne correspond à aucun schéma vérifié du catalogue : interprété, à contrôler.",
+                                    composed + "\n\nLes nombres sont exacts et recoupés sur cet appareil, mais ce calcul ne correspond à aucun cas vérifié — à contrôler avant de vous y fier.",
                                     id: assistantID, threadID: threadID)
                                 self.setVerification(verification, id: assistantID, threadID: threadID)
                                 answered = true

@@ -50,7 +50,7 @@ struct BoardView: View {
     }
 
     private var openCountLabel: String {
-        state.openTasks.count == 1 ? "1 intention ouverte · organisée par statut" : "\(state.openTasks.count) intentions ouvertes · organisées par statut"
+        state.openTasks.count == 1 ? "1 tâche ouverte · organisée par statut" : "\(state.openTasks.count) tâches ouvertes · organisées par statut"
     }
 
     private var composerHint: String {
@@ -71,7 +71,7 @@ struct BoardView: View {
                 Image(systemName: "plus")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(NomiTheme.ink3)
-                TextField("Nouvelle intention…", text: $phrase)
+                TextField("Nouvelle tâche…", text: $phrase)
                     .textFieldStyle(.plain)
                     .font(.nomi(.subheadline))
                     .foregroundStyle(NomiTheme.ink)

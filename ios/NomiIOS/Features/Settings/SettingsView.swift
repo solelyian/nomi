@@ -10,7 +10,6 @@ struct SettingsView: View {
                 gemmaRow
                 privacyPanel
                 accessibilityPanel
-                integrationsPanel
                 functionalStatePanel
             }
             .padding(.horizontal, 18)
@@ -28,7 +27,7 @@ struct SettingsView: View {
                 .font(.nomi(.largeTitle, weight: .bold))
                 .tracking(-0.7)
                 .foregroundStyle(NomiTheme.ink)
-            Text("Modèle local, confidentialité et intégrations")
+            Text("Modèle local et confidentialité")
                 .font(.nomi(.caption))
                 .foregroundStyle(NomiTheme.ink2)
         }
@@ -101,24 +100,12 @@ struct SettingsView: View {
         }
     }
 
-    private var integrationsPanel: some View {
-        panel(title: "INTÉGRATIONS PRÉVUES") {
-            integrationRow("01", "Notifications locales", "routines et rappels de focus")
-            Divider().overlay(NomiTheme.line.opacity(0.6))
-            integrationRow("02", "Document Picker", "documents liés et pièces jointes")
-            Divider().overlay(NomiTheme.line.opacity(0.6))
-            integrationRow("03", "App Intents", "tâche, focus et transcription depuis Raccourcis")
-            Divider().overlay(NomiTheme.line.opacity(0.6))
-            integrationRow("04", "Widgets et Spotlight", "révision du jour et recherche locale")
-        }
-    }
-
     private var functionalStatePanel: some View {
-        panel(title: "ÉTAT FONCTIONNEL") {
-            stateLine(true, "Tâches, Focus, calculs et persistance locale réels")
-            stateLine(true, "Transcription Apple Speech semi-réelle sur appareil")
-            stateLine(true, "Gemma 4 local réel après installation")
-            stateLine(false, "Notifications, iCloud, Documents et partage non implémentés")
+        panel(title: "CE QUE NOMI FAIT AUJOURD'HUI") {
+            stateLine(true, "Tâches, focus et calculs fonctionnent entièrement sur cet appareil")
+            stateLine(true, "La transcription utilise la reconnaissance vocale d'Apple, sans envoyer l'audio")
+            stateLine(true, "Gemma 4 répond localement une fois téléchargé")
+            stateLine(false, "Notifications, iCloud et partage de documents pas encore disponibles")
         }
     }
 
@@ -146,24 +133,6 @@ struct SettingsView: View {
                 .font(.nomi(.caption))
                 .foregroundStyle(NomiTheme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func integrationRow(_ rank: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 9) {
-            Text(rank)
-                .font(.caption2.monospaced().weight(.bold))
-                .foregroundStyle(NomiTheme.ink3)
-                .frame(width: 24, alignment: .leading)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.nomi(.subheadline, weight: .medium))
-                    .foregroundStyle(NomiTheme.ink)
-                Text(detail)
-                    .font(.nomi(.caption))
-                    .foregroundStyle(NomiTheme.ink2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 

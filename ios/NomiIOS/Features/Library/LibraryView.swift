@@ -51,7 +51,7 @@ struct LibraryView: View {
                 Text("Créer une fiche")
                     .font(.nomi(.subheadline, weight: .medium))
                     .foregroundStyle(NomiTheme.ink)
-                Text("Collez une source ; Gemma local si installé")
+                Text("Collez un texte de cours pour en faire une fiche")
                     .font(.nomi(.caption2))
                     .foregroundStyle(NomiTheme.ink3)
                     .lineLimit(1)
@@ -94,7 +94,7 @@ struct LibraryView: View {
                     }
                 }
                 if state.revisionSheets.isEmpty {
-                    Text("Aucune fiche. La première peut être créée depuis une transcription ou un texte source.")
+                    Text("Aucune fiche pour l'instant. Collez un texte de cours ou partez d'une transcription pour créer la première.")
                         .font(.nomi(.caption))
                         .foregroundStyle(NomiTheme.ink3)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -134,11 +134,11 @@ struct LibraryView: View {
 
     private var honestyPanel: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("ÉTAT DE GÉNÉRATION")
+            Text("GÉNÉRATION DES FICHES")
                 .font(.nomi(.caption2, weight: .bold))
                 .tracking(1.1)
                 .foregroundStyle(NomiTheme.ink3)
-            Label(state.gemmaManager.state(for: state.gemmaManager.selectedModel) == .downloaded ? "Gemma 4 local actif pour les nouvelles fiches" : "Repli extractif hors ligne tant que Gemma n’est pas installé", systemImage: state.gemmaManager.state(for: state.gemmaManager.selectedModel) == .downloaded ? "checkmark.circle" : "info.circle")
+            Label(state.gemmaManager.state(for: state.gemmaManager.selectedModel) == .downloaded ? "Gemma 4 actif — fiches générées sur cet appareil" : "Sans Gemma 4, fiches simplifiées extraites du texte — toujours hors ligne", systemImage: state.gemmaManager.state(for: state.gemmaManager.selectedModel) == .downloaded ? "checkmark.circle" : "info.circle")
                 .font(.nomi(.caption))
                 .foregroundStyle(state.gemmaManager.state(for: state.gemmaManager.selectedModel) == .downloaded ? NomiTheme.success : NomiTheme.ink2)
             Label("Flashcards et quiz consultables hors ligne", systemImage: "checkmark.circle")
@@ -181,7 +181,7 @@ private struct NewRevisionSourceView: View {
                         Label("Préparer la fiche", systemImage: "sparkles")
                     }
                     .disabled(!canContinue)
-                    Text("Collez au moins 80 caractères. La génération utilise Gemma 4 localement quand le modèle est installé.")
+                    Text("Collez au moins 80 caractères. Avec Gemma 4 installé, la fiche est générée sur cet appareil ; sinon une version simple est extraite du texte.")
                         .font(.nomi(.caption))
                         .foregroundStyle(.secondary)
                 }
