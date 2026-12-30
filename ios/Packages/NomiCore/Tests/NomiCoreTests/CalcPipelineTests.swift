@@ -326,5 +326,29 @@ final class SchemaFrictionTests: XCTestCase {
             return XCTFail("rejet attendu pour dimensions incompatibles, obtenu \(outcome)")
         }
     }
+
+    // MARK: — Filtre d'affirmations de vérification (couche 2)
+
+    func testFabricatedVerificationClaimDetected() {
+        // le mensonge observé en production : « Vérification effectuée. »
+        XCTAssertTrue(CalcPipeline.containsVerificationClaim("Oui, je peux vérifier le calcul. Vérification effectuée."))
+    }
+
+    func testResultCorrectnessClaimDetected() {
+        XCTAssertTrue(CalcPipeline.containsVerificationClaim("Le résultat est correct."))
+        XCTAssertTrue(CalcPipeline.containsVerificationClaim("J'ai vérifié, le calcul est exact."))
+    }
+
+    func testHonestInabilityPasses() {
+        // les formes négatives honnêtes ne sont pas des prétentions
+        XCTAssertFalse(CalcPipeline.containsVerificationClaim("Je ne peux pas vérifier cela moi-même."))
+        XCTAssertFalse(CalcPipeline.containsVerificationClaim("Je ne peux pas le vérifier, désolé."))
+    }
+
+    func testNormalConversationPasses() {
+        XCTAssertFalse(CalcPipeline.containsVerificationClaim("Voici trois idées pour organiser ta journée de révision."))
+        XCTAssertFalse(CalcPipeline.containsVerificationClaim("La variance mesure la dispersion autour de la moyenne."))
+    }
 }
+
 

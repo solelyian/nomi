@@ -533,6 +533,42 @@ public enum CalcPipeline {
         }
     }
 
+    // MARK: Filtre d'affirmations de vérification (couche 2)
+
+    /// Motifs figés de prétention de vérification ou d'exactitude en langage naturel.
+    /// Un texte généré qui les contient sans certificat réel prétend à une preuve
+    /// qui n'existe pas : la réponse est refusée, jamais affichée. Liste bornée et
+    /// extensible — ce n'est pas de la compréhension, c'est une liste noire testable.
+    private static let verificationClaimPatterns: [String] = [
+        "vérification effectuée",
+        "calcul vérifié",
+        "j'ai vérifié",
+        "j’ai vérifié",
+        "je peux vérifier",
+        "le calcul est correct",
+        "le calcul est exact",
+        "le calcul est juste",
+        "le résultat est correct",
+        "le résultat est exact",
+        "le résultat est vérifié",
+        "résultat vérifié",
+        "je confirme le calcul",
+        "je confirme le résultat",
+        "verification complete",
+        "the calculation is correct",
+        "the result is correct",
+        "double-checked",
+        "i have verified",
+    ]
+
+    /// Détecte une prétention de vérification/exactitude dans un texte généré.
+    /// Les formes négatives honnêtes (« je ne peux pas vérifier ») ne correspondent
+    /// pas aux motifs affirmatifs — elles passent.
+    public static func containsVerificationClaim(_ text: String) -> Bool {
+        let lowered = text.lowercased()
+        return verificationClaimPatterns.contains { lowered.contains($0) }
+    }
+
     // MARK: Calcul posé (audit utilisateur)
 
     /// Le calcul posé, affichable sous la réponse : une ligne par étape vérifiée.
