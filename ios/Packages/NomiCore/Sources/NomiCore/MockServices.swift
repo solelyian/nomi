@@ -97,8 +97,10 @@ public struct MockLiveTranscriptionService: LiveTranscriptionService, AIServiceS
                 var cursor: TimeInterval = 0
                 for line in lines {
                     if Task.isCancelled { break }
-                    try? await Task.sleep(nanoseconds: 1_400_000_000)
                     let duration = TimeInterval(max(3, line.count / 18))
+                    // Le défilement suit les horodatages affichés — la démonstration
+                    // dure réellement ce qu'elle prétend durer.
+                    try? await Task.sleep(nanoseconds: UInt64((duration + 0.7) * 1_000_000_000))
                     continuation.yield(TranscriptSegment(start: cursor, end: cursor + duration, speaker: "Enseignant", text: line))
                     cursor += duration + 0.7
                 }

@@ -509,6 +509,14 @@ public enum CalcPipeline {
               expression.contains(where: { $0 >= "0" && $0 <= "9" }),
               expression.contains(where: { "+-*/^%()".contains($0) }),
               !expression.contains(where: { $0.isLetter }) else { return .notAnExpression }
+        // Addition ou soustraction d'un pourcentage nu : dimensionnellement exact
+        // (« 80+15% » = 80,15) mais presque toujours l'inverse de l'intention
+        // (« 80 augmenté de 15 % » = 92). Ambiguïté refusée honnêtement — jamais
+        // de lecture littérale présentée comme la réponse attendue.
+        let nsRange = NSRange(expression.startIndex..., in: expression)
+        if Self.percentAdditionPattern.firstMatch(in: expression, range: nsRange) != nil {
+            return .rejected(expression: expression, reason: "l'addition d'un pourcentage nu est ambiguë — « 80+15% » peut valoir 80,15 (lecture littérale) ou 92 (augmentation de 15 %). Écrivez le calcul voulu : « 80*1.15 » ou « 80+0.15 »")
+        }
         let kernel = CalcKernel()
         let verifier = CalcVerifierEngine()
         do {
@@ -539,6 +547,11 @@ public enum CalcPipeline {
     /// Un texte généré qui les contient sans certificat réel prétend à une preuve
     /// qui n'existe pas : la réponse est refusée, jamais affichée. Liste bornée et
     /// extensible — ce n'est pas de la compréhension, c'est une liste noire testable.
+    /// Opérande pourcentage nu directement ajouté ou retranché à un nombre qui
+    /// n'en est pas un — dans un sens comme dans l'autre.
+    private static let percentAdditionPattern = try! NSRegularExpression(
+        pattern: #"(?<![%\d.,])\d+(?:[.,]\d+)?\s*[+\u2212-]\s*\d+(?:[.,]\d+)?\s*%(?![\d.,%])|(?<![%\d.,])\d+(?:[.,]\d+)?\s*%\s*[+\u2212-]\s*\d+(?:[.,]\d+)?(?![\d.,%])"#)
+
     private static let verificationClaimPatterns: [String] = [
         "vérification effectuée",
         "calcul vérifié",

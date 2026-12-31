@@ -42,6 +42,32 @@ public sealed partial class MainWindow
             threads.Add(thread, asked);
             nomiDocuments.Clear();
         }
+        // Voie expression directe (doctrine iOS, PRs #73/#74) : ce qui ressemble à
+        // un calcul ne passe jamais par le modèle — calcul exact vérifié deux fois,
+        // ou refus honnêtement motivé. Aucun modèle n'est même préparé.
+        if (asked is not null)
+        {
+            var direct = DirectExpression.Evaluate(question);
+            if (direct.Kind != DirectExpression.Outcome.NotAnExpression)
+            {
+                var directEntry = new ChatEntry
+                {
+                    Role = "nomi",
+                    Time = Now,
+                    Level = "direct",
+                    Reason = direct.Kind == DirectExpression.Outcome.Verified ? "expression vérifiée" : "expression invalide",
+                    Documents = asked.Documents,
+                    Text = direct.Kind == DirectExpression.Outcome.Verified
+                        ? $"{direct.Expression} = {direct.Display}\n\nCalcul exact, vérifié deux fois sur cet appareil — sans IA."
+                        : $"Calcul impossible — {direct.Reason}.\n\nAucune réponse n'a été générée par l'IA : ce qui ressemble à un calcul ne passe jamais par le modèle.",
+                };
+                thread.Items.Add(directEntry);
+                threads.Save();
+                BuildNomi();
+                AnnounceNomi(directEntry.Text);
+                return;
+            }
+        }
         var route = Router.Decide(question, asked.Documents.Length, nomiLevel);
         var entry = new ChatEntry { Role = "nomi", Time = Now, Level = route.Level, Reason = route.Reason, Steps = route.Steps, Documents = asked.Documents, Model = inference.Model };
         using var controller = new CancellationTokenSource();

@@ -10,6 +10,15 @@ public static class AuthEndpoints
     // Vérification factice quand le compte n'existe pas : même durée de réponse.
     private static readonly Lazy<string> DummyHash = new(() => PasswordHasher.Hash(Guid.NewGuid().ToString()));
 
+    /// Verrouillage par compte après dix échecs consécutifs (quinze minutes) —
+    /// complément du rate limiting par IP, qui ne voit pas un attaquant distribué
+    /// ciblant un seul compte. Process-local : redémarrer le serveur l'oublie,
+    /// ce qui ne peut que retarder un attaquant, jamais verrouiller un utilisateur
+    /// au-delà de la fenêtre.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Failures, DateTimeOffset LockedUntil)> LoginFailures = new();
+    private const int MaxLoginFailures = 10;
+    private static readonly TimeSpan LoginLockout = TimeSpan.FromMinutes(15);
+
     public static void MapAuth(this RouteGroupBuilder v1)
     {
         var auth = v1.MapGroup("/auth").RequireRateLimiting("auth").WithTags("Auth");
@@ -74,9 +83,21 @@ public static class AuthEndpoints
     private static async Task<IResult> Login(LoginRequest request, HttpContext context, NomiDbContext db, TokenService tokens, TimeProvider clock)
     {
         var email = Input.Email(request.Email);
+        var now = clock.GetUtcNow();
+        if (LoginFailures.TryGetValue(email, out var state) && state.LockedUntil > now)
+            return Problems.Error(StatusCodes.Status429TooManyRequests, "login_locked", "Trop de tentatives sur ce compte — réessayez dans quelques minutes ou réinitialisez le mot de passe.");
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
         var valid = PasswordHasher.Verify(request.Password ?? "", user?.PasswordHash ?? DummyHash.Value);
-        if (user is null || !valid || user.DisabledAt is not null) return Problems.Unauthorized("invalid_credentials");
+        if (user is null || !valid || user.DisabledAt is not null)
+        {
+            if (user is not null)
+            {
+                var failures = (LoginFailures.TryGetValue(email, out var previous) ? previous.Failures : 0) + 1;
+                LoginFailures[email] = (failures, failures >= MaxLoginFailures ? now + LoginLockout : DateTimeOffset.MinValue);
+            }
+            return Problems.Unauthorized("invalid_credentials");
+        }
+        LoginFailures.TryRemove(email, out _);
         var pair = await tokens.IssueAsync(user, Input.Device(context), expectedPasswordHash: user.PasswordHash);
         if (pair is null) return Problems.Unauthorized("invalid_credentials");
         return Results.Ok(Response(pair, user, clock.GetUtcNow()));

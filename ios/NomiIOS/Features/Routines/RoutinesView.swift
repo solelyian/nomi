@@ -156,9 +156,11 @@ struct RoutinesView: View {
             Menu {
                 Button("Modifier", systemImage: "pencil") { editingRoutine = routine }
                 Button("Exécuter", systemImage: "play") { state.runRoutine(routine) }
-                Button(routine.documentTitle == nil ? "Lier un document" : "Retirer le document", systemImage: "doc") {
-                    if let index = state.routines.firstIndex(where: { $0.id == routine.id }) {
-                        state.routines[index].documentTitle = routine.documentTitle == nil ? "Document de démonstration" : nil
+                if routine.documentTitle != nil {
+                    Button("Retirer le document", systemImage: "doc") {
+                        if let index = state.routines.firstIndex(where: { $0.id == routine.id }) {
+                            state.routines[index].documentTitle = nil
+                        }
                     }
                 }
                 Button("Supprimer", systemImage: "trash", role: .destructive) {

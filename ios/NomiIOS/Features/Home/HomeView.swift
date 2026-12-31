@@ -15,6 +15,9 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
+                if state.stateCorrupted {
+                    corruptionNotice.padding(.top, 14)
+                }
                 heroCard.padding(.top, 20)
                 if let ready = state.readyRoutine {
                     readyRoutineCard(ready).padding(.top, 14)
@@ -460,6 +463,27 @@ struct HomeView: View {
         .padding(.bottom, 6)
         .animation(.spring(response: 0.3, dampingFraction: 0.85), value: state.commandConfirmation)
         .accessibilityHint("Crée une tâche, lance un focus ou pose une question à Nomi")
+    }
+
+    private var corruptionNotice: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(NomiTheme.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Vos données n'ont pas pu être relues")
+                    .font(.nomi(.caption, weight: .semibold))
+                    .foregroundStyle(NomiTheme.ink)
+                Text("Le fichier d'état était illisible. Il a été conservé tel quel — l'application repart vide plutôt que de prétendre que tout va bien. Contactez le support si cela se reproduit.")
+                    .font(.nomi(.caption2))
+                    .foregroundStyle(NomiTheme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NomiTheme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(NomiTheme.accent.opacity(0.35), lineWidth: 0.8))
     }
 
     private func duration(_ session: FocusSession, at date: Date) -> String {

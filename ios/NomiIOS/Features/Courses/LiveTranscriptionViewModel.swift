@@ -14,7 +14,7 @@ final class LiveTranscriptionViewModel: ObservableObject {
         case idle, recording, paused, error(String)
     }
 
-    @Published var mode: Mode = .demo
+    @Published var mode: Mode = .real
     @Published var state: State = .idle
     @Published var segments: [TranscriptSegment] = []
     @Published var elapsed: TimeInterval = 0
@@ -29,6 +29,12 @@ final class LiveTranscriptionViewModel: ObservableObject {
     private var realTranscriber = AppleSpeechTranscriber()
     private var interruptionObserver: NSObjectProtocol?
     private var activeMode: Mode?
+    private var elapsedOffset: TimeInterval = 0
+    private var demoSegmentsSeen = 0
+    private var savedCurrentSession = false
+    /// Rappel de persistance branché par AppState — la transcription est
+    /// conservée dans la bibliothèque dès qu'elle se termine ou s'arrête.
+    var onTranscriptComplete: ((CourseTranscript) -> Void)?
 
     init(demoService: any LiveTranscriptionService, languageProvider: @escaping () -> String = { "fr-FR" }) {
         self.demoService = demoService
@@ -46,19 +52,34 @@ final class LiveTranscriptionViewModel: ObservableObject {
         }
         segments = []
         elapsed = 0
+        elapsedOffset = 0
+        demoSegmentsSeen = 0
+        savedCurrentSession = false
         interruptionMessage = nil
         state = .recording
         startedAt = .now
         observeInterruptions()
         startClock()
+        beginCapture()
+    }
+
+    /// Lance la capture sans toucher aux segments accumulés — partagé par le
+    /// démarrage initial et la reprise après pause.
+    private func beginCapture() {
         streamTask?.cancel()
         activeMode = mode
         if mode == .demo {
             streamTask = Task { [weak self] in
                 guard let self else { return }
+                var seen = 0
                 for await segment in self.demoService.transcribeDemoCourse() {
                     if Task.isCancelled { break }
+                    seen += 1
+                    // Reprise : le script démo recommence au début — les segments
+                    // déjà captés ne sont pas dupliqués.
+                    if seen <= self.demoSegmentsSeen { continue }
                     self.segments.append(segment)
+                    self.demoSegmentsSeen = seen
                 }
                 if !Task.isCancelled { self.finishStream() }
             }
@@ -67,9 +88,12 @@ final class LiveTranscriptionViewModel: ObservableObject {
                 guard let self else { return }
                 do {
                     let stream = try await self.realTranscriber.start(localeIdentifier: self.languageProvider())
+                    // Reprise : la session de reconnaissance redémarre à zéro —
+                    // l'horodatage est décalé pour rester continu avec l'existant.
+                    let offset = self.elapsedOffset
                     for await box in stream {
                         if Task.isCancelled { break }
-                        self.upsert(TranscriptSegment(start: box.start, end: box.end, speaker: "Locuteur", text: box.text, isFinal: box.isFinal))
+                        self.upsert(TranscriptSegment(start: box.start + offset, end: box.end + offset, speaker: "Locuteur", text: box.text, isFinal: box.isFinal))
                     }
                     if !Task.isCancelled { self.finishStream() }
                 } catch {
@@ -93,9 +117,14 @@ final class LiveTranscriptionViewModel: ObservableObject {
 
     func resume() async {
         guard state == .paused else { return }
-        // Dans ce prototype, la reprise relance proprement la session.
-        // Une version production doit conserver le fichier audio et reprendre avec un nouvel horodatage.
-        await start()
+        // La reprise conserve tout l'existant : segments, horloge (décalée du
+        // temps écoulé avant la pause) et consentement — seule la capture repart.
+        elapsedOffset = elapsed
+        state = .recording
+        startedAt = .now
+        interruptionMessage = nil
+        startClock()
+        beginCapture()
     }
 
     func stop() {
@@ -108,14 +137,24 @@ final class LiveTranscriptionViewModel: ObservableObject {
             NotificationCenter.default.removeObserver(observer)
             interruptionObserver = nil
         }
+        persistTranscriptIfNeeded()
         state = .idle
         activeMode = nil
         consentAcknowledged = false
     }
 
+    private func persistTranscriptIfNeeded() {
+        guard !segments.isEmpty, !savedCurrentSession else { return }
+        savedCurrentSession = true
+        var final = transcript
+        final.isDemo = activeMode == .demo
+        onTranscriptComplete?(final)
+    }
+
     private func finishStream() {
         clockTask?.cancel()
         if state == .recording {
+            persistTranscriptIfNeeded()
             state = .idle
             activeMode = nil
         }
@@ -135,7 +174,7 @@ final class LiveTranscriptionViewModel: ObservableObject {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 guard let self, let startedAt = self.startedAt else { return }
-                self.elapsed = Date().timeIntervalSince(startedAt)
+                self.elapsed = self.elapsedOffset + Date().timeIntervalSince(startedAt)
             }
         }
     }

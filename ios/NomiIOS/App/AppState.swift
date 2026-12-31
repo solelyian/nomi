@@ -15,6 +15,7 @@ private struct ProductivitySnapshot: Codable {
     var preferredFormat: RevisionFormat
     var allowRemoteAI: Bool
     var transcriptionLanguage: String
+    var transcripts: [CourseTranscript]?
 }
 
 enum GemmaAvailabilityError: LocalizedError {
@@ -31,6 +32,10 @@ enum GemmaAvailabilityError: LocalizedError {
 @MainActor
 final class AppState: ObservableObject {
     @Published var revisionSheets: [RevisionSheet] { didSet { persist() } }
+    @Published var transcripts: [CourseTranscript] { didSet { persist() } }
+    /// Vrai quand le fichier d'état existait mais n'a pas pu être relu — surface
+    /// honnête au lieu d'une perte silencieuse.
+    @Published var stateCorrupted = false
     @Published var preferredDetailLevel: RevisionDetailLevel = .standard { didSet { persist() } }
     @Published var preferredFormat: RevisionFormat = .sheet { didSet { persist() } }
     @Published var allowRemoteAI = false { didSet { persist() } }
@@ -47,6 +52,9 @@ final class AppState: ObservableObject {
     @Published var dayStartHour = 8
     @Published var dayEndHour = 18
     @Published var isGeneratingReply = false
+    /// Tâche de génération en cours — annulée au nouveau fil ou à l'envoi
+    /// suivant pour ne jamais laisser une réponse orpheline se matérialiser.
+    private var generationTask: Task<Void, Never>?
 
     let revisionService: any RevisionService
     let demoTranscriptionService: any LiveTranscriptionService
@@ -70,21 +78,11 @@ final class AppState: ObservableObject {
         let stored = Self.loadSnapshot()
         self.revisionSheets = stored?.revisionSheets ?? []
 
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
-        self.tasks = stored?.tasks ?? [
-            WorkTask(title: "Préparer le point produit", priority: .high, dueDate: today, estimateMinutes: 45),
-            WorkTask(title: "Répondre aux messages importants", priority: .normal, estimateMinutes: 25),
-            WorkTask(title: "Relire la fiche de révision", priority: .normal, estimateMinutes: 20)
-        ]
-        self.agenda = stored?.agenda ?? [
-            AgendaEvent(title: "Cours de probabilités", start: today.addingTimeInterval(10 * 3600), end: today.addingTimeInterval(11.5 * 3600), location: "Amphi B"),
-            AgendaEvent(title: "Révision espacée", start: today.addingTimeInterval(17 * 3600), end: today.addingTimeInterval(17.5 * 3600))
-        ]
-        self.routines = stored?.routines ?? [
-            NomiRoutine(name: "Revue du matin", action: "Créer la liste des priorités du jour", hour: 8, minute: 30),
-            NomiRoutine(name: "Rappel de révision", action: "Rouvrir la dernière fiche et proposer un quiz", hour: 17, minute: 30)
-        ]
+        // Premier lancement : états vides honnêtes — jamais de fausses tâches,
+        // faux événements ou fausses routines présentés comme les siens.
+        self.tasks = stored?.tasks ?? []
+        self.agenda = stored?.agenda ?? []
+        self.routines = stored?.routines ?? []
         let thread = ChatThread(title: "Nouvelle conversation", messages: [
             ChatMessage(role: .assistant, text: "Bonjour, je peux planifier, vérifier, apprendre et résumer. Installez Gemma 4 local dans Réglages pour activer la génération IA sur appareil ; aucun contenu ne quitte alors votre iPhone.")
         ])
@@ -100,6 +98,12 @@ final class AppState: ObservableObject {
         self.preferredFormat = stored?.preferredFormat ?? .sheet
         self.allowRemoteAI = stored?.allowRemoteAI ?? false
         self.transcriptionLanguage = stored?.transcriptionLanguage ?? "fr-FR"
+        self.transcripts = stored?.transcripts ?? []
+        self.stateCorrupted = Self.stateFileExistsButUnreadable
+        enforceFocusCap()
+        self.liveTranscriptionModel.onTranscriptComplete = { [weak self] transcript in
+            self?.transcripts.insert(transcript, at: 0)
+        }
         self.liveTranscriptionModel.languageProvider = { [weak self] in
             self?.transcriptionLanguage ?? "fr-FR"
         }
@@ -114,9 +118,22 @@ final class AppState: ObservableObject {
         URL.applicationSupportDirectory.appendingPathComponent("Nomi/productivity-state.json")
     }
 
+    /// Vrai quand le fichier existe mais ne se décode pas — la corruption est
+    /// surfacée (`stateCorrupted`) au lieu de passer pour un premier lancement.
+    private static var stateFileExistsButUnreadable = false
+
     private static func loadSnapshot() -> ProductivitySnapshot? {
         guard let data = try? Data(contentsOf: snapshotURL) else { return nil }
-        return try? JSONDecoder().decode(ProductivitySnapshot.self, from: data)
+        if let decoded = try? JSONDecoder().decode(ProductivitySnapshot.self, from: data) {
+            return decoded
+        }
+        // Le fichier illisible est conservé sous un nom daté — rien n'est
+        // écrasé, la récupération manuelle reste possible.
+        stateFileExistsButUnreadable = true
+        let stamp = ISO8601DateFormatter().string(from: .now).replacingOccurrences(of: ":", with: "-")
+        let backup = snapshotURL.deletingLastPathComponent().appendingPathComponent("productivity-state-corrompu-\(stamp).json")
+        try? FileManager.default.copyItem(at: snapshotURL, to: backup)
+        return nil
     }
 
     private func persist() {
@@ -161,6 +178,10 @@ final class AppState: ObservableObject {
             } catch {
                 gemmaManager.runtimeNotice = "Gemma 4 n'a pas pu générer cette fiche ; le mode extractif local a été utilisé."
             }
+        } else {
+            // Sans modèle installé, la fiche est extractive — elle ne contient que
+            // des phrases du cours lui-même, et l'utilisateur doit le savoir.
+            gemmaManager.runtimeNotice = "Fiche extractive : Gemma 4 n'est pas installé, seules les phrases exactes du cours sont reprises — rien n'est généré. Installez le modèle dans Réglages pour des fiches enrichies."
         }
         return try await revisionService.makeRevision(from: source, sourceTitle: sourceTitle, level: level, format: format)
     }
@@ -317,6 +338,19 @@ final class AppState: ObservableObject {
         focusSession = FocusSession(objective: objective.isEmpty ? "Focus sans objectif" : objective)
     }
 
+    /// Plafond de sécurité : un focus oublié ne court pas indéfiniment — au-delà
+    /// de douze heures actives, il est terminé honnêtement avec la raison consignée.
+    static let focusHardCapSeconds: TimeInterval = 12 * 3600
+
+    func enforceFocusCap(now: Date = .now) {
+        guard let session = focusSession, session.status != .finished else { return }
+        var active = now.timeIntervalSince(session.startedAt) - session.pausedSeconds
+        if let pausedAt = session.pausedAt { active -= now.timeIntervalSince(pausedAt) }
+        if active >= Self.focusHardCapSeconds {
+            finishFocus(notes: "Terminé automatiquement après douze heures — un focus oublié ne fausse pas vos statistiques.")
+        }
+    }
+
     func pauseFocus() {
         guard focusSession?.status == .running else { return }
         focusSession?.pausedAt = .now
@@ -427,7 +461,8 @@ final class AppState: ObservableObject {
         isGeneratingReply = true
         let threadID = thread.id
         let context = productivityContext()
-        Task { [weak self] in
+        generationTask?.cancel()
+        generationTask = Task { [weak self] in
             guard let self else { return }
             defer { self.isGeneratingReply = false }
             do {
@@ -580,6 +615,8 @@ final class AppState: ObservableObject {
     }
 
     func newThread() {
+        generationTask?.cancel()
+        generationTask = nil
         let thread = ChatThread(title: "Nouvelle conversation")
         threads.insert(thread, at: 0)
         activeThreadID = thread.id

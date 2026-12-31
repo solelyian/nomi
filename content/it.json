@@ -1112,7 +1112,11 @@
     "visionGet": "Scarica {0}",
     "callOthers": "Altre finestre",
     "visionGetting": "Download in corso… {0}",
-    "sharedLive": "In diretta"
+    "sharedLive": "In diretta",
+    "focusConsentTitle": "Allow capture and microphone?",
+    "focusConsentBody": "Focus watches the chosen window (periodic screenshots) and can listen to the microphone to answer you. Everything is analysed on this device — nothing leaves your machine. You can revoke this permission in settings.",
+    "focusConsentAccept": "Allow",
+    "focusConsentDecline": "Decline"
   },
   "actions": [
     {

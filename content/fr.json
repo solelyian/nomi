@@ -1112,7 +1112,11 @@
     "visionGet": "Télécharger {0}",
     "callOthers": "Autres fenêtres",
     "visionGetting": "Téléchargement… {0}",
-    "sharedLive": "En direct"
+    "sharedLive": "En direct",
+    "focusConsentTitle": "Autoriser la capture et le micro ?",
+    "focusConsentBody": "Le Focus observe la fenêtre choisie (capture d'écran périodique) et peut écouter le microphone pour vous répondre. Tout est analysé sur cet appareil — rien ne quitte votre machine. Vous pourrez révoquer cette autorisation dans les réglages.",
+    "focusConsentAccept": "J'autorise",
+    "focusConsentDecline": "Refuser"
   },
   "actions": [
     {

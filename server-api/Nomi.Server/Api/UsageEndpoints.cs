@@ -66,6 +66,10 @@ public static class UsageEndpoints
 
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
         if (user is null) return Problems.Unauthorized();
+        // La consommation de quotas exige une adresse vérifiée : sans elle, des
+        // comptes jetables sur des boîtes inventées contourneraient le modèle freemium.
+        if (user.EmailVerifiedAt is null)
+            return Problems.Error(StatusCodes.Status403Forbidden, "email_unverified", "Vérifiez votre adresse e-mail avant d'utiliser Nomi — le code a été envoyé à l'inscription, renvoyable depuis l'application.");
         var now = clock.GetUtcNow();
         var tier = user.EffectivePlan(now);
         var limit = PlanQuotas.Limit(tier, meter);
