@@ -72,6 +72,34 @@ enum TaskReminders {
         for task in tasks { sync(task, dayStartMinutes: dayStartMinutes) }
     }
 
+    /// Récapitulatif de fin de journée — une notification locale planifiée
+    /// trente minutes avant la fin choisie dans les repères, seulement s'il
+    /// reste des tâches ouvertes. Contenu calculé à la planification (à la
+    /// dernière ouverture de l'app) — jamais d'IA, jamais de serveur.
+    static func scheduleEndOfDayRecap(openCount: Int, dayEndMinutes: Int) {
+        let id = "nomi.recap.endofday"
+        center.removePendingNotificationRequests(withIdentifiers: [id])
+        guard openCount > 0 else { return }
+        let calendar = Calendar.current
+        var components = calendar.dateComponents([.year, .month, .day], from: .now)
+        components.hour = dayEndMinutes / 60
+        components.minute = (dayEndMinutes % 60) - 30
+        if (components.minute ?? 0) < 0 {
+            components.hour = (components.hour ?? 1) - 1
+            components.minute = (components.minute ?? 0) + 60
+        }
+        guard let fire = calendar.date(from: components), fire > .now else { return }
+
+        Task {
+            guard await ensurePermission() else { return }
+            let content = UNMutableNotificationContent()
+            content.title = "Fin de journée dans un moment"
+            content.body = openCount == 1 ? "1 tâche reste ouverte — terminer, ou assumer le report." : "\(openCount) tâches restent ouvertes — terminer, ou assumer le report."
+            let trigger = UNCalendarNotificationTrigger(dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire), repeats: false)
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+        }
+    }
+
     /// « Elle se tait quand il faut » — pendant un focus, aucun rappel ne
     /// sonne. Les rappels en attente sont retirés au démarrage et replanifiés
     /// à la fin ; ceux dont l'heure est passée pendant la session ne sonnent
