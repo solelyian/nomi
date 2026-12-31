@@ -137,6 +137,7 @@ final class AppState: ObservableObject {
         self.transcripts = stored?.transcripts ?? []
         self.numberMode = NumberMode(rawValue: stored?.numberMode ?? "") ?? .words
         self.dayStructure = stored?.dayStructure ?? .default
+        TaskReminders.syncAll(tasks, dayStartMinutes: dayStructure.startMinutes)
         self.onboarded = stored?.onboarded ?? false
         self.stateCorrupted = Self.stateFileExistsButUnreadable
         enforceFocusCap()
@@ -260,7 +261,9 @@ final class AppState: ObservableObject {
     }
 
     func addTask(from phrase: String) {
-        tasks.insert(TaskPhraseParser.parse(phrase), at: 0)
+        let task = TaskPhraseParser.parse(phrase)
+        tasks.insert(task, at: 0)
+        TaskReminders.sync(task, dayStartMinutes: dayStructure.startMinutes)
     }
 
     // MARK: — Entrée de commande unique (phase 1, navigation repensée)
@@ -357,15 +360,18 @@ final class AppState: ObservableObject {
         } else {
             tasks[index].completedAt = nil
         }
+        TaskReminders.sync(tasks[index], dayStartMinutes: dayStructure.startMinutes)
     }
 
     func updateTask(_ task: WorkTask) {
         guard let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
         tasks[index] = task
+        TaskReminders.sync(task, dayStartMinutes: dayStructure.startMinutes)
     }
 
     func deleteTask(_ task: WorkTask) {
         tasks.removeAll { $0.id == task.id }
+        TaskReminders.cancel(task)
     }
 
     func splitTask(_ task: WorkTask) {
