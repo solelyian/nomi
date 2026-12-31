@@ -185,8 +185,8 @@ public sealed partial class MainWindow
                     : ("", []);
                 if (answer.Length == 0 && actions.Count == 0) throw new InferenceException("chatError");
                 if (result.Changes.Contains(ResponsePolicy.Truncated)) answer += "\n\n" + T("nomiCut");
-                // Le masquage s'applique a TOUTE reponse, calcul ou conversation :
-                // un nombre invente est inverifiable quelle que soit la route.
+                // Le masquage s'applique à TOUTE réponse, calcul ou conversation :
+                // un nombre inventé est invérifiable quelle que soit la route.
                 var allowed = results.Where(result => result.Verified).Select(result => result.Value)
                     .Concat(Calc.Numbers(question)).Concat(Calc.Numbers(context.Text)).ToArray();
                 var masked = Calc.Mask(answer, allowed, out var hidden);
@@ -198,9 +198,9 @@ public sealed partial class MainWindow
                     level = next;
                     continue;
                 }
-                // Doctrine couche 1 (portee d'iOS) : une reponse contenant des nombres
-                // inventes est non fiable par construction — suppression complete,
-                // plus rien de genere ne s'affiche, meme masque.
+                // Doctrine couche 1 (portée d'iOS) : une réponse contenant des nombres
+                // inventés est non fiable par construction — suppression complète,
+                // plus rien de généré ne s'affiche, même masqué.
                 answer = T("calcInvented");
                 actions = [];
                 break;
