@@ -59,7 +59,7 @@ public abstract class NomiInferenceClient
                 documents, reasoning, onReasoning);
             cancellationToken.ThrowIfCancellationRequested();
             if (truncated && !allowPartial) throw new InferenceException("incomplete-response");
-            var result = ResponsePolicy.Apply(buffer.ToString(), format);
+            var result = ResponsePolicy.Apply(buffer.ToString(), format, action);
             if (truncated) result = result with { Changes = [ResponsePolicy.Truncated, .. result.Changes] };
             if (attempt == 0 && result.Reasons.Any(ResponsePolicy.RetriedReasons.Contains)) continue;
             if (!result.Accepted) throw new InferenceException("policy-blocked");

@@ -80,6 +80,9 @@ public sealed class Profile
     public bool DueReminders { get; set; } = true;
     public string ReminderLead { get; set; } = ReminderLeads.Start;
     public bool TrayHintShown { get; set; }
+    /// Consentement explicite capture d'écran + micro du Focus Call — demandé une
+    /// fois, révocable ; jamais présumé. Tant qu'il est faux, aucun appel ne démarre.
+    public bool FocusCallConsent { get; set; }
     public DateTimeOffset? UpdateChecked { get; set; }
     public string? LatestVersion { get; set; }
     public List<string> Corrections { get; set; } = [];

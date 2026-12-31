@@ -73,6 +73,10 @@
     {
       "id": "code-output",
       "pattern": "```|~~~|<script\\b|(?:^|[\\n`])[ \\t]*(?:(?:const|let|var)[ \\t]+[A-Za-z_$][A-Za-z0-9_$]*[ \\t]*[:=]|(?:def|function)[ \\t]+[A-Za-z_$][A-Za-z0-9_$]*[ \\t]*\\(|class[ \\t]+[A-Za-z_$][A-Za-z0-9_$]*[ \\t]*[:{])|=>"
+    },
+    {
+      "id": "fabricated-verification",
+      "pattern": "(?:vérification effectuée|calcul vérifié|j'ai vérifié|je peux vérifier|le calcul est (?:correct|exact|juste)|le résultat est (?:correct|exact|vérifié)|résultat vérifié|je confirme le (?:calcul|résultat)|verification complete|the calculation is correct|the result is correct|double-checked|i have verified)"
     }
   ]
 }

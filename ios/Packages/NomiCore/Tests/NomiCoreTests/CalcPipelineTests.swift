@@ -349,6 +349,38 @@ final class SchemaFrictionTests: XCTestCase {
         XCTAssertFalse(CalcPipeline.containsVerificationClaim("Voici trois idées pour organiser ta journée de révision."))
         XCTAssertFalse(CalcPipeline.containsVerificationClaim("La variance mesure la dispersion autour de la moyenne."))
     }
+
+    // MARK: — Pourcentage nu en addition (ambiguïté refusée)
+
+    func testNakedPercentAdditionIsRejected() {
+        let outcome = CalcPipeline.verifyUserExpression("80+15%")
+        guard case .rejected(_, let reason) = outcome else {
+            return XCTFail("rejet attendu pour pourcentage nu en addition, obtenu \(outcome)")
+        }
+        XCTAssertTrue(reason.contains("ambiguë"))
+    }
+
+    func testNakedPercentSubtractionIsRejected() {
+        guard case .rejected = CalcPipeline.verifyUserExpression("100-15%") else {
+            return XCTFail("rejet attendu pour pourcentage nu en soustraction")
+        }
+    }
+
+    func testExplicitScalingIsVerified() {
+        // la forme sans ambiguïté reste calculée exactement
+        guard case .verified(_, let display, _) = CalcPipeline.verifyUserExpression("80*1.15") else {
+            return XCTFail("80*1.15 doit rester vérifié")
+        }
+        XCTAssertEqual(display, "92")
+    }
+
+    func testPercentMultiplicationIsVerified() {
+        // la multiplication d'un pourcentage n'est pas ambiguë : 15% de 80
+        guard case .verified = CalcPipeline.verifyUserExpression("80*15%") else {
+            return XCTFail("80*15% doit rester vérifié")
+        }
+    }
 }
+
 
 

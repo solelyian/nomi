@@ -141,6 +141,10 @@ struct RootView: View {
             if phase == .background {
                 Task { await state.gemmaRuntime.unload() }
             }
+            if phase == .active {
+                // Un focus oublié application fermée est terminé honnêtement au retour.
+                state.enforceFocusCap()
+            }
         }
     }
 }

@@ -26,6 +26,23 @@ public sealed partial class MainWindow
     private async Task StartFocus()
     {
         if (focusWindow is not { } target || focusState != "idle") return;
+        // Consentement explicite avant la première capture d'écran ou écoute micro —
+        // jamais présumé, révocable dans les réglages. Sans accord, rien ne démarre.
+        if (!profile.FocusCallConsent)
+        {
+            var consent = new Microsoft.UI.Xaml.Controls.ContentDialog
+            {
+                Title = T("focusConsentTitle"),
+                Content = T("focusConsentBody"),
+                PrimaryButtonText = T("focusConsentAccept"),
+                CloseButtonText = T("focusConsentDecline"),
+                DefaultButton = Microsoft.UI.Xaml.Controls.ContentDialogButton.Close,
+                XamlRoot = Content.XamlRoot,
+            };
+            if (await consent.ShowAsync() != Microsoft.UI.Xaml.Controls.ContentDialogResult.Primary) return;
+            profile.FocusCallConsent = true;
+            profileStore.Save(profile);
+        }
         if (target.Handle != IntPtr.Zero && !WindowCapture.Exists(target.Handle))
         {
             focusMessage = Label("focusClosed");

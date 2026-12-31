@@ -16,7 +16,7 @@ public class AccountTests(NomiApiFactory factory) : IClassFixture<NomiApiFactory
     [Fact]
     public async Task Locale_can_be_changed_and_is_validated()
     {
-        var tokens = await _client.Register(NewEmail());
+        var tokens = await _client.RegisterVerified(factory, NewEmail());
         var updated = await (await _client.Send(HttpMethod.Patch, "/v1/account", tokens.AccessToken, new { locale = "pt-BR" })).Read<AccountView>();
         Assert.Equal("pt-BR", updated.Locale);
         var bad = await _client.Send(HttpMethod.Patch, "/v1/account", tokens.AccessToken, new { locale = "<script>" });

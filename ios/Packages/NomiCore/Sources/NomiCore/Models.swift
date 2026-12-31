@@ -80,12 +80,33 @@ public struct CourseTranscript: Identifiable, Codable, Sendable, Equatable {
     public var createdAt: Date
     public var segments: [TranscriptSegment]
 
-    public init(id: UUID = UUID(), title: String, language: String = "fr-FR", createdAt: Date = .now, segments: [TranscriptSegment]) {
+    /// Vrai pour une transcription produite par le script de démonstration —
+    /// jamais présentée comme un enregistrement réel.
+    public var isDemo: Bool
+
+    public init(id: UUID = UUID(), title: String, language: String = "fr-FR", createdAt: Date = .now, segments: [TranscriptSegment], isDemo: Bool = false) {
         self.id = id
         self.title = title
         self.language = language
         self.createdAt = createdAt
         self.segments = segments
+        self.isDemo = isDemo
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, language, createdAt, segments, isDemo
+    }
+
+    // Décodage tolérant : les transcriptions enregistrées avant l'apparition
+    /// du marqueur démo sont lues comme des enregistrements réels.
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        language = try container.decode(String.self, forKey: .language)
+        createdAt = try container.decode(Date.self, forKey: .createdAt)
+        segments = try container.decode([TranscriptSegment].self, forKey: .segments)
+        isDemo = try container.decodeIfPresent(Bool.self, forKey: .isDemo) ?? false
     }
 
     public var plainText: String {

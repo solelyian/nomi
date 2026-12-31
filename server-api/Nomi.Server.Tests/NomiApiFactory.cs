@@ -95,6 +95,17 @@ public static class Api
         return (await response.Content.ReadFromJsonAsync<Auth>(Json))!;
     }
 
+    /// Inscription suivie de la vérification d'adresse — le parcours complet d'un
+    /// vrai utilisateur, exigé désormais avant toute consommation de quota.
+    public static async Task<Auth> RegisterVerified(this HttpClient client, NomiApiFactory factory, string email, string password = "mot-de-passe-solide", string? invite = null)
+    {
+        var tokens = await client.Register(email, password, invite);
+        var code = factory.Emails.CodeFor(email);
+        var verify = await client.Send(HttpMethod.Post, "/v1/auth/email/verify", tokens.AccessToken, new { code });
+        Assert.Equal(System.Net.HttpStatusCode.NoContent, verify.StatusCode);
+        return tokens;
+    }
+
     public static async Task<HttpResponseMessage> Send(this HttpClient client, HttpMethod method, string path, string? token, object? body = null, string? idempotencyKey = null)
     {
         var request = new HttpRequestMessage(method, path);

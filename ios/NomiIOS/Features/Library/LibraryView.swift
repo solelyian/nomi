@@ -4,6 +4,7 @@ import NomiCore
 struct LibraryView: View {
     @EnvironmentObject private var state: AppState
     @State private var selectedSheet: RevisionSheet?
+    @State private var selectedTranscript: CourseTranscript?
     @State private var creatingSheet = false
 
     var body: some View {
@@ -11,6 +12,7 @@ struct LibraryView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 captureActions
+                transcriptsList
                 sheetsList
                 honestyPanel
             }
@@ -23,6 +25,10 @@ struct LibraryView: View {
         .sheet(isPresented: $creatingSheet) { NewRevisionSourceView() }
         .sheet(item: $selectedSheet) { sheet in
             NavigationStack { StoredSheetDetail(sheet: sheet) }
+                .modifier(NomiPageSheetSizing())
+        }
+        .sheet(item: $selectedTranscript) { transcript in
+            NavigationStack { TranscriptDetailView(transcript: transcript) }
                 .modifier(NomiPageSheetSizing())
         }
     }
@@ -97,6 +103,79 @@ struct LibraryView: View {
             .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.8))
         }
+    }
+
+    private var transcriptsList: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("TRANSCRIPTIONS")
+                    .font(.nomi(.caption2, weight: .bold))
+                    .tracking(1.1)
+                    .foregroundStyle(NomiTheme.ink3)
+                Spacer()
+                Text("\(state.transcripts.count)")
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(NomiTheme.ink3)
+            }
+            .padding(.horizontal, 1)
+            VStack(spacing: 0) {
+                ForEach(Array(state.transcripts.enumerated()), id: \.element.id) { index, transcript in
+                    if index > 0 { Divider().overlay(NomiTheme.line.opacity(0.6)).padding(.leading, 42) }
+                    Button { selectedTranscript = transcript } label: { transcriptRow(transcript) }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button("Supprimer", systemImage: "trash", role: .destructive) {
+                            state.transcripts.removeAll { $0.id == transcript.id }
+                        }
+                    }
+                }
+                if state.transcripts.isEmpty {
+                    Text("Aucune transcription pour l'instant. Touchez « Transcrire » pour enregistrer un cours — il restera ici.")
+                        .font(.nomi(.caption))
+                        .foregroundStyle(NomiTheme.ink3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                }
+            }
+            .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.7))
+        }
+    }
+
+    private func transcriptRow(_ transcript: CourseTranscript) -> some View {
+        HStack(spacing: 9) {
+            Image(systemName: "waveform.and.mic")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(NomiTheme.accent)
+                .frame(width: 24, height: 24)
+                .background(NomiTheme.accentSoft, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Text(transcript.title)
+                        .font(.nomi(.subheadline, weight: .medium))
+                        .foregroundStyle(NomiTheme.ink)
+                        .lineLimit(1)
+                    if transcript.isDemo {
+                        Text("démonstration")
+                            .font(.nomi(.caption2))
+                            .foregroundStyle(NomiTheme.ink3)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(NomiTheme.line.opacity(0.35), in: Capsule())
+                    }
+                }
+                Text("\(transcript.segments.count) segments · \(transcript.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.nomi(.caption2))
+                    .foregroundStyle(NomiTheme.ink3)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(NomiTheme.ink3)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 9)
     }
 
     private var sheetsList: some View {
@@ -504,5 +583,66 @@ private struct NomiPageSheetSizing: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+/// Lecture d'une transcription persistée — texte exact, horodaté, marqué
+/// « démonstration » le cas échéant. Aucune retouche : ce qui a été entendu.
+struct TranscriptDetailView: View {
+    let transcript: CourseTranscript
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(transcript.title)
+                            .font(.nomi(.title, weight: .bold))
+                            .foregroundStyle(NomiTheme.ink)
+                        if transcript.isDemo {
+                            Text("démonstration")
+                                .font(.nomi(.caption2))
+                                .foregroundStyle(NomiTheme.ink3)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(NomiTheme.line.opacity(0.35), in: Capsule())
+                        }
+                    }
+                    Text(transcript.createdAt.formatted(date: .abbreviated, time: .shortened))
+                        .font(.nomi(.caption))
+                        .foregroundStyle(NomiTheme.ink3)
+                }
+                ForEach(transcript.segments) { segment in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(segment.start.formattedMinutesSeconds)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(NomiTheme.ink3)
+                        Text(segment.text)
+                            .font(.nomi(.body))
+                            .foregroundStyle(NomiTheme.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(10)
+                    .background(NomiTheme.surface.opacity(0.93), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(NomiTheme.line.opacity(0.82), lineWidth: 0.7))
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+        }
+        .nomiScreenBackground()
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Fermer") { dismiss() }
+            }
+        }
+    }
+}
+
+private extension TimeInterval {
+    var formattedMinutesSeconds: String {
+        let total = Int(self)
+        return String(format: "%d:%02d", total / 60, total % 60)
     }
 }

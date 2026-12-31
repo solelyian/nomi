@@ -118,7 +118,7 @@ public static class ResponsePolicy
             .Any(match => !Holds(match.Groups["left"].Value, match.Groups["right"].Value, false)
                 && !Holds(match.Groups["left"].Value, match.Groups["right"].Value, true));
 
-    public static PolicyResult Apply(string source, string format)
+    public static PolicyResult Apply(string source, string format, string action = "")
     {
         if (source.Length > Config.MaxCharacters) return Blocked("length");
         if (Pattern(Config.ForbiddenCharacters).IsMatch(source))
@@ -135,7 +135,12 @@ public static class ResponsePolicy
         if (text != trimmed && !changes.Contains("layout")) changes.Add("layout");
         text = trimmed;
         if (text.Length == 0) return Blocked("empty-response");
-        var reasons = Config.BlockedPatterns.Where(rule => Pattern(rule.Pattern).IsMatch(text.Normalize()))
+        // L'action « verify » est la voie de vérification elle-même : ses conclusions
+        // (« le calcul est correct ») sont exactes par construction — le filtre des
+        // affirmations fabriquées vise la conversation libre, pas elle.
+        var reasons = Config.BlockedPatterns
+            .Where(rule => !(action == "verify" && rule.Id == "fabricated-verification"))
+            .Where(rule => Pattern(rule.Pattern).IsMatch(text.Normalize()))
             .Select(rule => rule.Id).ToArray();
         if (reasons.Length > 0) return Blocked(reasons);
         if (HasConflictingResult(text.Normalize())) return Blocked("conflicting-result");
