@@ -1112,11 +1112,18 @@
     "visionGet": "下載 {0}",
     "callOthers": "其他視窗",
     "visionGetting": "正在下載… {0}",
+<<<<<<< Updated upstream
     "sharedLive": "即時",
     "focusConsentTitle": "Allow capture and microphone?",
     "focusConsentBody": "Focus watches the chosen window (periodic screenshots) and can listen to the microphone to answer you. Everything is analysed on this device — nothing leaves your machine. You can revoke this permission in settings.",
     "focusConsentAccept": "Allow",
     "focusConsentDecline": "Decline"
+||||||| Stash base
+    "sharedLive": "即時"
+=======
+    "sharedLive": "即時",
+    "calcInvented": "Nomi produced numbers that cannot be verified — its answer is not shown. Rephrase with the values, or write the calculation directly: it will be computed exactly, without AI."
+>>>>>>> Stashed changes
   },
   "actions": [
     {
