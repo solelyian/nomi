@@ -134,7 +134,7 @@ struct RootView: View {
             get: { !didCompleteOnboarding },
             set: { _ in }
         )) {
-            OnboardingView {
+            OnboardingFlowView {
                 didCompleteOnboarding = true
             }
         }
@@ -327,6 +327,25 @@ private struct TranscriptionCapsuleInner: View {
     }
 }
 
+
+/// Premier lancement en deux temps : l'accueil existant (principes, langue)
+/// puis les choix d'adaptation — comment lire les nombres, les repères du
+/// jour — le cœur de la promesse produit. Chaque choix reste réversible.
+private struct OnboardingFlowView: View {
+    @EnvironmentObject private var state: AppState
+    @State private var step = 0
+    let finish: () -> Void
+
+    var body: some View {
+        if step == 0 {
+            OnboardingView {
+                withAnimation { step = 1 }
+            }
+        } else {
+            AdaptationSetupView(finish: finish)
+        }
+    }
+}
 
 struct OnboardingView: View {
     @EnvironmentObject private var state: AppState

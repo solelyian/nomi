@@ -1,4 +1,5 @@
 import SwiftUI
+import NomiCore
 
 struct SettingsView: View {
     @EnvironmentObject private var state: AppState
@@ -10,6 +11,7 @@ struct SettingsView: View {
                 gemmaRow
                 routinesRow
                 privacyPanel
+                adaptationPanel
                 accessibilityPanel
                 functionalStatePanel
             }
@@ -20,6 +22,12 @@ struct SettingsView: View {
         .nomiScreenBackground()
         .nomiChildNavigation()
         .navigationTitle("")
+        .sheet(isPresented: $editingAdaptation) {
+            AdaptationSetupView {
+                editingAdaptation = false
+            }
+            .environmentObject(state)
+        }
     }
 
     private var header: some View {
@@ -126,6 +134,83 @@ struct SettingsView: View {
             }
             .frame(minHeight: 36)
         }
+    }
+
+    /// « Ce que Nomi a retenu de vous » — chaque adaptation est lisible,
+    ///modifiable et réversible ici. La doctrine du produit rendue visible.
+    private var adaptationPanel: some View {
+        panel(title: "NOMI S'ADAPTE À VOUS") {
+            HStack {
+                Text("Lecture des nombres")
+                    .font(.nomi(.subheadline, weight: .medium))
+                    .foregroundStyle(NomiTheme.ink)
+                Spacer()
+                Picker("Lecture des nombres", selection: $state.numberMode) {
+                    ForEach(NumberMode.allCases, id: \.self) { mode in
+                        Text(mode.frenchTitle).tag(mode)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .tint(NomiTheme.ink2)
+            }
+            .frame(minHeight: 36)
+            Text("Exemple — 45 minutes deviennent « \(state.renderDuration(minutes: 45)) » et 14 h 30 « \(state.renderClock(exampleTime)) ».")
+                .font(.nomi(.caption))
+                .foregroundStyle(NomiTheme.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            Divider().overlay(NomiTheme.line.opacity(0.6))
+            HStack {
+                Text("Votre journée")
+                    .font(.nomi(.subheadline, weight: .medium))
+                    .foregroundStyle(NomiTheme.ink)
+                Spacer()
+                Text("\(state.dayStructure.startMinutes / 60) h – \(state.dayStructure.endMinutes / 60) h")
+                    .font(.nomi(.subheadline))
+                    .foregroundStyle(NomiTheme.ink2)
+            }
+            .frame(minHeight: 30)
+            Button {
+                editingAdaptation = true
+            } label: {
+                Label("Modifier les repères et la lecture", systemImage: "slider.horizontal.3")
+                    .font(.nomi(.subheadline, weight: .medium))
+                    .foregroundStyle(NomiTheme.accent)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
+            Text("Ces repères donnent sens à « avant le déjeuner » ou « en fin de journée » — tout reste réversible.")
+                .font(.nomi(.caption))
+                .foregroundStyle(NomiTheme.ink3)
+                .fixedSize(horizontal: false, vertical: true)
+            if let pace = state.personalPaceRatio {
+                Divider().overlay(NomiTheme.line.opacity(0.6))
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "clock.arrow.2.circlepath")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(NomiTheme.ink3)
+                        .padding(.top, 2)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Ce que Nomi a mesuré")
+                            .font(.nomi(.subheadline, weight: .medium))
+                            .foregroundStyle(NomiTheme.ink)
+                        Text("Sur vos focus réels, vos tâches prennent plutôt \(ReadableNumbers.pace(pace)). Ce rythme est mesuré, pas deviné — et il n'est utilisé que pour vous informer.")
+                            .font(.nomi(.caption))
+                            .foregroundStyle(NomiTheme.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+        }
+    }
+
+    @State private var editingAdaptation = false
+
+    private var exampleTime: Date {
+        var components = Calendar.current.dateComponents([.year, .month, .day], from: .now)
+        components.hour = 14
+        components.minute = 30
+        return Calendar.current.date(from: components) ?? .now
     }
 
     private var accessibilityPanel: some View {

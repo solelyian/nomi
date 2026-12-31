@@ -16,6 +16,9 @@ private struct ProductivitySnapshot: Codable {
     var allowRemoteAI: Bool
     var transcriptionLanguage: String
     var transcripts: [CourseTranscript]?
+    var numberMode: String?
+    var dayStructure: DayStructure?
+    var onboarded: Bool?
 }
 
 enum GemmaAvailabilityError: LocalizedError {
@@ -40,12 +43,45 @@ final class AppState: ObservableObject {
     @Published var preferredFormat: RevisionFormat = .sheet { didSet { persist() } }
     @Published var allowRemoteAI = false { didSet { persist() } }
     @Published var transcriptionLanguage = "fr-FR" { didSet { persist() } }
+    /// Mode de lecture des nombres choisi à l'onboarding — jamais imposé,
+    /// les chiffres restent disponibles partout en mode « figures ».
+    @Published var numberMode: NumberMode = .words { didSet { persist() } }
+    @Published var dayStructure: DayStructure = .default { didSet { persist() } }
+    @Published var onboarded = false { didSet { persist() } }
 
     @Published var tasks: [WorkTask] { didSet { persist() } }
     @Published var agenda: [AgendaEvent] { didSet { persist() } }
     @Published var routines: [NomiRoutine] { didSet { persist() } }
     @Published var focusSession: FocusSession? { didSet { persist() } }
     @Published var focusHistory: [FocusSession] = [] { didSet { persist() } }
+
+    // MARK: — Adaptation : comment les nombres sont dits
+
+    func renderDuration(minutes: Double) -> String {
+        ReadableNumbers.duration(minutes: minutes, mode: numberMode)
+    }
+
+    func renderClock(_ time: Date, now: Date = .now) -> String {
+        ReadableNumbers.clock(time, now: now, mode: numberMode, day: dayStructure.isValid ? dayStructure : .default)
+    }
+
+    /// Rythme personnel mesuré — réel vs estimé sur les sessions de focus
+    /// terminées dont la tâche portait une estimation. Déterministe, aucune
+    /// IA : de l'arithmétique sur ce qui s'est réellement passé. Nil tant que
+    /// moins de trois mesures existent — en dessous, dire quoi que ce soit
+    /// serait de l'invention.
+    var personalPaceRatio: Double? {
+        var ratios: [Double] = []
+        for session in focusHistory {
+            guard let endedAt = session.endedAt,
+                  let task = tasks.first(where: { $0.title == session.objective }),
+                  let estimate = task.estimateMinutes, estimate > 0 else { continue }
+            let actual = max(0, endedAt.timeIntervalSince(session.startedAt) - session.pausedSeconds) / 60
+            if actual >= 3 { ratios.append(actual / Double(estimate)) }
+        }
+        guard ratios.count >= 3 else { return nil }
+        return ratios.reduce(0, +) / Double(ratios.count)
+    }
     @Published var threads: [ChatThread] { didSet { persist() } }
     @Published var activeThreadID: ChatThread.ID? { didSet { persist() } }
     var conversationDrafts: [UUID: String] = [:]
@@ -99,6 +135,9 @@ final class AppState: ObservableObject {
         self.allowRemoteAI = stored?.allowRemoteAI ?? false
         self.transcriptionLanguage = stored?.transcriptionLanguage ?? "fr-FR"
         self.transcripts = stored?.transcripts ?? []
+        self.numberMode = NumberMode(rawValue: stored?.numberMode ?? "") ?? .words
+        self.dayStructure = stored?.dayStructure ?? .default
+        self.onboarded = stored?.onboarded ?? false
         self.stateCorrupted = Self.stateFileExistsButUnreadable
         enforceFocusCap()
         self.liveTranscriptionModel.onTranscriptComplete = { [weak self] transcript in
@@ -151,7 +190,10 @@ final class AppState: ObservableObject {
             preferredFormat: preferredFormat,
             allowRemoteAI: allowRemoteAI,
             transcriptionLanguage: transcriptionLanguage,
-            transcripts: transcripts
+            transcripts: transcripts,
+            numberMode: numberMode.rawValue,
+            dayStructure: dayStructure,
+            onboarded: onboarded
         )
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         let url = Self.snapshotURL

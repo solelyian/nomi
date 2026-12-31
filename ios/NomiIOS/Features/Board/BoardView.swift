@@ -294,7 +294,7 @@ private struct BoardTaskRow: View {
                         }
                     }
                     if let estimate = task.estimateMinutes {
-                        chip(liveFocus ? "\(estimate) min estimées" : "\(estimate) min")
+                        chip(liveFocus ? "\(state.renderDuration(minutes: Double(estimate))) estimées" : state.renderDuration(minutes: Double(estimate)))
                     }
                     if let dueDate = task.dueDate {
                         dueChip(dueDate)
