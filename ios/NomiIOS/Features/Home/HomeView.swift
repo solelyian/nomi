@@ -13,54 +13,115 @@ struct HomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                header
-                if state.stateCorrupted {
-                    corruptionNotice.padding(.top, 14)
-                }
-                briefingRow.padding(.top, 10)
-                heroCard.padding(.top, 20)
-                if state.focusSession != nil {
-                    focusSection.padding(.top, 14)
-                }
-                if let ready = state.readyRoutine {
-                    readyRoutineCard(ready).padding(.top, 14)
-                }
-                ForEach(state.suggestions) { suggestion in
-                    suggestionCard(suggestion).padding(.top, 14)
-                }
-                if !todayFinishedSessions.isEmpty || focusMinutesToday > 0 {
-                    statsRow.padding(.top, 18)
-                }
-                if let pace = state.personalPaceRatio {
-                    HStack(spacing: 8) {
-                        Image(systemName: "clock.arrow.2.circlepath")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(ClairiereTheme.ink3)
-                        Text("Mesuré sur vos focus réels : vos tâches prennent plutôt \(ReadableNumbers.pace(pace)).")
-                            .font(.nomi(.footnote))
-                            .foregroundStyle(ClairiereTheme.ink2)
-                            .fixedSize(horizontal: false, vertical: true)
+            // iPad (taille régulière) : deux colonnes — le moment à gauche,
+            // conseils et priorités à droite. iPhone (compact) : la colonne
+            // unique historique, strictement inchangée.
+            if horizontalSizeClass == .regular {
+                HStack(alignment: .top, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        if state.stateCorrupted {
+                            corruptionNotice.padding(.top, 14)
+                        }
+                        briefingRow.padding(.top, 10)
+                        heroCard.padding(.top, 20)
+                        if state.focusSession != nil {
+                            focusSection.padding(.top, 14)
+                        }
+                        if let ready = state.readyRoutine {
+                            readyRoutineCard(ready).padding(.top, 14)
+                        }
+                        if !todayFinishedSessions.isEmpty || focusMinutesToday > 0 {
+                            statsRow.padding(.top, 18)
+                        }
+                        if let pace = state.personalPaceRatio {
+                            HStack(spacing: 8) {
+                                Image(systemName: "clock.arrow.2.circlepath")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(ClairiereTheme.ink3)
+                                Text("Mesuré sur vos focus réels : vos tâches prennent plutôt \(ReadableNumbers.pace(pace)).")
+                                    .font(.nomi(.footnote))
+                                    .foregroundStyle(ClairiereTheme.ink2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .padding(.top, 12)
+                        }
+                        if !upcomingItems.isEmpty {
+                            ClairiereSectionLabel("Le fil du jour", trailing: Date.now.formatted(date: .omitted, time: .shortened))
+                                .padding(.top, 26)
+                                .padding(.bottom, 10)
+                            dayStrip
+                        }
+                        Spacer(minLength: 20)
                     }
-                    .padding(.top, 12)
+                    .frame(maxWidth: .infinity)
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(state.suggestions) { suggestion in
+                            suggestionCard(suggestion).padding(.top, 14)
+                        }
+                        if rankedTasks.count > 1 {
+                            ClairiereSectionLabel("Priorités", trailing: rankedTasks.count - 1 == 1 ? "1 autre" : "\(min(3, rankedTasks.count - 1)) autres")
+                                .padding(.top, state.suggestions.isEmpty ? 14 : 26)
+                                .padding(.bottom, 10)
+                            priorityList
+                        }
+                        Spacer(minLength: 20)
+                    }
+                    .frame(width: 340)
                 }
-                if !upcomingItems.isEmpty {
-                    ClairiereSectionLabel("Le fil du jour", trailing: Date.now.formatted(date: .omitted, time: .shortened))
-                        .padding(.top, 26)
-                        .padding(.bottom, 10)
-                    dayList
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 92)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    if state.stateCorrupted {
+                        corruptionNotice.padding(.top, 14)
+                    }
+                    briefingRow.padding(.top, 10)
+                    heroCard.padding(.top, 20)
+                    if state.focusSession != nil {
+                        focusSection.padding(.top, 14)
+                    }
+                    if let ready = state.readyRoutine {
+                        readyRoutineCard(ready).padding(.top, 14)
+                    }
+                    ForEach(state.suggestions) { suggestion in
+                        suggestionCard(suggestion).padding(.top, 14)
+                    }
+                    if !todayFinishedSessions.isEmpty || focusMinutesToday > 0 {
+                        statsRow.padding(.top, 18)
+                    }
+                    if let pace = state.personalPaceRatio {
+                        HStack(spacing: 8) {
+                            Image(systemName: "clock.arrow.2.circlepath")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(ClairiereTheme.ink3)
+                            Text("Mesuré sur vos focus réels : vos tâches prennent plutôt \(ReadableNumbers.pace(pace)).")
+                                .font(.nomi(.footnote))
+                                .foregroundStyle(ClairiereTheme.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.top, 12)
+                    }
+                    if !upcomingItems.isEmpty {
+                        ClairiereSectionLabel("Le fil du jour", trailing: Date.now.formatted(date: .omitted, time: .shortened))
+                            .padding(.top, 26)
+                            .padding(.bottom, 10)
+                        dayList
+                    }
+                    if rankedTasks.count > 1 {
+                        ClairiereSectionLabel("Priorités", trailing: rankedTasks.count - 1 == 1 ? "1 autre" : "\(min(3, rankedTasks.count - 1)) autres")
+                            .padding(.top, 26)
+                            .padding(.bottom, 10)
+                        priorityList
+                    }
+                    Spacer(minLength: 20)
                 }
-                if rankedTasks.count > 1 {
-                    ClairiereSectionLabel("Priorités", trailing: rankedTasks.count - 1 == 1 ? "1 autre" : "\(min(3, rankedTasks.count - 1)) autres")
-                        .padding(.top, 26)
-                        .padding(.bottom, 10)
-                    priorityList
-                }
-                Spacer(minLength: 20)
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 92)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 92)
         }
         .scrollIndicators(.hidden)
         .clairiereScreenBackground()
@@ -365,6 +426,40 @@ struct HomeView: View {
                 dayRow(item)
             }
         }
+        .clairiereCard()
+    }
+
+    /// Frise horaire du jour — iPad uniquement. La journée entière tient
+    /// en largeur ; le moment présent est marqué en braise. Mêmes données
+    /// réelles que la liste verticale de l'iPhone, autre disposition.
+    private var dayStrip: some View {
+        HStack(spacing: 10) {
+            ForEach(upcomingItems) { item in
+                let state2 = dayState(item)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(state2 == .current ? "MAINTENANT" : (state.numberMode == .figures ? item.start.formatted(date: .omitted, time: .shortened) : state.renderClock(item.start)))
+                        .font(.nomi(.caption2, weight: .bold))
+                        .tracking(0.5)
+                        .foregroundStyle(state2 == .current ? ClairiereTheme.braise : ClairiereTheme.ink3)
+                    Text(item.title)
+                        .font(.nomi(.caption, weight: .semibold))
+                        .foregroundStyle(state2 == .past ? ClairiereTheme.ink3 : ClairiereTheme.ink)
+                        .lineLimit(1)
+                }
+                .padding(.leading, 10)
+                .padding(.vertical, 5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(state2 == .current ? ClairiereTheme.braiseSoft.opacity(0.5) : .clear)
+                .overlay(alignment: .leading) {
+                    Rectangle()
+                        .fill(state2 == .current ? ClairiereTheme.braise : ClairiereTheme.line)
+                        .frame(width: 3)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .opacity(state2 == .past ? 0.55 : 1)
+            }
+        }
+        .padding(12)
         .clairiereCard()
     }
 

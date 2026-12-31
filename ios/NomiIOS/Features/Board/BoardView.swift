@@ -36,6 +36,23 @@ struct BoardView: View {
     }
 
     var body: some View {
+        Group {
+            if horizontalSizeClass == .regular {
+                // iPad : vrai kanban trois colonnes — la largeur le permet,
+                // et le glisser-déposer est la grammaire attendue sur iPad.
+                kanbanBody
+            } else {
+                // iPhone (compact) : la liste unique historique, inchangée.
+                listBody
+            }
+        }
+        .nomiScreenBackground()
+        .sheet(item: $editingTask) { task in
+            TaskDetailView(task: task) { updated in state.updateTask(updated) }
+        }
+    }
+
+    private var listBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
@@ -48,10 +65,161 @@ struct BoardView: View {
             .padding(.top, 14)
             .nomiBottomContentInset()
         }
-        .nomiScreenBackground()
-        .sheet(item: $editingTask) { task in
-            TaskDetailView(task: task) { updated in state.updateTask(updated) }
+    }
+
+    // MARK: — Kanban iPad
+
+    private var kanbanBody: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header
+            composer
+            HStack(alignment: .top, spacing: 16) {
+                kanbanColumn(
+                    title: "À FAIRE",
+                    count: "\(openTasksSorted.count) · \(columnLoad(openTasksSorted))",
+                    live: false,
+                    tasks: openTasksSorted,
+                    column: .todo,
+                    emptyText: "Déposez une tâche ici pour la remettre à faire."
+                )
+                kanbanLiveColumn
+                kanbanColumn(
+                    title: "TERMINÉES",
+                    count: "\(doneTasks.count)",
+                    live: false,
+                    tasks: doneTasks,
+                    column: .done,
+                    emptyText: "Les tâches terminées arrivent ici."
+                )
+            }
+            .frame(maxHeight: .infinity)
         }
+        .padding(.horizontal, 22)
+        .padding(.top, 14)
+        .padding(.bottom, 20)
+    }
+
+    private func columnLoad(_ tasks: [WorkTask]) -> String {
+        let minutes = tasks.compactMap(\.estimateMinutes).reduce(0, +)
+        guard minutes > 0 else { return "durée libre" }
+        return state.renderDuration(minutes: Double(minutes))
+    }
+
+    private func kanbanColumn(title: String, count: String, live: Bool, tasks: [WorkTask], column: WorkColumn, emptyText: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(.nomi(.caption2, weight: .bold))
+                    .tracking(1.1)
+                    .foregroundStyle(live ? NomiTheme.mousse : NomiTheme.ink3)
+                Spacer()
+                Text(count)
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(NomiTheme.ink3)
+            }
+            .padding(.horizontal, 4)
+
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach(tasks) { task in
+                        kanbanCard(task)
+                    }
+                    if tasks.isEmpty {
+                        Text(emptyText)
+                            .font(.nomi(.caption))
+                            .foregroundStyle(NomiTheme.ink3)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .scrollIndicators(.hidden)
+
+            if column == .todo {
+                Text("+ Nouvelle tâche ci-dessus")
+                    .font(.nomi(.caption))
+                    .foregroundStyle(NomiTheme.ink3)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1, dash: [5, 4])).foregroundStyle(NomiTheme.ink3.opacity(0.5)))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(10)
+        .background(NomiTheme.surface2.opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .dropDestination(for: String.self) { items, _ in
+            guard let idString = items.first, let id = UUID(uuidString: idString),
+                  let task = state.tasks.first(where: { $0.id == id }) else { return false }
+            state.moveTask(task, to: column)
+            return true
+        }
+    }
+
+    /// Colonne EN COURS — liée au focus. Déposer une tâche ici démarre
+    /// son focus, comme validé sur maquette.
+    private var kanbanLiveColumn: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("EN COURS")
+                    .font(.nomi(.caption2, weight: .bold))
+                    .tracking(1.1)
+                    .foregroundStyle(NomiTheme.mousse)
+                Spacer()
+                Text(focusLinkedTask != nil ? "1" : "0")
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(NomiTheme.ink3)
+            }
+            .padding(.horizontal, 4)
+
+            if let task = focusLinkedTask {
+                kanbanCard(task, live: true)
+                Text("Le focus est lié à cette tâche.")
+                    .font(.nomi(.caption2))
+                    .foregroundStyle(NomiTheme.ink3)
+                    .padding(.horizontal, 4)
+            } else {
+                VStack(spacing: 6) {
+                    Image(systemName: "timer")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(NomiTheme.mousse.opacity(0.6))
+                    Text("Déposez une tâche ici — le focus démarre")
+                        .font(.nomi(.caption))
+                        .foregroundStyle(NomiTheme.ink3)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 30)
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(style: StrokeStyle(lineWidth: 1, dash: [5, 4])).foregroundStyle(NomiTheme.mousse.opacity(0.4)))
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(10)
+        .background(NomiTheme.mousse.opacity(0.06), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .dropDestination(for: String.self) { items, _ in
+            guard let idString = items.first, let id = UUID(uuidString: idString),
+                  let task = state.tasks.first(where: { $0.id == id }) else { return false }
+            if state.focusSession == nil {
+                state.startFocus(objective: task.title)
+            }
+            state.moveTask(task, to: .doing)
+            return true
+        }
+    }
+
+    private func kanbanCard(_ task: WorkTask, live: Bool = false) -> some View {
+        BoardTaskRow(
+            task: task,
+            liveFocus: live,
+            toggle: { toggle(task) },
+            focus: { state.startFocus(objective: task.title) },
+            edit: { editingTask = task },
+            move: { column in state.moveTask(task, to: column) },
+            split: { state.splitTask(task) },
+            delete: { state.deleteTask(task) }
+        )
+        .draggable(task.id.uuidString)
     }
 
     private var header: some View {
@@ -153,21 +321,35 @@ struct BoardView: View {
         }
     }
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private func todoRow(_ task: WorkTask) -> BoardTaskRow {
+        BoardTaskRow(
+            task: task,
+            liveFocus: false,
+            toggle: { toggle(task) },
+            focus: { state.startFocus(objective: task.title) },
+            edit: { editingTask = task },
+            move: { column in state.moveTask(task, to: column) },
+            split: { state.splitTask(task) },
+            delete: { state.deleteTask(task) }
+        )
+    }
+
     private var todoSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             sectionLabel("À FAIRE", count: "\(openTasksSorted.count)")
             VStack(spacing: 8) {
-                ForEach(openTasksSorted) { task in
-                    BoardTaskRow(
-                        task: task,
-                        liveFocus: false,
-                        toggle: { toggle(task) },
-                        focus: { state.startFocus(objective: task.title) },
-                        edit: { editingTask = task },
-                        move: { column in state.moveTask(task, to: column) },
-                        split: { state.splitTask(task) },
-                        delete: { state.deleteTask(task) }
-                    )
+                if horizontalSizeClass == .regular {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 8) {
+                        ForEach(openTasksSorted) { task in
+                            todoRow(task)
+                        }
+                    }
+                } else {
+                    ForEach(openTasksSorted) { task in
+                        todoRow(task)
+                    }
                 }
                 if openTasksSorted.isEmpty {
                     VStack(alignment: .leading, spacing: 5) {
@@ -279,7 +461,7 @@ private struct BoardTaskRow: View {
                     .foregroundStyle(isDone ? NomiTheme.ink3 : NomiTheme.ink)
                     .strikethrough(isDone, color: NomiTheme.ink3)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 5) {
+                ChipsFlow(spacing: 5) {
                     if liveFocus, let session = state.focusSession {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
                             HStack(spacing: 4) {
@@ -437,6 +619,48 @@ struct TaskDetailView: View {
                     .disabled(task.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
+        }
+    }
+}
+
+/// Disposition fluide des étiquettes — les chips passent à la ligne au lieu
+/// d'être compressées en colonnes illisibles dans les cartes étroites
+/// (kanban iPad en portrait notamment).
+private struct ChipsFlow: Layout {
+    var spacing: CGFloat = 5
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x + size.width > maxWidth, x > 0 {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return CGSize(width: maxWidth, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x + size.width > bounds.maxX, x > bounds.minX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
         }
     }
 }

@@ -7,7 +7,54 @@ struct LibraryView: View {
     @State private var selectedTranscript: CourseTranscript?
     @State private var creatingSheet = false
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var detailItem: LibraryDetailItem?
+    @State private var searchText = ""
+
+    /// Élément affiché dans le panneau de détail du mode maître-détail iPad.
+    private enum LibraryDetailItem: Identifiable, Hashable {
+        case transcript(CourseTranscript)
+        case sheet(RevisionSheet)
+
+        var id: UUID {
+            switch self {
+            case .transcript(let t): t.id
+            case .sheet(let s): s.id
+            }
+        }
+
+        static func == (lhs: LibraryDetailItem, rhs: LibraryDetailItem) -> Bool {
+            lhs.id == rhs.id
+        }
+
+        func hash(into hasher: inout Hasher) {
+            hasher.combine(id)
+        }
+    }
+
     var body: some View {
+        Group {
+            if horizontalSizeClass == .regular {
+                masterDetailBody
+            } else {
+                listBody
+            }
+        }
+        .nomiScreenBackground()
+        .navigationTitle("")
+        .sheet(isPresented: $creatingSheet) { NewRevisionSourceView() }
+        .sheet(item: $selectedSheet) { sheet in
+            NavigationStack { StoredSheetDetail(sheet: sheet) }
+                .modifier(NomiPageSheetSizing())
+        }
+        .sheet(item: $selectedTranscript) { transcript in
+            NavigationStack { TranscriptDetailView(transcript: transcript) }
+                .modifier(NomiPageSheetSizing())
+        }
+    }
+
+    /// iPhone (compact) : la liste unique historique, strictement inchangée.
+    private var listBody: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
@@ -20,16 +67,189 @@ struct LibraryView: View {
             .padding(.top, 14)
             .nomiBottomContentInset()
         }
-        .nomiScreenBackground()
-        .navigationTitle("")
-        .sheet(isPresented: $creatingSheet) { NewRevisionSourceView() }
-        .sheet(item: $selectedSheet) { sheet in
-            NavigationStack { StoredSheetDetail(sheet: sheet) }
-                .modifier(NomiPageSheetSizing())
+    }
+
+    // MARK: — Maître-détail iPad
+
+    /// Navigation aplatie façon Mail/Notes : la liste à gauche, le contenu
+    /// à droite, sans aucun aller-retour. Validé sur maquette.
+    private var masterDetailBody: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 7) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(NomiTheme.ink3)
+                    TextField("Rechercher…", text: $searchText)
+                        .textFieldStyle(.plain)
+                        .font(.nomi(.footnote))
+                }
+                .padding(.horizontal, 11)
+                .padding(.vertical, 8)
+                .background(NomiTheme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(NomiTheme.line.opacity(0.8), lineWidth: 0.7))
+
+                captureActionsCompact
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 4) {
+                        detailSectionLabel("TRANSCRIPTIONS", count: filteredTranscripts.count)
+                        ForEach(filteredTranscripts) { transcript in
+                            detailRowButton(
+                                title: transcript.title,
+                                subtitle: "\(transcript.segments.count) segments · \(transcript.createdAt.formatted(date: .abbreviated, time: .omitted))",
+                                icon: "waveform.and.mic",
+                                item: .transcript(transcript)
+                            )
+                        }
+                        if filteredTranscripts.isEmpty {
+                            Text("Aucune transcription.")
+                                .font(.nomi(.caption))
+                                .foregroundStyle(NomiTheme.ink3)
+                                .padding(.leading, 8)
+                        }
+                        detailSectionLabel("SUPPORTS", count: filteredSheets.count)
+                            .padding(.top, 8)
+                        ForEach(filteredSheets) { sheet in
+                            detailRowButton(
+                                title: sheet.title,
+                                subtitle: "\(sheet.format.frenchTitle) · \(sheet.createdAt.formatted(date: .abbreviated, time: .omitted))",
+                                icon: "rectangle.on.rectangle",
+                                item: .sheet(sheet)
+                            )
+                        }
+                        if filteredSheets.isEmpty {
+                            Text("Aucune fiche.")
+                                .font(.nomi(.caption))
+                                .foregroundStyle(NomiTheme.ink3)
+                                .padding(.leading, 8)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+            .padding(12)
+            .frame(width: 320)
+            .frame(maxHeight: .infinity)
+            .background(NomiTheme.surface2.opacity(0.45))
+
+            Rectangle().fill(NomiTheme.line.opacity(0.7)).frame(width: 1)
+
+            Group {
+                if let item = detailItem {
+                    switch item {
+                    case .transcript(let transcript):
+                        TranscriptDetailView(transcript: transcript)
+                    case .sheet(let sheet):
+                        StoredSheetDetail(sheet: sheet)
+                    }
+                } else {
+                    VStack(spacing: 10) {
+                        Image(systemName: "rectangle.stack")
+                            .font(.system(size: 26, weight: .light))
+                            .foregroundStyle(NomiTheme.ink3)
+                        Text("Sélectionnez un élément — il s'affiche ici, sans quitter l'écran.")
+                            .font(.nomi(.footnote))
+                            .foregroundStyle(NomiTheme.ink3)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: 300)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .sheet(item: $selectedTranscript) { transcript in
-            NavigationStack { TranscriptDetailView(transcript: transcript) }
-                .modifier(NomiPageSheetSizing())
+        .padding(.top, 4)
+        .onAppear {
+            if detailItem == nil {
+                if let first = state.transcripts.first {
+                    detailItem = .transcript(first)
+                } else if let first = state.revisionSheets.first {
+                    detailItem = .sheet(first)
+                }
+            }
+        }
+    }
+
+    private var filteredTranscripts: [CourseTranscript] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !query.isEmpty else { return state.transcripts }
+        return state.transcripts.filter { $0.title.lowercased().contains(query) }
+    }
+
+    private var filteredSheets: [RevisionSheet] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !query.isEmpty else { return state.revisionSheets }
+        return state.revisionSheets.filter { $0.title.lowercased().contains(query) }
+    }
+
+    private func detailSectionLabel(_ title: String, count: Int) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.nomi(.caption2, weight: .bold))
+                .tracking(1.1)
+                .foregroundStyle(NomiTheme.ink3)
+            Spacer()
+            Text("\(count)")
+                .font(.caption2.monospaced())
+                .foregroundStyle(NomiTheme.ink3)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private func detailRowButton(title: String, subtitle: String, icon: String, item: LibraryDetailItem) -> some View {
+        let selected = detailItem == item
+        return Button {
+            detailItem = item
+        } label: {
+            HStack(spacing: 9) {
+                Image(systemName: icon)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(NomiTheme.accent)
+                    .frame(width: 24, height: 24)
+                    .background(NomiTheme.accentSoft, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.nomi(.footnote, weight: selected ? .bold : .medium))
+                        .foregroundStyle(NomiTheme.ink)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(.nomi(.caption2))
+                        .foregroundStyle(NomiTheme.ink3)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 6)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 8)
+            .background(selected ? NomiTheme.surface : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(selected ? RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(NomiTheme.line.opacity(0.9), lineWidth: 0.8) : nil)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var captureActionsCompact: some View {
+        HStack(spacing: 8) {
+            NavigationLink(value: NomiDetailDestination.transcript) {
+                Label("Transcrire", systemImage: "waveform.and.mic")
+                    .font(.nomi(.caption, weight: .semibold))
+                    .foregroundStyle(NomiTheme.ink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(.plain)
+            .background(NomiTheme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(NomiTheme.line.opacity(0.8), lineWidth: 0.7))
+            Button { creatingSheet = true } label: {
+                Label("Nouvelle fiche", systemImage: "doc.text.magnifyingglass")
+                    .font(.nomi(.caption, weight: .semibold))
+                    .foregroundStyle(NomiTheme.ink)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+            }
+            .buttonStyle(.plain)
+            .background(NomiTheme.surface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(NomiTheme.line.opacity(0.8), lineWidth: 0.7))
         }
     }
 
