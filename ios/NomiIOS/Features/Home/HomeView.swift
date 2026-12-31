@@ -19,6 +19,9 @@ struct HomeView: View {
                     corruptionNotice.padding(.top, 14)
                 }
                 heroCard.padding(.top, 20)
+                if state.focusSession != nil {
+                    focusSection.padding(.top, 14)
+                }
                 if let ready = state.readyRoutine {
                     readyRoutineCard(ready).padding(.top, 14)
                 }
@@ -32,13 +35,10 @@ struct HomeView: View {
                     dayList
                 }
                 if rankedTasks.count > 1 {
-                    ClairiereSectionLabel("Priorités", trailing: "\(min(3, rankedTasks.count - 1)) autres")
+                    ClairiereSectionLabel("Priorités", trailing: rankedTasks.count - 1 == 1 ? "1 autre" : "\(min(3, rankedTasks.count - 1)) autres")
                         .padding(.top, 26)
                         .padding(.bottom, 10)
                     priorityList
-                }
-                if state.focusSession != nil {
-                    focusSection.padding(.top, 22)
                 }
                 Spacer(minLength: 20)
             }
@@ -185,13 +185,15 @@ struct HomeView: View {
                     .padding(.top, 3)
 
                 VStack(spacing: 10) {
-                    Button {
-                        state.startFocus(objective: task.title)
-                    } label: {
-                        Label(task.estimateMinutes.map { "Commencer le focus · \($0) min" } ?? "Commencer le focus", systemImage: "play.fill")
-                            .frame(maxWidth: .infinity)
+                    if state.focusSession == nil {
+                        Button {
+                            state.startFocus(objective: task.title)
+                        } label: {
+                            Label(task.estimateMinutes.map { "Commencer le focus · \($0) min" } ?? "Commencer le focus", systemImage: "play.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.clairierePrimary)
                     }
-                    .buttonStyle(.clairierePrimary)
                     HStack(spacing: 10) {
                         Button("Terminer") { state.moveTask(task, to: .done) }
                             .buttonStyle(.clairiereSecondary)

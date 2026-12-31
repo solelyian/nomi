@@ -156,8 +156,11 @@ struct ConversationView: View {
     @ViewBuilder
     private func bubble(_ message: ChatMessage) -> some View {
         if message.role == .user {
-            HStack(alignment: .bottom, spacing: 0) {
+            HStack(alignment: .bottom, spacing: 6) {
                 Spacer(minLength: horizontalSizeClass == .regular ? 150 : 56)
+                Text(message.createdAt.formatted(date: .omitted, time: .shortened))
+                    .font(.nomi(.caption2))
+                    .foregroundStyle(NomiTheme.ink3)
                 Text(message.text)
                     .font(.nomi(.body))
                     .foregroundStyle(NomiTheme.ink)
@@ -180,7 +183,7 @@ struct ConversationView: View {
                         .font(.nomi(.subheadline, weight: .bold))
                         .foregroundStyle(ClairiereTheme.ink)
                     Spacer(minLength: 0)
-                    Text("sur cet appareil")
+                    Text(message.createdAt.formatted(date: .omitted, time: .shortened) + " · sur cet appareil")
                         .font(.nomi(.caption))
                         .foregroundStyle(ClairiereTheme.ink3)
                 }
@@ -250,7 +253,7 @@ struct ConversationView: View {
                     .foregroundStyle(NomiTheme.ink)
                     .lineLimit(1...5)
                     .padding(.horizontal, 12)
-                    .padding(.top, 12)
+                    .padding(.top, 9)
                 HStack(spacing: 9) {
                     promptMenu
                     gemmaLink
@@ -258,6 +261,7 @@ struct ConversationView: View {
                     sendButton
                 }
                 .padding(.horizontal, 8)
+                .padding(.bottom, 2)
                 .padding(.bottom, 8)
             }
             .frame(maxWidth: contentWidth)

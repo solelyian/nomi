@@ -26,6 +26,8 @@ private struct LiveTranscriptionContent: View {
             .nomiBottomContentInset()
         }
         .nomiScreenBackground()
+        .onAppear { NotificationCenter.default.post(name: .nomiTranscriptScreenVisible, object: true) }
+        .onDisappear { NotificationCenter.default.post(name: .nomiTranscriptScreenVisible, object: false) }
         .nomiChildNavigation()
         .navigationTitle("")
         // L'enregistrement continue pendant la navigation : la capsule globale

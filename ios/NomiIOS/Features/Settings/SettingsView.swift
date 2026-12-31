@@ -98,13 +98,18 @@ struct SettingsView: View {
 
     private var privacyPanel: some View {
         panel(title: "IA ET CONFIDENTIALITÉ") {
-            Toggle("Autoriser l’IA distante", isOn: $state.allowRemoteAI)
-                .font(.nomi(.subheadline, weight: .medium))
-                .tint(NomiTheme.accent)
-            Text("Désactivé par défaut et inutile pour Gemma local. Aucune clé API n’est embarquée ; toute IA distante future devra demander un consentement explicite.")
-                .font(.nomi(.caption))
-                .foregroundStyle(NomiTheme.ink2)
-                .fixedSize(horizontal: false, vertical: true)
+            // Aucune IA distante n'existe dans l'application : pas de interrupteur
+            // sans effet. L'information honnête suffit — le futur backend comptes
+            // réintroduira un réglage réel le moment venu.
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.shield")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(NomiTheme.success)
+                Text("Tout est local — aucune IA distante n’est utilisée, aucune clé API n’est embarquée.")
+                    .font(.nomi(.caption))
+                    .foregroundStyle(NomiTheme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Divider().overlay(NomiTheme.line.opacity(0.6))
             HStack {
                 Text("Langue de transcription")
@@ -117,6 +122,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
+                .tint(NomiTheme.ink2)
             }
             .frame(minHeight: 36)
         }
