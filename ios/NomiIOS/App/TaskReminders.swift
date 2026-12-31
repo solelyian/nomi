@@ -71,4 +71,16 @@ enum TaskReminders {
     static func syncAll(_ tasks: [WorkTask], dayStartMinutes: Int) {
         for task in tasks { sync(task, dayStartMinutes: dayStartMinutes) }
     }
+
+    /// « Elle se tait quand il faut » — pendant un focus, aucun rappel ne
+    /// sonne. Les rappels en attente sont retirés au démarrage et replanifiés
+    /// à la fin ; ceux dont l'heure est passée pendant la session ne sonnent
+    /// pas en rattrapage — la tâche reste visible comme en retard dans
+    /// l'application, sans interruption.
+    static func silenceAll() {
+        center.getPendingNotificationRequests { requests in
+            let ids = requests.map(\.identifier).filter { $0.hasPrefix("nomi.task.") }
+            center.removePendingNotificationRequests(withIdentifiers: ids)
+        }
+    }
 }
