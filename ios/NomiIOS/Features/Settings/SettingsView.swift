@@ -170,6 +170,17 @@ struct SettingsView: View {
                     .foregroundStyle(NomiTheme.ink2)
             }
             .frame(minHeight: 30)
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "bell")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(NomiTheme.ink3)
+                    .padding(.top, 2)
+                Text("Les tâches avec échéance produisent un rappel local au début de votre journée — rien d'autre n'est notifié, rien ne quitte l'appareil.")
+                    .font(.nomi(.caption))
+                    .foregroundStyle(NomiTheme.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, 4)
             Button {
                 editingAdaptation = true
             } label: {

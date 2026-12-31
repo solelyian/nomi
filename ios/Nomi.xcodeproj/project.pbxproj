@@ -20,6 +20,7 @@
 		422B3AA8E484EDAFD16BB8E5 /* NomiCore in Frameworks */ = {isa = PBXBuildFile; productRef = DDDE39AC951D9B0D69E70DC3 /* NomiCore */; };
 		4E593165E3D517F0539DFBBF /* NomiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E958D41F2C193E270060A927 /* NomiApp.swift */; };
 		56A4DC127636B19C238A8716 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E2AB5800E2427860CDF6562 /* AppState.swift */; };
+		AA12TASKREMIND00000000000001 /* TaskReminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA12TASKREMIND00000000000002 /* TaskReminders.swift */; };
 		7D9400AA2888DEFAD15A72AB /* RoutinesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCC65FCBEE653E27D6DC70B /* RoutinesView.swift */; };
 		8A4A5C9848D51C313252C8FC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E93D0B7E0E1C835F46D7811E /* SettingsView.swift */; };
 		B44724ACD1F3CE4B2E26C028 /* NomiTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4686E95F33FC49354ECAB971 /* NomiTheme.swift */; };
@@ -43,6 +44,7 @@
 		05C6FC9A421C9E8AB2A9EFDF /* LiveTranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTranscriptionView.swift; sourceTree = "<group>"; };
 		093AC21A7D4EC20738CA739D /* GemmaRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GemmaRuntime.swift; sourceTree = "<group>"; };
 		0E2AB5800E2427860CDF6562 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		AA12TASKREMIND00000000000002 /* TaskReminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskReminders.swift; sourceTree = "<group>"; };
 		174081E4779ECEB047958DEE /* GemmaModelManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GemmaModelManager.swift; sourceTree = "<group>"; };
 		2251A5C2D66244DBF77F8769 /* NomiCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NomiCore; path = Packages/NomiCore; sourceTree = SOURCE_ROOT; };
 		2DAB9754010E9C28497EBBDA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -264,6 +266,7 @@
 			isa = PBXGroup;
 			children = (
 				0E2AB5800E2427860CDF6562 /* AppState.swift */,
+				AA12TASKREMIND00000000000002 /* TaskReminders.swift */,
 				E958D41F2C193E270060A927 /* NomiApp.swift */,
 			);
 			path = App;
@@ -360,6 +363,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				56A4DC127636B19C238A8716 /* AppState.swift in Sources */,
+				AA12TASKREMIND00000000000001 /* TaskReminders.swift in Sources */,
 				F98D54D91EC939E8B4698201 /* AppleSpeechTranscriber.swift in Sources */,
 				2713590DA26769A2D2E8B3F9 /* BoardView.swift in Sources */,
 				D86529165A9BBB891BC3A615 /* ConversationView.swift in Sources */,
