@@ -31,6 +31,7 @@
 		E8978F751B6C1AE22AB1D8ED /* GemmaSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71E14DDEAAC0919DD36A798C /* GemmaSettingsView.swift */; };
 		EB78632CDD2E14442089B2E2 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = E3DBCED20547732ABE5F0725 /* OFL.txt */; };
 		F13C27605A7D88E85DA059B7 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92C7C4694181A6764B0893C0 /* HomeView.swift */; };
+		AA11ONBOARD000000000000001 /* AdaptationSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA11ONBOARD000000000000002 /* AdaptationSetupView.swift */; };
 		F36C5CA064941CCB9A2BA2E2 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AC1264985F627D3D8DB8AA54 /* Assets.xcassets */; };
 		F98D54D91EC939E8B4698201 /* AppleSpeechTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B0E4F52E06B17B79B43A91 /* AppleSpeechTranscriber.swift */; };
 		FF80234D7572C9C8F510A474 /* LiteRTLM in Frameworks */ = {isa = PBXBuildFile; productRef = 910F707D8B50DB572E55157D /* LiteRTLM */; };
@@ -53,6 +54,7 @@
 		71E14DDEAAC0919DD36A798C /* GemmaSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GemmaSettingsView.swift; sourceTree = "<group>"; };
 		89604DCDB2D133222EEA3118 /* LiveTranscriptionViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTranscriptionViewModel.swift; sourceTree = "<group>"; };
 		92C7C4694181A6764B0893C0 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		AA11ONBOARD000000000000002 /* AdaptationSetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdaptationSetupView.swift; sourceTree = "<group>"; };
 		99CCAAA76175393206A6A442 /* GemmaRevisionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GemmaRevisionService.swift; sourceTree = "<group>"; };
 		AC1264985F627D3D8DB8AA54 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AF73F3880DCB25695E3BFEF4 /* BoardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoardView.swift; sourceTree = "<group>"; };
@@ -157,6 +159,14 @@
 			path = Conversation;
 			sourceTree = "<group>";
 		};
+		AA11ONBOARD000000000000003 /* Onboarding */ = {
+			isa = PBXGroup;
+			children = (
+				AA11ONBOARD000000000000002 /* AdaptationSetupView.swift */,
+			);
+			path = Onboarding;
+			sourceTree = "<group>";
+		};
 		9C5F8A1081DF2528C6D7645E /* Settings */ = {
 			isa = PBXGroup;
 			children = (
@@ -234,6 +244,7 @@
 				A80D3C9C6DCD21666E79F5B4 /* Home */,
 				E35879E2E2ECD438D7E315EC /* Library */,
 				83759B4CC458D371AEDDE12D /* More */,
+				AA11ONBOARD000000000000003 /* Onboarding */,
 				BE6AFC3C75A94DD31CA20AF2 /* Revision */,
 				2873E9E704DA198ACE6FA7D3 /* Routines */,
 				9C5F8A1081DF2528C6D7645E /* Settings */,
@@ -358,6 +369,7 @@
 				C3DBB6850A66B74E34FF33D8 /* GemmaRuntime.swift in Sources */,
 				E8978F751B6C1AE22AB1D8ED /* GemmaSettingsView.swift in Sources */,
 				F13C27605A7D88E85DA059B7 /* HomeView.swift in Sources */,
+				AA11ONBOARD000000000000001 /* AdaptationSetupView.swift in Sources */,
 				C046FE06246F3A1D52D50303 /* LibraryView.swift in Sources */,
 				0181CA7280F883CFDEB63072 /* LiveTranscriptionView.swift in Sources */,
 				0E3B9D12CC66628FDB8B5573 /* LiveTranscriptionViewModel.swift in Sources */,

@@ -28,6 +28,18 @@ struct HomeView: View {
                 if !todayFinishedSessions.isEmpty || focusMinutesToday > 0 {
                     statsRow.padding(.top, 18)
                 }
+                if let pace = state.personalPaceRatio {
+                    HStack(spacing: 8) {
+                        Image(systemName: "clock.arrow.2.circlepath")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(ClairiereTheme.ink3)
+                        Text("Mesuré sur vos focus réels : vos tâches prennent plutôt \(ReadableNumbers.pace(pace)).")
+                            .font(.nomi(.footnote))
+                            .foregroundStyle(ClairiereTheme.ink2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.top, 12)
+                }
                 if !upcomingItems.isEmpty {
                     ClairiereSectionLabel("Le fil du jour", trailing: Date.now.formatted(date: .omitted, time: .shortened))
                         .padding(.top, 26)
@@ -179,7 +191,7 @@ struct HomeView: View {
                     .foregroundStyle(ClairiereTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
-                Text("Priorité \(task.priority.frenchTitle.lowercased()) · \(task.estimateMinutes.map { "\($0) min" } ?? "durée libre")")
+                Text("Priorité \(task.priority.frenchTitle.lowercased()) · \(task.estimateMinutes.map { state.renderDuration(minutes: Double($0)) } ?? "durée libre")")
                     .font(.nomi(.subheadline))
                     .foregroundStyle(ClairiereTheme.ink2)
                     .padding(.top, 3)
@@ -189,7 +201,7 @@ struct HomeView: View {
                         Button {
                             state.startFocus(objective: task.title)
                         } label: {
-                            Label(task.estimateMinutes.map { "Commencer le focus · \($0) min" } ?? "Commencer le focus", systemImage: "play.fill")
+                            Label(task.estimateMinutes.map { "Commencer le focus · \(state.renderDuration(minutes: Double($0)))" } ?? "Commencer le focus", systemImage: "play.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.clairierePrimary)
@@ -235,7 +247,7 @@ struct HomeView: View {
     private var statsRow: some View {
         HStack(spacing: 10) {
             statTile(value: "\(todayFinishedSessions.count)", label: todayFinishedSessions.count == 1 ? "focus terminé" : "focus terminés")
-            statTile(value: focusMinutesToday >= 60 ? "\(focusMinutesToday / 60) h \(focusMinutesToday % 60 > 0 ? "\(focusMinutesToday % 60)" : "")" : "\(focusMinutesToday) min", label: "concentré")
+            statTile(value: state.renderDuration(minutes: Double(focusMinutesToday)), label: "concentré")
             statTile(value: "\(state.openTasks.count)", label: "à faire", hot: state.openTasks.count > 5)
         }
     }
@@ -280,11 +292,11 @@ struct HomeView: View {
     private func dayRow(_ item: DayItem) -> some View {
         let rowState = dayState(item)
         return HStack(alignment: .top, spacing: 13) {
-            Text(item.start.formatted(date: .omitted, time: .shortened))
+            Text(state.numberMode == .figures ? item.start.formatted(date: .omitted, time: .shortened) : state.renderClock(item.start))
                 .font(.nomi(.footnote))
                 .monospacedDigit()
                 .foregroundStyle(ClairiereTheme.ink3)
-                .frame(width: 46, alignment: .trailing)
+                .frame(width: state.numberMode == .figures ? 46 : 88, alignment: .trailing)
                 .padding(.top, 2)
             RoundedRectangle(cornerRadius: 2)
                 .fill(item.kind == .task ? ClairiereTheme.braise : item.kind == .meeting ? ClairiereTheme.meetInk : ClairiereTheme.mousse)
