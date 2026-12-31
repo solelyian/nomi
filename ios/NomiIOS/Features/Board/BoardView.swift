@@ -202,11 +202,14 @@ struct BoardView: View {
                     Spacer()
                     Image(systemName: doneExpanded ? "chevron.up" : "chevron.down")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(NomiTheme.ink3)
+                        .foregroundStyle(NomiTheme.ink2)
+                        .frame(width: 22, height: 22)
+                        .background(NomiTheme.line.opacity(0.4), in: Circle())
                 }
                 .padding(.horizontal, 13)
                 .padding(.vertical, 10)
                 .background(NomiTheme.surface2.opacity(0.7), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(NomiTheme.line.opacity(0.6), lineWidth: 0.7))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(doneExpanded ? "Replier les tâches terminées" : "Déplier les tâches terminées")

@@ -41,7 +41,7 @@ struct LibraryView: View {
                         .font(.nomi(.largeTitle, weight: .bold))
                         .tracking(-0.7)
                         .foregroundStyle(NomiTheme.ink)
-                    Text("Tout ce que vous gardez — révisable et retrouvable")
+                    Text("Tout ce que vous gardez — à réviser et à retrouver")
                         .font(.nomi(.caption))
                         .foregroundStyle(NomiTheme.ink2)
                 }
@@ -596,10 +596,14 @@ struct TranscriptDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(transcript.title)
-                            .font(.nomi(.title, weight: .bold))
-                            .foregroundStyle(NomiTheme.ink)
+                    Text(transcript.title)
+                        .font(.nomi(.title2, weight: .bold))
+                        .foregroundStyle(NomiTheme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 7) {
+                        Text(transcript.createdAt.formatted(date: .abbreviated, time: .shortened))
+                            .font(.nomi(.caption))
+                            .foregroundStyle(NomiTheme.ink3)
                         if transcript.isDemo {
                             Text("démonstration")
                                 .font(.nomi(.caption2))
@@ -609,9 +613,6 @@ struct TranscriptDetailView: View {
                                 .background(NomiTheme.line.opacity(0.35), in: Capsule())
                         }
                     }
-                    Text(transcript.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(.nomi(.caption))
-                        .foregroundStyle(NomiTheme.ink3)
                 }
                 ForEach(transcript.segments) { segment in
                     VStack(alignment: .leading, spacing: 2) {
@@ -635,7 +636,30 @@ struct TranscriptDetailView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Fermer") { dismiss() }
+                    .font(.nomi(.subheadline, weight: .semibold))
+                    .foregroundStyle(NomiTheme.ink)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 6)
+                    .background(NomiTheme.surface, in: Capsule())
+                    .overlay(Capsule().stroke(NomiTheme.line, lineWidth: 0.8))
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            NavigationLink {
+                RevisionSheetView(sourceText: transcript.plainText, sourceTitle: transcript.title)
+            } label: {
+                Label("Créer une fiche", systemImage: "doc.text")
+                    .font(.nomi(.subheadline, weight: .semibold))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(NomiTheme.ink)
+            .background(NomiTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(NomiTheme.line, lineWidth: 0.9))
+            .padding(.horizontal, 18)
+            .padding(.bottom, 10)
+            .accessibilityHint("Crée une fiche de révision à partir de cette transcription")
         }
     }
 }
@@ -643,6 +667,6 @@ struct TranscriptDetailView: View {
 private extension TimeInterval {
     var formattedMinutesSeconds: String {
         let total = Int(self)
-        return String(format: "%d:%02d", total / 60, total % 60)
+        return String(format: "%02d:%02d", total / 60, total % 60)
     }
 }

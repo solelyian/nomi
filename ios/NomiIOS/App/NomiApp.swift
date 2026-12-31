@@ -4,6 +4,7 @@ extension Notification.Name {
     static let nomiCompactTabDidChange = Notification.Name("nomi.compactTabDidChange")
     static let nomiOpenConversation = Notification.Name("nomi.openConversation")
     static let nomiOpenTranscription = Notification.Name("nomi.openTranscription")
+    static let nomiTranscriptScreenVisible = Notification.Name("nomi.transcriptScreenVisible")
 }
 
 @main
@@ -38,7 +39,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         switch self {
         case .today: "sun.max"
         case .board: "checklist"
-        case .conversation: "bubble.left.and.bubble.right"
+        case .conversation: "bubble.left.and.bubble.right.fill"
         case .library: "rectangle.stack"
         }
     }
@@ -257,9 +258,11 @@ struct TranscriptionCapsule: View {
 
 private struct TranscriptionCapsuleInner: View {
     @ObservedObject var model: LiveTranscriptionViewModel
+    @State private var transcriptScreenVisible = false
 
     var body: some View {
-        if model.state == .recording || model.state == .paused {
+        Group {
+            if (model.state == .recording || model.state == .paused) && !transcriptScreenVisible {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 HStack(spacing: 10) {
                     Circle()
@@ -310,6 +313,10 @@ private struct TranscriptionCapsuleInner: View {
                 .accessibilityHint("Double-toucher pour ouvrir la transcription")
             }
             .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .nomiTranscriptScreenVisible)) { note in
+            transcriptScreenVisible = (note.object as? Bool) == true
         }
     }
 
