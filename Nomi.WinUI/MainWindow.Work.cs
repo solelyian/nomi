@@ -622,6 +622,7 @@ public sealed partial class MainWindow
             Math.Abs(int.Parse(suggestion.Values[0], CultureInfo.InvariantCulture)), suggestion.Values[1]),
         "overload" => string.Format(CultureInfo.CurrentCulture, T("sugOverload"), suggestion.Values[0], MinutesOf(suggestion.Values[1])),
         "split" => string.Format(CultureInfo.CurrentCulture, T("sugSplit"), suggestion.Values[0], MinutesOf(suggestion.Values[1])),
+        "endofday" => string.Format(CultureInfo.CurrentCulture, T("sugEndOfDay"), suggestion.Values[0], suggestion.Values[1]),
         _ => ""
     };
 
@@ -630,6 +631,7 @@ public sealed partial class MainWindow
         "overrun" => T("sugOverrunAction"),
         "due" => T("start"),
         "late" or "overload" => T("sugTomorrow"),
+        "endofday" => T("start"),
         "pace" => T("sugPaceAction"),
         "split" => T("splitWithNomi"),
         _ => T("apply")

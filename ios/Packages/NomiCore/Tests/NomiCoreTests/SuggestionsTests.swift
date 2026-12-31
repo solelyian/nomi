@@ -59,6 +59,32 @@ final class SuggestionsTests: XCTestCase {
         XCTAssertTrue(r.isEmpty)
     }
 
+    func testR6Overload() {
+        // 3 taches de 90 min pour 2 h restantes -> surcharge
+        let tasks = (1...3).map { task("Lourde \($0)", estimate: 90) }
+        let r = SuggestionEngine.evaluate(tasks: tasks, focusHistory: [], paceRatio: nil, dayEndMinutes: 18*60, now: at(16), calendar: calendar)
+        XCTAssertTrue(r.contains { $0.kind == .overload })
+        // une seule tache -> pas de surcharge (la regle exige plusieurs taches)
+        let one = SuggestionEngine.evaluate(tasks: [task("Seule", estimate: 90)], focusHistory: [], paceRatio: nil, dayEndMinutes: 18*60, now: at(16), calendar: calendar)
+        XCTAssertFalse(one.contains { $0.kind == .overload })
+    }
+
+    func testR6RespectsMeasuredPace() {
+        // 2x45 min tiennent dans 2h a rythme 1, pas a rythme 2
+        let tasks = [task("A", estimate: 45), task("B", estimate: 45)]
+        let calm = SuggestionEngine.evaluate(tasks: tasks, focusHistory: [], paceRatio: 1.0, dayEndMinutes: 18*60, now: at(16), calendar: calendar)
+        XCTAssertFalse(calm.contains { $0.kind == .overload })
+        let slow = SuggestionEngine.evaluate(tasks: tasks, focusHistory: [], paceRatio: 2.2, dayEndMinutes: 18*60, now: at(16), calendar: calendar)
+        XCTAssertTrue(slow.contains { $0.kind == .overload })
+    }
+
+    func testR7Split() {
+        let r = SuggestionEngine.evaluate(tasks: [task("Enorme", estimate: 150)], focusHistory: [], paceRatio: nil, dayEndMinutes: 18*60, now: at(9), calendar: calendar)
+        XCTAssertTrue(r.contains { $0.kind == .split })
+        let small = SuggestionEngine.evaluate(tasks: [task("Normale", estimate: 60)], focusHistory: [], paceRatio: nil, dayEndMinutes: 18*60, now: at(9), calendar: calendar)
+        XCTAssertFalse(small.contains { $0.kind == .split })
+    }
+
     func testDoneTasksAreIgnored() {
         let yesterday = calendar.date(byAdding: .day, value: -1, to: at(9))!
         let r = SuggestionEngine.evaluate(tasks: [task("Finie", due: yesterday, done: true)], focusHistory: [], paceRatio: nil, dayEndMinutes: 18*60, now: at(11), calendar: calendar)

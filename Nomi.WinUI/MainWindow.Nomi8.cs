@@ -42,6 +42,31 @@ public sealed partial class MainWindow
             threads.Add(thread, asked);
             nomiDocuments.Clear();
         }
+        // Voie briefing (parité iOS) : les faits de la journée sont calculés,
+        // jamais générés — aucun modèle n'est même préparé pour les produire.
+        if (asked is not null && (question.Trim().Equals("briefing", StringComparison.OrdinalIgnoreCase)
+            || question.Trim().Equals("brief", StringComparison.OrdinalIgnoreCase)))
+        {
+            var facts = board.BriefingFacts(Now, language);
+            var paceText = facts[3].Length > 0
+                ? string.Format(CultureInfo.CurrentCulture, T("briefingPace"), facts[3])
+                : "";
+            var briefingEntry = new ChatEntry
+            {
+                Role = "nomi",
+                Time = Now,
+                Level = "direct",
+                Reason = "briefing calculé",
+                Documents = asked.Documents,
+                Text = string.Format(CultureInfo.CurrentCulture, T("briefingFacts"), facts[0], facts[1], facts[2], paceText)
+                    + "\n\nFaits calculés sur cet appareil — sans IA.",
+            };
+            thread.Items.Add(briefingEntry);
+            threads.Save();
+            BuildNomi();
+            AnnounceNomi(briefingEntry.Text);
+            return;
+        }
         // Voie expression directe (doctrine iOS, PRs #73/#74) : ce qui ressemble à
         // un calcul ne passe jamais par le modèle — calcul exact vérifié deux fois,
         // ou refus honnêtement motivé. Aucun modèle n'est même préparé.

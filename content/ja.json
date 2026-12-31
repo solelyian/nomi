@@ -1117,7 +1117,10 @@
     "focusConsentBody": "Focus watches the chosen window (periodic screenshots) and can listen to the microphone to answer you. Everything is analysed on this device — nothing leaves your machine. You can revoke this permission in settings.",
     "focusConsentAccept": "Allow",
     "focusConsentDecline": "Decline",
-    "calcInvented": "Nomi produced numbers that cannot be verified — its answer is not shown. Rephrase with the values, or write the calculation directly: it will be computed exactly, without AI."
+    "calcInvented": "Nomi produced numbers that cannot be verified — its answer is not shown. Rephrase with the values, or write the calculation directly: it will be computed exactly, without AI.",
+    "sugEndOfDay": "未完了のタスクが {0} 件残っています。あと {1} 分で今日が終わります。もう一度集中しますか、正直に延期しますか？",
+    "briefingFacts": "今日のブリーフィング——計算された事実、AI なし：\n未完了タスク {0} 件、今日が期限 {1} 件、遅延 {2} 件。{3}",
+    "briefingPace": "\n測定されたペース：タスクは見積もりの平均 {0} 倍かかっています。"
   },
   "actions": [
     {

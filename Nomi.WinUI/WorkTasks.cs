@@ -191,6 +191,22 @@ public sealed class TaskBoard
         return Math.Max(steps > 0 && task.Steps.Any(step => step.Done) ? steps : left, 0);
     }
 
+    /// Les faits du briefing sont calculés, jamais générés — l'IA peut les
+    /// rédiger ensuite, elle ne les invente pas.
+    public IReadOnlyList<string> BriefingFacts(DateTimeOffset now, string language)
+    {
+        var facts = new List<string>();
+        var open = Tasks.Where(task => task.Column is Columns.Todo or Columns.Doing).ToArray();
+        facts.Add(open.Length == 0 ? "0" : open.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var dueToday = open.Count(task => task.Due is { } due && due.Date == now.Date);
+        var overdue = open.Count(task => task.Due is { } due && due.Date < now.Date);
+        facts.Add(dueToday.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        facts.Add(overdue.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var (ratio, samples) = Pace();
+        facts.Add(samples >= 3 ? ratio.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "");
+        return facts;
+    }
+
     public IReadOnlyList<Suggestion> Suggestions(DateTimeOffset now)
     {
         var list = new List<Suggestion>();
@@ -228,6 +244,15 @@ public sealed class TaskBoard
         }
         foreach (var task in Tasks.Where(task => task.Column is Columns.Todo or Columns.Doing && task.Estimate >= SplitAbove && task.Steps.Count == 0).Take(2))
             list.Add(new($"split:{task.Id}", "split", task.Id, [task.Title, task.Estimate.ToString(culture)]));
+        // Récapitulatif de fin de journée — dans les deux dernières heures,
+        // seulement s'il reste du travail ouvert. Jamais avant : une fin de
+        // journée annoncée à midi ne veut rien dire.
+        var endOfDay = Day.At(now, Day.End);
+        var minutesLeft = (endOfDay - now).TotalMinutes;
+        var openCount = Tasks.Count(task => task.Column is Columns.Todo or Columns.Doing);
+        if (minutesLeft > 0 && minutesLeft <= 120 && openCount > 0)
+            list.Add(new($"endofday:{now:yyyyMMdd}", "endofday", "",
+                [openCount.ToString(culture), ((int)minutesLeft).ToString(culture)]));
         return list.Where(item => !Dismissed.Contains(item.Id) && !Muted.Contains(item.Kind)).ToArray();
     }
 
@@ -247,6 +272,10 @@ public sealed class TaskBoard
                 break;
             case "overload" when task is not null:
                 task.Due = Day.NextStart(now);
+                break;
+            case "endofday":
+                var next = Tasks.Where(item => item.Column is Columns.Todo or Columns.Doing).OrderBy(item => item.Order).FirstOrDefault();
+                if (next is not null) Start(next, now);
                 break;
             case "pace":
                 var ratio = double.Parse(suggestion.Values[2], CultureInfo.InvariantCulture);
