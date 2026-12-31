@@ -1116,7 +1116,8 @@
     "focusConsentTitle": "Autoriser la capture et le micro ?",
     "focusConsentBody": "Le Focus observe la fenêtre choisie (capture d'écran périodique) et peut écouter le microphone pour vous répondre. Tout est analysé sur cet appareil — rien ne quitte votre machine. Vous pourrez révoquer cette autorisation dans les réglages.",
     "focusConsentAccept": "J'autorise",
-    "focusConsentDecline": "Refuser"
+    "focusConsentDecline": "Refuser",
+    "calcInvented": "Nomi a produit des nombres impossibles à vérifier — sa réponse n'est pas affichée. Reformulez en indiquant les valeurs, ou écrivez le calcul directement : il sera calculé exactement, sans IA."
   },
   "actions": [
     {
