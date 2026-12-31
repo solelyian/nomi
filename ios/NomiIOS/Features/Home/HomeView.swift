@@ -18,12 +18,16 @@ struct HomeView: View {
                 if state.stateCorrupted {
                     corruptionNotice.padding(.top, 14)
                 }
+                briefingRow.padding(.top, 10)
                 heroCard.padding(.top, 20)
                 if state.focusSession != nil {
                     focusSection.padding(.top, 14)
                 }
                 if let ready = state.readyRoutine {
                     readyRoutineCard(ready).padding(.top, 14)
+                }
+                ForEach(state.suggestions) { suggestion in
+                    suggestionCard(suggestion).padding(.top, 14)
                 }
                 if !todayFinishedSessions.isEmpty || focusMinutesToday > 0 {
                     statsRow.padding(.top, 18)
@@ -173,6 +177,89 @@ struct HomeView: View {
     }
 
     // MARK: — Carte du moment
+
+    @State private var showBriefing = false
+
+    /// Le briefing est un geste — jamais une interruption. Les faits sont
+    /// calculés ; si Gemma est installé, il peut les rédiger en phrases.
+    private var briefingRow: some View {
+        Button {
+            showBriefing = true
+        } label: {
+            Label("Briefing de la journée", systemImage: "sun.horizon")
+                .font(.nomi(.caption, weight: .semibold))
+                .foregroundStyle(ClairiereTheme.ink2)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(ClairiereTheme.surface, in: Capsule())
+                .overlay(Capsule().stroke(ClairiereTheme.line.opacity(0.7), lineWidth: 0.7))
+        }
+        .buttonStyle(.plain)
+        .sheet(isPresented: $showBriefing) {
+            BriefingSheet()
+                .environmentObject(state)
+        }
+    }
+
+    /// Suggestion déterministe — toujours accompagnée de sa raison,
+    /// toujours refusable sans conséquence. Aucune n'agit seule.
+    private func suggestionCard(_ suggestion: Suggestion) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                Image(systemName: "lightbulb")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(ClairiereTheme.lumiere)
+                    .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(suggestion.title)
+                        .font(.nomi(.subheadline, weight: .semibold))
+                        .foregroundStyle(ClairiereTheme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(suggestion.detail)
+                        .font(.nomi(.footnote))
+                        .foregroundStyle(ClairiereTheme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 6)
+                Button {
+                    withAnimation { state.dismissSuggestion(suggestion) }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(ClairiereTheme.ink3)
+                        .frame(width: 24, height: 24)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Ignorer cette suggestion")
+            }
+            HStack(spacing: 8) {
+                if let taskTitle = suggestion.taskTitle {
+                    Button {
+                        state.startFocus(objective: taskTitle)
+                    } label: {
+                        Label("Lancer le focus", systemImage: "play.fill")
+                            .font(.nomi(.caption, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(ClairiereTheme.braise, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(state.focusSession != nil)
+                }
+                Spacer()
+                Text(suggestion.reason)
+                    .font(.nomi(.caption2))
+                    .foregroundStyle(ClairiereTheme.ink3)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ClairiereTheme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(ClairiereTheme.lumiere.opacity(0.35), lineWidth: 0.8))
+    }
 
     private var heroCard: some View {
         VStack(alignment: .leading, spacing: 0) {

@@ -19,6 +19,7 @@ private struct ProductivitySnapshot: Codable {
     var numberMode: String?
     var dayStructure: DayStructure?
     var onboarded: Bool?
+    var dismissedSuggestions: [String: String]?
 }
 
 enum GemmaAvailabilityError: LocalizedError {
@@ -140,7 +141,9 @@ final class AppState: ObservableObject {
         if focusSession == nil {
             TaskReminders.syncAll(tasks, dayStartMinutes: dayStructure.startMinutes)
         }
+        scheduleEndOfDayRecap()
         self.onboarded = stored?.onboarded ?? false
+        self.dismissedSuggestions = stored?.dismissedSuggestions ?? [:]
         self.stateCorrupted = Self.stateFileExistsButUnreadable
         enforceFocusCap()
         self.liveTranscriptionModel.onTranscriptComplete = { [weak self] transcript in
@@ -196,7 +199,8 @@ final class AppState: ObservableObject {
             transcripts: transcripts,
             numberMode: numberMode.rawValue,
             dayStructure: dayStructure,
-            onboarded: onboarded
+            onboarded: onboarded,
+            dismissedSuggestions: dismissedSuggestions
         )
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         let url = Self.snapshotURL
@@ -266,6 +270,54 @@ final class AppState: ObservableObject {
         let task = TaskPhraseParser.parse(phrase)
         tasks.insert(task, at: 0)
         syncReminder(for: task)
+    }
+
+    // MARK: — Briefing du matin (à la demande — jamais silencieux)
+
+    /// Les faits du briefing sont calculés, jamais générés : nombre de tâches,
+    /// échéances, rythme mesuré. Gemma peut ensuite les rédiger en phrases —
+    /// l'IA habille les faits, elle ne les invente pas.
+    var briefingFacts: [String] {
+        var facts: [String] = []
+        let open = openTasks
+        facts.append(open.isEmpty ? "Aucune tâche ouverte." : (open.count == 1 ? "1 tâche ouverte." : "\(open.count) tâches ouvertes."))
+        let calendar = Calendar.current
+        let today = open.filter { $0.dueDate.map { calendar.isDateInToday($0) } ?? false }
+        if !today.isEmpty {
+            facts.append("\(today.count) à échéance aujourd'hui : \(today.prefix(2).map { $0.title }.joined(separator: ", ")).")
+        }
+        let overdue = open.filter { ($0.dueDate ?? .distantFuture) < calendar.startOfDay(for: .now) }
+        if !overdue.isEmpty {
+            facts.append(overdue.count == 1 ? "1 en retard." : "\(overdue.count) en retard.")
+        }
+        if let pace = personalPaceRatio {
+            facts.append("Rythme mesuré : vos tâches prennent plutôt \(ReadableNumbers.pace(pace)).")
+        }
+        let minutes = focusHistory.filter { calendar.isDateInToday($0.startedAt) }.reduce(0) { total, session in total + Int((max(0, (session.endedAt ?? .now).timeIntervalSince(session.startedAt) - session.pausedSeconds)) / 60) }
+        if minutes > 0 {
+            facts.append("Déjà \(renderDuration(minutes: Double(minutes))) de focus aujourd'hui.")
+        }
+        return facts
+    }
+
+    // MARK: — Suggestions déterministes (moteur de règles, zéro IA)
+
+    /// Refus persistés par type — un refus ne revient pas le jour même,
+    /// sans pénalité ni profilage.
+    @Published var dismissedSuggestions: [String: String] = [:] { didSet { persist() } }
+
+    var suggestions: [Suggestion] {
+        let todayKey = DateFormatter.localizedString(from: .now, dateStyle: .short, timeStyle: .none)
+        return SuggestionEngine.evaluate(
+            tasks: tasks,
+            focusHistory: focusHistory,
+            paceRatio: personalPaceRatio,
+            dayEndMinutes: dayStructure.endMinutes
+        ).filter { dismissedSuggestions[$0.kind.rawValue] != todayKey }
+    }
+
+    func dismissSuggestion(_ suggestion: Suggestion) {
+        dismissedSuggestions[suggestion.kind.rawValue] = DateFormatter.localizedString(from: .now, dateStyle: .short, timeStyle: .none)
     }
 
     // MARK: — Entrée de commande unique (phase 1, navigation repensée)
@@ -348,6 +400,11 @@ final class AppState: ObservableObject {
                 if self?.commandConfirmation == message { self?.commandConfirmation = nil }
             }
         }
+    }
+
+    func scheduleEndOfDayRecap() {
+        guard focusSession == nil else { return }
+        TaskReminders.scheduleEndOfDayRecap(openCount: openTasks.count, dayEndMinutes: dayStructure.endMinutes)
     }
 
     /// Pendant un focus, aucun rappel n'est planifié — la fin de session
