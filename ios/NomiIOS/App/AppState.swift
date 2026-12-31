@@ -150,7 +150,8 @@ final class AppState: ObservableObject {
             preferredDetailLevel: preferredDetailLevel,
             preferredFormat: preferredFormat,
             allowRemoteAI: allowRemoteAI,
-            transcriptionLanguage: transcriptionLanguage
+            transcriptionLanguage: transcriptionLanguage,
+            transcripts: transcripts
         )
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
         let url = Self.snapshotURL

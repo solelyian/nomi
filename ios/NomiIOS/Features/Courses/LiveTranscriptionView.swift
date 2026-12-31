@@ -211,7 +211,7 @@ private struct LiveTranscriptionContent: View {
                 .foregroundStyle(NomiTheme.accent)
                 .frame(width: 23, height: 23)
                 .background(NomiTheme.accentSoft, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            Text("Le résumé est produit à la fin de l’enregistrement, pour préserver la batterie.")
+            Text("La transcription reste sur cet appareil. À la fin de l’enregistrement, elle est conservée dans la Bibliothèque — et vous pouvez en tirer une fiche avec « Fiche ».")
                 .font(.nomi(.caption))
                 .foregroundStyle(NomiTheme.ink2)
                 .fixedSize(horizontal: false, vertical: true)
