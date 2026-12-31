@@ -153,21 +153,35 @@ struct BoardView: View {
         }
     }
 
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+
+    private func todoRow(_ task: WorkTask) -> BoardTaskRow {
+        BoardTaskRow(
+            task: task,
+            liveFocus: false,
+            toggle: { toggle(task) },
+            focus: { state.startFocus(objective: task.title) },
+            edit: { editingTask = task },
+            move: { column in state.moveTask(task, to: column) },
+            split: { state.splitTask(task) },
+            delete: { state.deleteTask(task) }
+        )
+    }
+
     private var todoSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             sectionLabel("À FAIRE", count: "\(openTasksSorted.count)")
             VStack(spacing: 8) {
-                ForEach(openTasksSorted) { task in
-                    BoardTaskRow(
-                        task: task,
-                        liveFocus: false,
-                        toggle: { toggle(task) },
-                        focus: { state.startFocus(objective: task.title) },
-                        edit: { editingTask = task },
-                        move: { column in state.moveTask(task, to: column) },
-                        split: { state.splitTask(task) },
-                        delete: { state.deleteTask(task) }
-                    )
+                if horizontalSizeClass == .regular {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 8) {
+                        ForEach(openTasksSorted) { task in
+                            todoRow(task)
+                        }
+                    }
+                } else {
+                    ForEach(openTasksSorted) { task in
+                        todoRow(task)
+                    }
                 }
                 if openTasksSorted.isEmpty {
                     VStack(alignment: .leading, spacing: 5) {
