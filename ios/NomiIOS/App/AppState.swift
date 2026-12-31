@@ -137,7 +137,9 @@ final class AppState: ObservableObject {
         self.transcripts = stored?.transcripts ?? []
         self.numberMode = NumberMode(rawValue: stored?.numberMode ?? "") ?? .words
         self.dayStructure = stored?.dayStructure ?? .default
-        TaskReminders.syncAll(tasks, dayStartMinutes: dayStructure.startMinutes)
+        if focusSession == nil {
+            TaskReminders.syncAll(tasks, dayStartMinutes: dayStructure.startMinutes)
+        }
         self.onboarded = stored?.onboarded ?? false
         self.stateCorrupted = Self.stateFileExistsButUnreadable
         enforceFocusCap()
@@ -263,7 +265,7 @@ final class AppState: ObservableObject {
     func addTask(from phrase: String) {
         let task = TaskPhraseParser.parse(phrase)
         tasks.insert(task, at: 0)
-        TaskReminders.sync(task, dayStartMinutes: dayStructure.startMinutes)
+        syncReminder(for: task)
     }
 
     // MARK: — Entrée de commande unique (phase 1, navigation repensée)
@@ -348,6 +350,13 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Pendant un focus, aucun rappel n'est planifié — la fin de session
+    /// resynchronise tout (cf. finishFocus). La tâche reste la source de vérité.
+    private func syncReminder(for task: WorkTask) {
+        guard focusSession == nil else { return }
+        TaskReminders.sync(task, dayStartMinutes: dayStructure.startMinutes)
+    }
+
     func moveTask(_ task: WorkTask, to column: WorkColumn) {
         guard let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
         let wasDone = tasks[index].column == .done
@@ -360,13 +369,13 @@ final class AppState: ObservableObject {
         } else {
             tasks[index].completedAt = nil
         }
-        TaskReminders.sync(tasks[index], dayStartMinutes: dayStructure.startMinutes)
+        syncReminder(for: tasks[index])
     }
 
     func updateTask(_ task: WorkTask) {
         guard let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
         tasks[index] = task
-        TaskReminders.sync(task, dayStartMinutes: dayStructure.startMinutes)
+        syncReminder(for: task)
     }
 
     func deleteTask(_ task: WorkTask) {
@@ -385,6 +394,7 @@ final class AppState: ObservableObject {
     func startFocus(objective: String) {
         guard focusSession == nil else { return }
         focusSession = FocusSession(objective: objective.isEmpty ? "Focus sans objectif" : objective)
+        TaskReminders.silenceAll()
     }
 
     /// Plafond de sécurité : un focus oublié ne court pas indéfiniment — au-delà
@@ -426,6 +436,7 @@ final class AppState: ObservableObject {
         session.notes = notes
         focusHistory.insert(session, at: 0)
         focusSession = nil
+        TaskReminders.syncAll(tasks, dayStartMinutes: dayStructure.startMinutes)
         runEventRoutines(.focusEnd)
     }
 
