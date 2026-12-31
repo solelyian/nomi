@@ -1117,7 +1117,10 @@
     "focusConsentBody": "Focus watches the chosen window (periodic screenshots) and can listen to the microphone to answer you. Everything is analysed on this device — nothing leaves your machine. You can revoke this permission in settings.",
     "focusConsentAccept": "Allow",
     "focusConsentDecline": "Decline",
-    "calcInvented": "Nomi produced numbers that cannot be verified — its answer is not shown. Rephrase with the values, or write the calculation directly: it will be computed exactly, without AI."
+    "calcInvented": "Nomi produced numbers that cannot be verified — its answer is not shown. Rephrase with the values, or write the calculation directly: it will be computed exactly, without AI.",
+    "sugEndOfDay": "Noch {0} offene Aufgabe(n), der Tag endet in {1} Min. Ein letzter Fokus oder ehrlich verschieben?",
+    "briefingFacts": "Tagesbriefing — berechnete Fakten, ohne KI:\n{0} offene Aufgabe(n), {1} heute fällig, {2} überfällig.{3}",
+    "briefingPace": "\nGemessenes Tempo: Ihre Aufgaben dauern im Schnitt {0}× so lange wie geschätzt."
   },
   "actions": [
     {

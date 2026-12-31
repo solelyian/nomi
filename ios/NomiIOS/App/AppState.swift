@@ -81,7 +81,16 @@ final class AppState: ObservableObject {
             if actual >= 3 { ratios.append(actual / Double(estimate)) }
         }
         guard ratios.count >= 3 else { return nil }
-        return ratios.reduce(0, +) / Double(ratios.count)
+        // Médiane sur les douze dernières mesures, bornée — une session
+        // aberrante (pause oubliée, interruption) ne fausse pas le rythme.
+        let recent = ratios.suffix(12).sorted()
+        let median: Double
+        if recent.count % 2 == 1 {
+            median = recent[recent.count / 2]
+        } else {
+            median = (recent[recent.count / 2 - 1] + recent[recent.count / 2]) / 2
+        }
+        return min(2.5, max(0.5, median))
     }
     @Published var threads: [ChatThread] { didSet { persist() } }
     @Published var activeThreadID: ChatThread.ID? { didSet { persist() } }

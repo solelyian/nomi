@@ -11,6 +11,8 @@ public struct Suggestion: Identifiable, Equatable, Codable, Sendable {
         case groupableFocus    // plusieurs petites tâches — focus groupé ?
         case paceMeasured      // rythme mesuré différent des estimations
         case endOfDayReview    // fin de journée — bilan non terminé
+        case overload          // la journée ne contient pas ce qui est prévu
+        case split             // grosse tâche à découper
     }
     public var id: Kind { kind }
     public let kind: Kind
@@ -96,7 +98,8 @@ public enum SuggestionEngine {
         var endComponents = calendar.dateComponents([.year, .month, .day], from: now)
         endComponents.hour = dayEndMinutes / 60
         endComponents.minute = dayEndMinutes % 60
-        if let endOfDay = calendar.date(from: endComponents) {
+        let endOfDay = calendar.date(from: endComponents)
+        if let endOfDay {
             let minutesLeft = endOfDay.timeIntervalSince(now) / 60
             if minutesLeft > 0 && minutesLeft <= 120 && !open.isEmpty {
                 out.append(Suggestion(
@@ -105,6 +108,42 @@ public enum SuggestionEngine {
                     detail: "Choisir maintenant : un dernier focus, ou assumer le report à demain.",
                     reason: "Votre journée se termine dans \(ReadableNumbers.duration(minutes: minutesLeft, mode: .proportions))."))
             }
+        }
+
+        // R6 — surcharge : la journée restante ne contient pas ce qui est prévu.
+        // Règle honnête : seules les estimations comptent, au rythme mesuré.
+        if let endOfDay {
+            let available = endOfDay.timeIntervalSince(now) / 60
+            let pace = paceRatio ?? 1
+            let planned = open
+                .filter { task in
+                    guard let due = task.dueDate else { return true }
+                    return calendar.startOfDay(for: due) <= calendar.startOfDay(for: now)
+                }
+                .reduce(0.0) { $0 + Double($1.estimateMinutes ?? 30) * pace }
+            if open.count > 1 && planned > available + 15 {
+                let movable = open
+                    .filter { ($0.dueDate.map { calendar.startOfDay(for: $0) > calendar.startOfDay(for: now) } ?? true) }
+                    .max { ($0.estimateMinutes ?? 30) < ($1.estimateMinutes ?? 30) }
+                let excess = planned - available
+                out.append(Suggestion(
+                    kind: .overload,
+                    title: "La journée ne contient pas tout ce qui est prévu",
+                    detail: movable.map { "Reporter « \($0.title) » à demain dégagerait le plus de temps." } ?? "Certaines tâches gagneraient à être reportées honnêtement.",
+                    reason: "\(ReadableNumbers.duration(minutes: planned, mode: .proportions)) prévues pour \(ReadableNumbers.duration(minutes: max(available, 0), mode: .proportions)) disponibles — il manque \(ReadableNumbers.duration(minutes: excess, mode: .proportions)).",
+                    taskTitle: movable?.title))
+            }
+        }
+
+        // R7 — grosse tâche à découper (2 h ou plus en une seule estimation).
+        for task in open where (task.estimateMinutes ?? 0) >= 120 {
+            out.append(Suggestion(
+                kind: .split,
+                title: "« \(task.title) » mériterait d'être découpée",
+                detail: "Deux heures ou plus d'un bloc se laissent difficilement — des étapes courtes se tiennent mieux.",
+                reason: "Estimation de \(ReadableNumbers.duration(minutes: Double(task.estimateMinutes ?? 0), mode: .proportions)) sans découpage.",
+                taskTitle: task.title))
+            break
         }
 
         return out

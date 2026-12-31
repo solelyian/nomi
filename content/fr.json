@@ -1117,7 +1117,10 @@
     "focusConsentBody": "Le Focus observe la fenêtre choisie (capture d'écran périodique) et peut écouter le microphone pour vous répondre. Tout est analysé sur cet appareil — rien ne quitte votre machine. Vous pourrez révoquer cette autorisation dans les réglages.",
     "focusConsentAccept": "J'autorise",
     "focusConsentDecline": "Refuser",
-    "calcInvented": "Nomi a produit des nombres impossibles à vérifier — sa réponse n'est pas affichée. Reformulez en indiquant les valeurs, ou écrivez le calcul directement : il sera calculé exactement, sans IA."
+    "calcInvented": "Nomi a produit des nombres impossibles à vérifier — sa réponse n'est pas affichée. Reformulez en indiquant les valeurs, ou écrivez le calcul directement : il sera calculé exactement, sans IA.",
+    "sugEndOfDay": "Il reste {0} tâche(s) ouverte(s) et la journée se termine dans {1} min. Un dernier focus, ou assumer le report ?",
+    "briefingFacts": "Briefing du jour — faits calculés, sans IA :\n{0} tâche(s) ouverte(s), dont {1} à échéance aujourd'hui et {2} en retard.{3}",
+    "briefingPace": "\nRythme mesuré : vos tâches prennent en moyenne {0}× le temps estimé."
   },
   "actions": [
     {

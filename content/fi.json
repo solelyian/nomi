@@ -1117,7 +1117,10 @@
     "focusConsentBody": "Focus watches the chosen window (periodic screenshots) and can listen to the microphone to answer you. Everything is analysed on this device — nothing leaves your machine. You can revoke this permission in settings.",
     "focusConsentAccept": "Allow",
     "focusConsentDecline": "Decline",
-    "calcInvented": "Nomi produced numbers that cannot be verified — its answer is not shown. Rephrase with the values, or write the calculation directly: it will be computed exactly, without AI."
+    "calcInvented": "Nomi produced numbers that cannot be verified — its answer is not shown. Rephrase with the values, or write the calculation directly: it will be computed exactly, without AI.",
+    "sugEndOfDay": "{0} avointa tehtävää jäljellä ja päivä päättyy {1} min kuluttua. Viimeinen fokus vai rehellinen siirto?",
+    "briefingFacts": "Päivän briefing — lasketut faktat, ei tekoälyä:\n{0} avointa tehtävää, {1} erääntyy tänään, {2} myöhässä.{3}",
+    "briefingPace": "\nMitattu tahti: tehtäväsi vievät keskimäärin {0}× arvioidun ajan."
   },
   "actions": [
     {
