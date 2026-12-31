@@ -46,6 +46,22 @@ struct ConversationView: View {
     }
 
     private var conversationContent: some View {
+        Group {
+            if horizontalSizeClass == .regular {
+                // iPad : colonne de lecture resserrée + panneau de contexte
+                // persistant à droite — la HIG demande de minimiser le modal
+                // et d'élever le contenu. iPhone : strictement inchangé.
+                HStack(spacing: 0) {
+                    conversationColumn
+                    contextPanel
+                }
+            } else {
+                conversationColumn
+            }
+        }
+    }
+
+    private var conversationColumn: some View {
         VStack(spacing: 0) {
             topControls
             GeometryReader { geometry in
@@ -116,6 +132,85 @@ struct ConversationView: View {
                 state.conversationDrafts[threadID] = input
             }
         }
+    }
+
+    // MARK: — Panneau contexte iPad
+
+    /// Ce que Nomi sait de la journée, le modèle actif, les derniers calculs
+    /// vérifiés — tout réel, tiré de l'état, jamais inventé.
+    private var contextPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            contextCard(title: "VOTRE JOURNÉE") {
+                if let session = state.focusSession {
+                    contextRow("● Focus : \(session.objective)")
+                }
+                contextRow("○ \(state.openTasks.count) tâche\(state.openTasks.count > 1 ? "s" : "") à faire")
+                let late = state.openTasks.filter { task in
+                    guard let due = task.dueDate else { return false }
+                    return due < .now && !Calendar.current.isDateInToday(due)
+                }.count
+                if late > 0 {
+                    contextRow("○ \(late) échéance\(late > 1 ? "s" : "") en retard")
+                }
+            }
+            contextCard(title: "MODÈLE") {
+                contextRow(state.gemmaManager.state(for: state.gemmaManager.selectedModel) == .downloaded ? "Gemma 4 — sur cet appareil" : "Gemma 4 non installé")
+                HStack(spacing: 5) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 10))
+                        .foregroundStyle(NomiTheme.success)
+                    Text("aucun envoi réseau")
+                        .font(.nomi(.caption2))
+                        .foregroundStyle(NomiTheme.success)
+                }
+            }
+            let calcs = verifiedCalcs
+            if !calcs.isEmpty {
+                contextCard(title: "DERNIERS CALCULS") {
+                    ForEach(calcs, id: \.self) { line in
+                        contextRow(line + " ✓")
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 14)
+        .frame(width: 268)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private func contextCard<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text(title)
+                .font(.nomi(.caption2, weight: .bold))
+                .tracking(0.8)
+                .foregroundStyle(NomiTheme.ink3)
+            content()
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(NomiTheme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(NomiTheme.line.opacity(0.7), lineWidth: 0.7))
+    }
+
+    private func contextRow(_ text: String) -> some View {
+        Text(text)
+            .font(.nomi(.caption))
+            .foregroundStyle(NomiTheme.ink2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Les calculs vérifiés du fil actif — la preuve reste visible pendant
+    /// l'échange, comme validé sur maquette.
+    private var verifiedCalcs: [String] {
+        (state.activeThread?.messages ?? [])
+            .filter { $0.verification?.certificate != nil }
+            .suffix(3)
+            .compactMap { message in
+                let text = message.text.replacingOccurrences(of: "\n", with: " ")
+                return text.count > 40 ? String(text.prefix(40)) + "…" : text
+            }
     }
 
     private var topControls: some View {

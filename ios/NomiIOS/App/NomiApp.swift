@@ -1,4 +1,5 @@
 import SwiftUI
+import NomiCore
 
 extension Notification.Name {
     static let nomiCompactTabDidChange = Notification.Name("nomi.compactTabDidChange")
@@ -74,14 +75,7 @@ struct RootView: View {
         Group {
             if horizontalSizeClass == .regular {
                 NavigationSplitView(columnVisibility: $columnVisibility) {
-                    List(AppSection.allCases, selection: $section) { item in
-                        Label(item.title, systemImage: item.icon)
-                            .tag(item)
-                    }
-                    .listStyle(.sidebar)
-                    .scrollContentBackground(.hidden)
-                    .background(NomiAmbientBackground())
-                    .navigationTitle("n.")
+                    IPadSidebar(section: $section, detailPath: $detailPath)
                 } detail: {
                     NavigationStack(path: $detailPath) {
                         (section ?? .today).view
@@ -468,5 +462,168 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 9)
+    }
+}
+
+// MARK: — Barre latérale iPad (taille régulière uniquement — l'iPhone garde ses onglets)
+
+/// Refonte iPad validée sur maquette : navigation aplatie avec raccourcis
+/// clavier visibles, actions rapides, et le focus épinglé visible depuis
+/// n'importe quel écran — les panneaux persistants plutôt que le modal,
+/// comme le demande la HIG iPadOS.
+struct IPadSidebar: View {
+    @EnvironmentObject private var state: AppState
+    @Binding var section: AppSection?
+    @Binding var detailPath: NavigationPath
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("n.")
+                .font(.nomi(.title2, weight: .bold))
+                .foregroundStyle(ClairiereTheme.ink)
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+                .padding(.bottom, 12)
+
+            ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, item in
+                sidebarRow(item, shortcut: index + 1)
+            }
+
+            Text("RACCOURCIS")
+                .font(.nomi(.caption2, weight: .bold))
+                .tracking(1.1)
+                .foregroundStyle(ClairiereTheme.ink3)
+                .padding(.horizontal, 12)
+                .padding(.top, 16)
+                .padding(.bottom, 5)
+
+            shortcutRow(title: "Nouvelle transcription", icon: "mic") {
+                NotificationCenter.default.post(name: .nomiOpenTranscription, object: nil)
+            }
+            shortcutRow(title: "Focus rapide", icon: "bolt") {
+                if state.focusSession == nil, let first = state.openTasks.sorted(by: { $0.priority > $1.priority }).first {
+                    state.startFocus(objective: first.title)
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            if let session = state.focusSession {
+                focusPin(session)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 6)
+            }
+
+            Button {
+                section = .today
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    detailPath.append(NomiDetailDestination.settings)
+                }
+            } label: {
+                HStack(spacing: 9) {
+                    Circle()
+                        .fill(ClairiereTheme.lumiere)
+                        .frame(width: 25, height: 25)
+                    Text("Réglages")
+                        .font(.nomi(.footnote))
+                        .foregroundStyle(ClairiereTheme.ink2)
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 6)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(ClairiereTheme.canvas.opacity(0.6))
+    }
+
+    private func sidebarRow(_ item: AppSection, shortcut: Int) -> some View {
+        let active = (section ?? .today) == item
+        return Button {
+            section = item
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: item.icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(active ? ClairiereTheme.braise : ClairiereTheme.ink2)
+                    .frame(width: 20)
+                Text(item.title)
+                    .font(.nomi(.subheadline, weight: active ? .semibold : .regular))
+                    .foregroundStyle(active ? ClairiereTheme.ink : ClairiereTheme.ink2)
+                Spacer()
+                if item == .board && !state.openTasks.isEmpty {
+                    Text("\(state.openTasks.count)")
+                        .font(.nomi(.caption2, weight: .bold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(ClairiereTheme.braise, in: Capsule())
+                } else {
+                    Text("⌘\(shortcut)")
+                        .font(.nomi(.caption2))
+                        .foregroundStyle(ClairiereTheme.ink3)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(ClairiereTheme.surface.opacity(0.8), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).stroke(ClairiereTheme.line, lineWidth: 0.6))
+                }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .background(active ? ClairiereTheme.surface : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(KeyEquivalent(Character("\(shortcut)")), modifiers: .command)
+    }
+
+    private func shortcutRow(title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(ClairiereTheme.ink3)
+                    .frame(width: 20)
+                Text(title)
+                    .font(.nomi(.footnote))
+                    .foregroundStyle(ClairiereTheme.ink2)
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Le focus épinglé — minuteur vivant, visible depuis tout écran de l'iPad.
+    private func focusPin(_ session: FocusSession) -> some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            VStack(alignment: .leading, spacing: 3) {
+                Text("FOCUS EN COURS")
+                    .font(.nomi(.caption2, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(ClairiereTheme.mousse)
+                Text(session.objective)
+                    .font(.nomi(.footnote, weight: .semibold))
+                    .foregroundStyle(ClairiereTheme.ink)
+                    .lineLimit(1)
+                Text(pinDuration(session, at: context.date))
+                    .font(.nomi(.title3, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(ClairiereTheme.mousse)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(ClairiereTheme.mousseSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+
+    private func pinDuration(_ session: FocusSession, at date: Date) -> String {
+        let activePause = session.status == .paused ? date.timeIntervalSince(session.pausedAt ?? date) : 0
+        let seconds = max(0, Int(date.timeIntervalSince(session.startedAt) - session.pausedSeconds - activePause))
+        if seconds < 3600 { return String(format: "%02d:%02d", seconds / 60, seconds % 60) }
+        return String(format: "%02d:%02d:%02d", seconds / 3600, seconds % 3600 / 60, seconds % 60)
     }
 }

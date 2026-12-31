@@ -50,7 +50,7 @@ struct HomeView: View {
                             ClairiereSectionLabel("Le fil du jour", trailing: Date.now.formatted(date: .omitted, time: .shortened))
                                 .padding(.top, 26)
                                 .padding(.bottom, 10)
-                            dayList
+                            dayStrip
                         }
                         Spacer(minLength: 20)
                     }
@@ -426,6 +426,40 @@ struct HomeView: View {
                 dayRow(item)
             }
         }
+        .clairiereCard()
+    }
+
+    /// Frise horaire du jour — iPad uniquement. La journée entière tient
+    /// en largeur ; le moment présent est marqué en braise. Mêmes données
+    /// réelles que la liste verticale de l'iPhone, autre disposition.
+    private var dayStrip: some View {
+        HStack(spacing: 10) {
+            ForEach(upcomingItems) { item in
+                let state2 = dayState(item)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(state2 == .current ? "MAINTENANT" : (state.numberMode == .figures ? item.start.formatted(date: .omitted, time: .shortened) : state.renderClock(item.start)))
+                        .font(.nomi(.caption2, weight: .bold))
+                        .tracking(0.5)
+                        .foregroundStyle(state2 == .current ? ClairiereTheme.braise : ClairiereTheme.ink3)
+                    Text(item.title)
+                        .font(.nomi(.caption, weight: .semibold))
+                        .foregroundStyle(state2 == .past ? ClairiereTheme.ink3 : ClairiereTheme.ink)
+                        .lineLimit(1)
+                }
+                .padding(.leading, 10)
+                .padding(.vertical, 5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(state2 == .current ? ClairiereTheme.braiseSoft.opacity(0.5) : .clear)
+                .overlay(alignment: .leading) {
+                    Rectangle()
+                        .fill(state2 == .current ? ClairiereTheme.braise : ClairiereTheme.line)
+                        .frame(width: 3)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .opacity(state2 == .past ? 0.55 : 1)
+            }
+        }
+        .padding(12)
         .clairiereCard()
     }
 
